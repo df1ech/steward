@@ -1,0 +1,10 @@
+# name	version	sha256	url	binary inside the archive (- = the download is the binary)
+gh	2.108.0	09e70fd99387e52be0194131aafbac111d3404970ccc0a936f77654bba5f691e	https://github.com/cli/cli/releases/download/v2.108.0/gh_2.108.0_linux_amd64.tar.gz	gh_2.108.0_linux_amd64/bin/gh
+gitleaks	8.30.1	551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb	https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz	gitleaks
+trufflehog	3.100.2	95768c11ecada399e88df145e9ea00fee3a83f473a63498892b492b168b06ee6	https://github.com/trufflesecurity/trufflehog/releases/download/v3.100.2/trufflehog_3.100.2_linux_amd64.tar.gz	trufflehog
+osv-scanner	2.8.0	8ef2f8645e489d8801cfa658c6e7baca2a51e8972170a09e80bedd4ccb768494	https://github.com/google/osv-scanner/releases/download/v2.8.0/osv-scanner_linux_amd64	-
+syft	1.58.0	8bf6b1b9f1cd0b9eaca595f8f4b45f5d2815850a5b0f78d31fac0023772d24e8	https://github.com/anchore/syft/releases/download/v1.58.0/syft_1.58.0_linux_amd64.tar.gz	syft
+actionlint	1.7.12	8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8	https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz	actionlint
+zizmor	1.33.1	3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43	https://github.com/zizmorcore/zizmor/releases/download/v1.33.1/zizmor-x86_64-unknown-linux-gnu.tar.gz	zizmor
+lychee	0.24.2	1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a	https://github.com/lycheeverse/lychee/releases/download/lychee-v0.24.2/lychee-x86_64-unknown-linux-gnu.tar.gz	lychee-x86_64-unknown-linux-gnu/lychee
+node	24.24.0	e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17	https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-x64.tar.xz	*tree*

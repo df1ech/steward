@@ -1,0 +1,16 @@
+{
+  "_comment": "Example config for plan-opschonen. Copy to ~/.config/plan-opschonen/config.json (mode 0600) and fill in your own values; never commit the real file. forbidden_topics patterns are case-insensitive regular expressions matched per line.",
+  "local_suffixes": ["lan"],
+  "domains": ["example.lan", "example.net"],
+  "hostnames": ["bigbox", "laptop01"],
+  "local_networks": ["192.0.2.0/24", "198.51.100.0/24", "2001:db8::/32"],
+  "usernames": ["steward", "root", "alice"],
+  "_login_only_usernames": "user names that are also ordinary words or config keywords (nginx `root /srv;`): labelled only in a login context (root@, -u root, User root, su root, chown root). Default [\"root\"]; this key replaces that list.",
+  "login_only_usernames": ["root"],
+  "forbidden_topics": [
+    {"name": "firewall-password", "pattern": "firewall[^\\n]{0,40}(password|wachtwoord)|(password|wachtwoord)[^\\n]{0,40}firewall"},
+    {"name": "certificate-authority", "pattern": "\\bstep-ca\\b|\\bhome-ca\\b"},
+    {"name": "access-data", "pattern": "ACCESS-DATA"}
+  ],
+  "short_octets": true
+}

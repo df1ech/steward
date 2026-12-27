@@ -1,0 +1,4 @@
+# /etc/sudoers.d/steward-gemini-code-review (root:root 0440; check with visudo -cf)
+# The Steward service user may run exactly this runner as user gemini,
+# with an EMPTY argument list ("" = no arguments allowed). Nothing else.
+steward ALL=(gemini) NOPASSWD: /usr/local/libexec/gemini-code-review-runner ""

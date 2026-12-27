@@ -1,0 +1,54 @@
+#!/bin/bash
+# history-search: answer "why is it like this / when did we do X" cheaply.
+# Searches, in order, the configured history sources and then the chat transcripts,
+# printing only short context snippets (never whole files).
+#
+#   history-search [--max N] [--context C] [--no-transcripts] <term>
+#
+# Sources come from HT_HISTORY_PATHS (space separated files/dirs) and
+# HT_TRANSCRIPT_GLOB in the config file.
+set -uo pipefail
+for d in "$(dirname "$(readlink -f "$0")")/../lib" /usr/local/lib/homelab-tools; do
+  [ -r "$d/common.sh" ] && { . "$d/common.sh"; break; }
+done
+declare -F ht_mask >/dev/null || { echo "history-search: common.sh not found" >&2; exit 2; }
+
+max=8; ctx=160; transcripts=1
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --max) max=$2; shift 2 ;;
+    --context) ctx=$2; shift 2 ;;
+    --no-transcripts) transcripts=0; shift ;;
+    -h|--help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -*) ht_die "unknown option $1" ;;
+    *) break ;;
+  esac
+done
+[ $# -ge 1 ] || ht_die "usage: history-search [--max N] <term>"
+term="$*"
+[ -n "${HT_HISTORY_PATHS:-}" ] || ht_die "HT_HISTORY_PATHS not set in $HT_CONFIG"
+
+found=0
+for p in $HT_HISTORY_PATHS; do
+  [ -e "$p" ] || continue
+  out=$(grep -rnIi --max-count=3 -F -- "$term" "$p" 2>/dev/null | head -n "$max" | ht_mask | cut -c1-$((ctx * 2)))
+  if [ -n "$out" ]; then
+    echo "== $p"; printf '%s\n' "$out"; found=1
+  fi
+done
+
+if [ $transcripts -eq 1 ] && [ -n "${HT_TRANSCRIPT_GLOB:-}" ]; then
+  # newest transcripts first; only print the snippet around each hit
+  # shellcheck disable=SC2086,SC2011,SC2012 # glob comes from config; ls -t sorts by age
+  files=$(ls -1t $HT_TRANSCRIPT_GLOB 2>/dev/null | xargs -r grep -lIiF -- "$term" 2>/dev/null | head -n 5)
+  if [ -n "$files" ]; then
+    echo "== transcripts (newest first)"
+    while read -r f; do
+      echo "-- $(basename "$f") ($(date -r "$f" +%F))"
+      # mask the whole line before cutting the snippet: the label of a secret may fall outside the snippet
+      grep -m 20 -IiF -- "$term" "$f" 2>/dev/null | ht_mask | grep -oiaP ".{0,$ctx}\Q$term\E.{0,$ctx}" 2>/dev/null | head -n 2
+    done <<<"$files"
+    found=1
+  fi
+fi
+[ $found -eq 1 ] || { echo "no hits for '$term'"; exit 1; }

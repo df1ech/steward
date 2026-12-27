@@ -108,6 +108,11 @@ Every setting is explained in the [Configuration reference](docs/manual/chapters
 
 By default the program is in `/opt/steward/app` (owned by root) and the data in `/var/lib/steward`.
 
+## The harness around it
+
+[deploy/examples/harness/](deploy/examples/harness/README.md) holds a part of the tools, working rules and skills I use
+around Steward. Use them as they are or as an example to build your own.
+
 ## Security model
 
 Steward drives an agent that can run commands on your machines, so it is built to fail closed.

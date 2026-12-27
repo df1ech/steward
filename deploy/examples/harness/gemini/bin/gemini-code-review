@@ -1,0 +1,222 @@
+#!/usr/bin/python3 -I
+"""gemini-code-review: have source code / a diff reviewed by Gemini (via agy), on explicit request only.
+
+  gemini-code-review [--out FILE] [INPUT]      INPUT = formatted text (default stdin)
+
+INPUT is one text with one block per file (built by the caller, e.g. Steward):
+    === file: <relative path> ===
+    <new line no, right-aligned><op>|<code>     op " " unchanged/whole file, "+" added,
+                                                "-" removed (no number); "(deleted)" for a deleted file
+Paths are relative (never absolute, no "..", no duplicates). At most MAX_CALL bytes per
+call: split larger reviews into several calls.
+
+Flow: validate input -> plan-opschonen --code (real config; refusal or missing config =
+stop, nothing is sent) -> sudo -u gemini gemini-code-review-runner (stdin) -> parse the
+validated JSON -> map labels back ONLY in the string fields file, title,
+failure_scenario and suggestion of each finding (never on the raw JSON text) ->
+serialize again -> stdout (and --out, 0600, atomic). Intermediates live in a 0700
+temp dir under ~/.cache/gemini-review (never /tmp) that is always removed.
+Output schema: /usr/local/share/homelab-tools/gemini-code-review.schema.json.
+Exit: 0 ok, 1 no review (agy/response error), 2 usage/input/config, 3 input refused
+      by plan-opschonen (stderr names line and file), 4 quota, 5 agy not logged in,
+      6 timeout, 7 shared agy lock busy (runner codes 4-7 are passed through unchanged).
+"""
+import argparse
+import importlib.machinery
+import importlib.util
+import json
+import os
+import re
+import shutil
+import signal
+import time
+import subprocess
+import sys
+import tempfile
+
+OPSCHONEN = "/usr/local/bin/plan-opschonen"
+OPSCHONEN_SRC = OPSCHONEN  # loaded as a module for --terug on single JSON string fields
+RUNNER = "/usr/local/libexec/gemini-code-review-runner"
+SUDO = "/usr/bin/sudo"
+TIMEOUT = 1080  # runner: lock wait 600 + review 420, plus margin; Steward waits longer (1140)
+PASS_THROUGH = (4, 5, 6, 7)
+MAX_CALL = 128 * 1024  # agy silently truncates above ~73k content tokens (~180 KB of JS, measured 2026-12-23)
+CACHE = os.path.join(os.path.expanduser("~"), ".cache", "gemini-review")
+STRING_FIELDS = ("file", "title", "failure_scenario", "suggestion")
+MARKER_RE = re.compile(r"^=== file: (.*) ===$")
+NOREVIEW = "gemini-code-review: no review"
+
+
+def die(code, msg):
+    sys.stderr.write("%s\n" % msg)
+    return code
+
+
+def runner_cmd():
+    return [SUDO, "-n", "-u", "gemini", RUNNER]
+
+
+def check_input(text):
+    """Error text, or None if the formatted input is acceptable."""
+    if not text.strip():
+        return "empty input"
+    if len(text.encode("utf-8")) > MAX_CALL:
+        return "input larger than %d bytes: split it into several calls" % MAX_CALL
+    lines = text.splitlines()
+    first = next((l for l in lines if l.strip()), "")
+    if not MARKER_RE.match(first):
+        return "input must start with a '=== file: <relative path> ===' line"
+    seen = set()
+    for l in lines:
+        m = MARKER_RE.match(l)
+        if not m:
+            continue
+        p = m.group(1)
+        if (not p or p.startswith(("/", "~")) or ".." in p.split("/") or "\\" in p
+                or any(ord(c) < 32 for c in p)):
+            return "bad file path in marker (must be relative, without '..')"
+        if p in seen:
+            return "file listed twice: %s" % p
+        seen.add(p)
+    return None
+
+
+def load_opschonen():
+    loader = importlib.machinery.SourceFileLoader("plan_opschonen", OPSCHONEN_SRC)
+    spec = importlib.util.spec_from_loader("plan_opschonen", loader)
+    mod = importlib.util.module_from_spec(spec)
+    loader.exec_module(mod)
+    return mod
+
+
+def map_back(obj, mapping, reverse):
+    """Reverse the labels in the allowed string fields only; everything else untouched."""
+    for f in obj.get("findings", []):
+        for k in STRING_FIELDS:
+            if isinstance(f.get(k), str):
+                f[k] = reverse(f[k], mapping)
+    return obj
+
+
+def stop(proc):
+    """SIGTERM (sudo relays it, the runner kills agy and frees the lock), SIGKILL only after 15 s."""
+    proc.terminate()
+    try:
+        proc.communicate(timeout=15)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.communicate()
+
+
+def on_term(_signum, _frame):
+    sys.exit(6)  # unwinds: the runner is stopped and the temporary folder removed
+
+
+def remove_old_runs():
+    """Folders a killed run left behind (they hold the input), after a day."""
+    try:
+        names = os.listdir(CACHE)
+    except OSError:
+        return
+    for name in names:
+        path = os.path.join(CACHE, name)
+        try:
+            if name.startswith(("run-", "code-")) and os.path.isdir(path) and time.time() - os.lstat(path).st_mtime > 86400:
+                shutil.rmtree(path, ignore_errors=True)
+        except OSError:
+            pass
+
+
+def run_runner(clean):
+    """Run the runner; None on timeout (SIGTERM first so the runner frees the lock, SIGKILL after 15 s)."""
+    with open(clean, "rb") as f:
+        proc = subprocess.Popen(runner_cmd(), stdin=f, stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE, text=True, start_new_session=True)
+        try:
+            out, err = proc.communicate(timeout=TIMEOUT)
+        except subprocess.TimeoutExpired:
+            stop(proc)
+            return None
+        except BaseException:  # SIGTERM or Ctrl-C: the runner is in its own session and would go on
+            stop(proc)
+            raise
+    return subprocess.CompletedProcess(proc.args, proc.returncode, out, err)
+
+
+def write_atomic(path, data):
+    odir = os.path.dirname(os.path.abspath(path))
+    os.makedirs(odir, mode=0o700, exist_ok=True)
+    fd, part = tempfile.mkstemp(prefix=".gemini-code-review-", dir=odir)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as dst:
+            dst.write(data)
+        os.chmod(part, 0o600)
+        os.replace(part, path)
+    except BaseException:
+        try:
+            os.unlink(part)
+        except FileNotFoundError:
+            pass
+        raise
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Gemini code review (on request only)")
+    ap.add_argument("input", nargs="?", help="formatted input file (default stdin)")
+    ap.add_argument("--out", help="also write the JSON to this file (0600)")
+    a = ap.parse_args(argv)
+    try:
+        if a.input in (None, "-"):
+            text = sys.stdin.buffer.read().decode("utf-8")
+        else:
+            with open(a.input, encoding="utf-8") as fh:
+                text = fh.read()
+    except (OSError, UnicodeDecodeError) as exc:
+        return die(2, "gemini-code-review: cannot read input (%s). %s" % (exc.__class__.__name__, NOREVIEW))
+    bad = check_input(text)
+    if bad:
+        return die(2, "gemini-code-review: %s. %s" % (bad, NOREVIEW))
+
+    os.makedirs(CACHE, mode=0o700, exist_ok=True)
+    remove_old_runs()
+    with tempfile.TemporaryDirectory(prefix="code-", dir=CACHE) as tmp:
+        os.chmod(tmp, 0o700)
+        src, clean, mp = (os.path.join(tmp, n) for n in ("input.txt", "clean.txt", "map.json"))
+        fd = os.open(src, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        r = subprocess.run([OPSCHONEN, "--code", "--map", mp, "-o", clean, src],
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        if r.returncode != 0:
+            sys.stderr.write(r.stderr[-4000:])
+            return die(3 if r.returncode == 3 else 2,
+                       "gemini-code-review: plan-opschonen refused or failed (exit %d); nothing was sent. %s"
+                       % (r.returncode, NOREVIEW))
+        p = run_runner(clean)
+        if p is None:
+            return die(6, "gemini-code-review: runner timeout after %d s. %s" % (TIMEOUT, NOREVIEW))
+        if p.returncode != 0 or not p.stdout.strip():
+            sys.stderr.write(p.stderr[-2000:])
+            code = p.returncode if p.returncode in PASS_THROUGH else 1
+            return die(code, "gemini-code-review: runner failed (exit %d). %s" % (p.returncode, NOREVIEW))
+        try:
+            obj = json.loads(p.stdout)
+            if not isinstance(obj, dict) or not isinstance(obj.get("findings"), list):
+                raise ValueError("no findings list")
+        except ValueError:
+            return die(1, "gemini-code-review: runner output is not the expected JSON. %s" % NOREVIEW)
+        po = load_opschonen()
+        try:
+            mapping = po.read_map(mp)
+        except po.UsageError as exc:
+            return die(2, "gemini-code-review: %s. %s" % (exc, NOREVIEW))
+        result = json.dumps(map_back(obj, mapping, po.reverse), ensure_ascii=False, indent=1) + "\n"
+    if a.out:
+        write_atomic(a.out, result)
+    sys.stdout.write(result)
+    return 0
+
+
+if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, on_term)
+    sys.exit(main())

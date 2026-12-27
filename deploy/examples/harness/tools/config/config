@@ -1,0 +1,16 @@
+# Shell KEY=VALUE. Copy to ~/.config/homelab-tools/config.
+
+# Output caps
+HT_MAX_LINES=120
+HT_SSH_TIMEOUT=8
+HT_KEEP_OUTPUTS=50
+
+# Proxmox host alias (from the hosts file), used for ct:<id> targets
+HT_PVE_HOST=pve
+
+# history-search: searched in this order, then the chat transcripts
+HT_HISTORY_PATHS="$HOME/notes/archive $HOME/notes/CHANGELOG.md"
+HT_TRANSCRIPT_GLOB="$HOME/.claude/projects/*/*.jsonl"
+
+# release-scan: machine with release-tools/ installed (alias from the hosts file or user@host)
+HT_RELEASE_HOST=workbench

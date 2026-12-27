@@ -1,0 +1,5 @@
+# alias        ssh target           (used by run-on / host-health; "ct:<id>" needs HT_PVE_HOST)
+pve            root@pve.example.lan
+workstation    user@workstation.example.lan
+dns            user@dns.example.lan
+firewall       admin@firewall.example.lan

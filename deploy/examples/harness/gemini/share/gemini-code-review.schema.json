@@ -1,0 +1,97 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "gemini-code-review/1",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "findings",
+  "rejected_findings",
+  "model",
+  "usage"
+ ],
+ "properties": {
+  "findings": {
+   "type": "array",
+   "maxItems": 30,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "file",
+     "line",
+     "severity",
+     "category",
+     "title",
+     "failure_scenario",
+     "suggestion",
+     "confidence"
+    ],
+    "properties": {
+     "file": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 400
+     },
+     "line": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "end_line": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "severity": {
+      "enum": [
+       "critical",
+       "high",
+       "medium",
+       "low"
+      ]
+     },
+     "category": {
+      "enum": [
+       "security",
+       "correctness",
+       "error-handling",
+       "resource",
+       "concurrency",
+       "other"
+      ]
+     },
+     "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "failure_scenario": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+     },
+     "suggestion": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+     },
+     "confidence": {
+      "enum": [
+       "high",
+       "medium",
+       "low"
+      ]
+     }
+    }
+   }
+  },
+  "rejected_findings": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "model": {
+   "type": "string"
+  },
+  "usage": {
+   "type": "object"
+  }
+ }
+}

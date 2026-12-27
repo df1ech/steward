@@ -1,0 +1,97 @@
+#!/bin/bash
+# release-scan: check a git repository, history included, before it is published. Changes and publishes nothing.
+# steward-target: ssh "$HT_RELEASE_HOST"
+#
+#   release-scan [--max-lines N] <repository>
+#
+# Committed content only: a bundle of all refs goes to a private temp dir on HT_RELEASE_HOST (config file), where the
+# tools of release-tools/ run side by side; the copy is removed again. Secret values are redacted, and found
+# candidates are never tried out against the service they belong to.
+# Checks: secrets (gitleaks, trufflehog), known vulnerabilities (osv-scanner; sends package names and versions to
+# osv.dev), dependency licences, commit identities, shell scripts, workflows, Markdown, relative links, spelling,
+# REUSE licence headers, large files in the history.
+#
+# Exit status: 0 all clean, 1 findings, 2 usage or tool error.
+set -uo pipefail
+for d in "$(dirname "$(readlink -f "$0")")/../lib" /usr/local/lib/homelab-tools; do
+  [ -r "$d/common.sh" ] && { . "$d/common.sh"; break; }
+done
+declare -F ht_emit >/dev/null || { echo "release-scan: common.sh not found" >&2; exit 2; }
+
+max=200
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --max-lines) [ $# -ge 2 ] || ht_die "--max-lines needs a value"; max=$2; shift 2 ;;
+    -h|--help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --) shift; break ;;
+    -*) ht_die "unknown option $1" ;;
+    *) break ;;
+  esac
+done
+[ $# -eq 1 ] || ht_die "usage: release-scan [--max-lines N] <repository>"
+repo=$(readlink -f "$1") || ht_die "no such directory: $1"
+[ -n "${HT_RELEASE_HOST:-}" ] || ht_die "set HT_RELEASE_HOST in $HT_CONFIG"
+target=$(ht_lookup "$HT_RELEASE_HOST") || exit 2
+# The repository may belong to another user (a root-owned installation).
+repo_git() { git -c safe.directory="$repo" -C "$repo" "$@"; }
+repo_git rev-parse --verify --quiet HEAD >/dev/null || ht_die "not a git repository with commits: $1"
+
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+repo_git bundle create --quiet "$tmp/repo.bundle" HEAD --all || ht_die "git bundle failed"
+
+# Runs on the workbench. Each check writes its output and exit status to a file; they are printed in a fixed order.
+# shellcheck disable=SC2016 # expanded on the workbench
+remote='
+set -uo pipefail
+export LC_ALL=C.UTF-8 GH_TELEMETRY=false DO_NOT_TRACK=1 SYFT_CHECK_FOR_APP_UPDATE=false
+w=$(mktemp -d) || exit 2
+trap "rm -rf \"$w\"" EXIT
+cat >"$w/repo.bundle"
+git clone --quiet "$w/repo.bundle" "$w/src" 2>"$w/clone.err" || { cat "$w/clone.err"; exit 2; }
+mkdir "$w/out"; cd "$w/src" || exit 2
+names=()
+check() { # name, commands: status 0 clean, 1 findings (123 when xargs ran the tool), anything else a tool error
+  names+=("$1"); ( timeout 100 bash -c "$2" >"$w/out/$1" 2>&1; echo $? >"$w/out/$1.status" ) &
+}
+have() { git ls-files -- "$@" | grep -q .; }
+export -f have; export w
+
+check gitleaks "gitleaks git --no-banner --redact --log-level error --report-format json --report-path \$w/gl.json . ; s=\$?
+  [ -s \$w/gl.json ] && jq -r \".[] | \\\"\\(.RuleID) \\(.File):\\(.StartLine) \\(.Commit[0:9])\\\"\" \$w/gl.json | sort -u; exit \$s"
+check trufflehog "trufflehog git file://\$w/src --no-verification --no-update --json --fail 2>\$w/th.err >\$w/th.json; s=\$?
+  jq -r \"select(.DetectorName) | \\\"\\(.DetectorName) \\(.SourceMetadata.Data.Git.file):\\(.SourceMetadata.Data.Git.line) \\(.SourceMetadata.Data.Git.commit[0:9])\\\"\" \$w/th.json | sort -u
+  case \$s in 0) exit 0 ;; 183) exit 1 ;; *) tail -5 \$w/th.err; exit 2 ;; esac"
+check vulnerabilities "have package-lock.json || { echo no package-lock.json; exit 0; }; osv-scanner scan source --lockfile package-lock.json"
+check licences "have package-lock.json || { echo no package-lock.json; exit 0; }
+  mkdir \$w/lic && cp package.json package-lock.json \$w/lic/ && cd \$w/lic && npm ci --omit=dev --ignore-scripts --no-audit --no-fund --loglevel=error || exit 2
+  license-checker-rseidelsohn --production --excludePrivatePackages --json >\$w/lic.json || exit 2
+  jq -r \"to_entries[] | .value.licenses | if type == \\\"array\\\" then join(\\\" AND \\\") else . end\" \$w/lic.json | sort | uniq -c | sort -rn
+  odd=\$(jq -r \"to_entries[] | \\\"\\(.key) \\(.value.licenses)\\\"\" \$w/lic.json | grep -vE \" (\\(?(MIT|ISC|0BSD|BSD-[23]-Clause|Apache-2.0|BlueOak-1.0.0|MPL-2.0|CC0-1.0|Unlicense|Python-2.0)( (OR|AND) )?)+\\)?\$\")
+  [ -z \"\$odd\" ] || { echo \"look at:\"; echo \"\$odd\"; exit 1; }"
+check identities "git log --all --format=\"%an <%ae>%n%cn <%ce>\" | sort | uniq -c | sort -rn
+  ! git log --all --format=\"%ae%n%ce\" | grep -qvE \"@users\\.noreply\\.github\\.com\$|^noreply@\""
+check shell "f=\$(shfmt -f . | grep -v node_modules/); [ -n \"\$f\" ] || { echo no shell scripts; exit 0; }
+  echo \"\$f\" | xargs -d \"\\n\" shellcheck --severity=warning --format=gcc"
+check workflows "have .github/workflows || { echo no workflows yet; exit 0; }; s=0; actionlint || s=1; zizmor --offline --no-progress .github/workflows || s=1; exit \$s"
+check markdown "have \"*.md\" || exit 0; git ls-files \"*.md\" | xargs -d \"\\n\" markdownlint-cli2 --no-globs >\$w/md.out 2>&1; s=\$?
+  grep -oE \"MD[0-9]+/[a-z-]+\" \$w/md.out | sort | uniq -c | sort -rn; [ \$s -le 1 ] || tail -5 \$w/md.out; exit \$s"
+check links "have \"*.md\" || exit 0; git ls-files \"*.md\" | xargs -d \"\\n\" lychee --offline --no-progress"
+check spelling "git ls-files \"*.md\" \"*.example\" \"*.toml\" | xargs -r -d \"\\n\" codespell >\$w/sp.out 2>&1; s=\$?; head -30 \$w/sp.out; [ \$s -eq 65 ] && exit 1; exit \$s"
+check reuse "reuse lint >\$w/re.out 2>&1; s=\$?; sed -n \"/^# SUMMARY/,\\\$p\" \$w/re.out; exit \$s"
+check large-files "big=\$(git rev-list --objects --all | git cat-file --batch-check=\"%(objecttype) %(objectsize) %(rest)\" | awk \"\\\$1==\\\"blob\\\" && \\\$2>1000000\" | sort -k2 -rn | head -20)
+  [ -z \"\$big\" ] || { echo \"\$big\"; exit 1; }"
+wait
+worst=0
+for n in "${names[@]}"; do
+  s=$(cat "$w/out/$n.status")
+  case $s in 0) v=ok ;; 1|123) v=findings; [ $worst -eq 2 ] || worst=1 ;; 124) v="timeout (100 s)"; worst=2 ;; *) v="tool error ($s)"; worst=2 ;; esac
+  echo "== $n: $v"; sed "s#$w/src/##g; s#$w/##g" "$w/out/$n" | head -40
+done
+exit $worst
+'
+# shellcheck disable=SC2046,SC2029
+timeout 180 ssh $(ht_ssh_opts) "$target" "bash -c $(printf %q "$remote")" <"$tmp/repo.bundle" >"$tmp/out" 2>&1
+status=$?
+[ -s "$tmp/out" ] && ht_emit "$tmp/out" "$max"
+case $status in 0|1) exit $status ;; 124) echo "release-scan: timeout (180 s)" >&2 ;; esac
+exit 2

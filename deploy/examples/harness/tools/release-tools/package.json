@@ -1,0 +1,9 @@
+{
+  "name": "homelab-release-tools",
+  "private": true,
+  "description": "Pinned npm tools for checking a repository before publication; installed with npm ci --ignore-scripts.",
+  "dependencies": {
+    "license-checker-rseidelsohn": "5.0.1",
+    "markdownlint-cli2": "0.25.0"
+  }
+}

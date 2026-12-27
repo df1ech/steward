@@ -1,0 +1,157 @@
+#!/usr/bin/python3 -I
+"""gemini-review: have a work plan reviewed by Gemini (via agy), on explicit request only.
+
+  gemini-review [--out FILE] PLAN        PLAN = short name (-> ~/werkplannen/NAME.md) or a path
+
+PLAN may also be an input file written by Steward that holds the plan plus a block
+"Vorige ronde(s)" (~/werkplannen/verslagen/<plan>/gemini-review/ronde-<n>-invoer.md, 0600).
+Use --out with an own file per call when calls can run in parallel.
+
+Flow: read plan -> plan-opschonen (real config; refusal or missing config = stop,
+nothing is sent) -> sudo -u gemini gemini-review-runner (stdin) -> plan-opschonen
+--terug -> save + print. The scrubbed plan, the label map and all intermediates
+live in a 0700 temp dir under ~/.cache/gemini-review (never /tmp) that is always removed.
+Never called automatically. Output (stdout and file) starts with the runner's verdict
+line "VERDICT: READY|CHANGES-NEEDED[ (no verdict)]".
+Exit: 0 ok, 1 no review (agy/response error), 2 usage/input/config, 3 plan refused,
+      4 Gemini quota used up / below threshold, 5 agy not logged in, 6 timeout,
+      7 shared agy lock busy (runner codes 4-7 are passed through unchanged).
+"""
+import argparse
+import os
+import shutil
+import signal
+import time
+import subprocess
+import sys
+import tempfile
+
+OPSCHONEN = "/usr/local/bin/plan-opschonen"
+RUNNER = "/usr/local/libexec/gemini-review-runner"
+SUDO = "/usr/bin/sudo"
+TIMEOUT = 1080  # runner: lock wait 600 + review 420, plus margin; Steward waits longer (1140)
+PASS_THROUGH = (4, 5, 6, 7)
+CACHE = os.path.join(os.path.expanduser("~"), ".cache", "gemini-review")
+NOREVIEW = "gemini-review: no review, plan unchanged"
+
+
+def die(code, msg):
+    sys.stderr.write("%s\n" % msg)
+    return code
+
+
+def stop(proc):
+    """SIGTERM (sudo relays it, the runner kills agy and frees the lock), SIGKILL only after 15 s."""
+    proc.terminate()
+    try:
+        proc.communicate(timeout=15)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.communicate()
+
+
+def on_term(_signum, _frame):
+    sys.exit(6)  # unwinds: the runner is stopped and the temporary folder removed
+
+
+def remove_old_runs():
+    """Folders a killed run left behind (they hold the input), after a day."""
+    try:
+        names = os.listdir(CACHE)
+    except OSError:
+        return
+    for name in names:
+        path = os.path.join(CACHE, name)
+        try:
+            if name.startswith(("run-", "code-")) and os.path.isdir(path) and time.time() - os.lstat(path).st_mtime > 86400:
+                shutil.rmtree(path, ignore_errors=True)
+        except OSError:
+            pass
+
+
+def run_runner(clean):
+    """Run the runner via sudo; None on timeout. On timeout SIGTERM first (sudo relays it,
+    the runner then kills agy and frees the shared lock), SIGKILL only after 15 s."""
+    with open(clean, "rb") as f:
+        proc = subprocess.Popen([SUDO, "-n", "-u", "gemini", RUNNER], stdin=f,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                text=True, start_new_session=True)
+        try:
+            out, err = proc.communicate(timeout=TIMEOUT)
+        except subprocess.TimeoutExpired:
+            stop(proc)
+            return None
+        except BaseException:  # SIGTERM or Ctrl-C: the runner is in its own session and would go on
+            stop(proc)
+            raise
+    return subprocess.CompletedProcess(proc.args, proc.returncode, out, err)
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Gemini review of a work plan (on request only)")
+    ap.add_argument("plan", help="plan name (in ~/werkplannen) or path")
+    ap.add_argument("--out", help="output file (default ~/werkplannen/verslagen/<plan>/gemini-review.md)")
+    a = ap.parse_args()
+
+    home = os.path.expanduser("~")
+    wp = os.path.join(home, "werkplannen")
+    if "/" in a.plan or os.path.isfile(a.plan):
+        path = os.path.abspath(a.plan)
+    else:
+        path = os.path.join(wp, a.plan[:-3] if a.plan.endswith(".md") else a.plan) + ".md"
+    if not os.path.isfile(path):
+        return die(2, "gemini-review: plan not found: %s" % path)
+    stem = os.path.basename(path)[:-3] if path.endswith(".md") else os.path.basename(path)
+    out = a.out or os.path.join(wp, "verslagen", stem, "gemini-review.md")
+
+    os.makedirs(CACHE, mode=0o700, exist_ok=True)
+    remove_old_runs()
+    with tempfile.TemporaryDirectory(prefix="run-", dir=CACHE) as tmp:
+        os.chmod(tmp, 0o700)
+        clean, mp, ans, final = (os.path.join(tmp, n) for n in ("clean.md", "map.json", "answer.md", "final.md"))
+        r = subprocess.run([OPSCHONEN, "--map", mp, "-o", clean, path],
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        if r.returncode != 0:
+            sys.stderr.write(r.stderr[-2000:])
+            return die(3 if r.returncode == 3 else 2,
+                       "gemini-review: plan-opschonen refused or failed (exit %d); nothing was sent. %s"
+                       % (r.returncode, NOREVIEW))
+        p = run_runner(clean)
+        if p is None:
+            return die(6, "gemini-review: runner timeout after %d s. %s" % (TIMEOUT, NOREVIEW))
+        if p.returncode != 0 or not p.stdout.strip():
+            sys.stderr.write(p.stderr[-2000:])
+            code = p.returncode if p.returncode in PASS_THROUGH else 1
+            return die(code, "gemini-review: runner failed (exit %d). %s" % (p.returncode, NOREVIEW))
+        if not p.stdout.startswith("VERDICT: "):
+            return die(1, "gemini-review: runner output has no verdict line. %s" % NOREVIEW)
+        with open(ans, "w", encoding="utf-8") as f:
+            f.write(p.stdout)
+        r = subprocess.run([OPSCHONEN, "--terug", "--map", mp, "-o", final, ans],
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        if r.returncode != 0:
+            sys.stderr.write(r.stderr[-2000:])
+            return die(2, "gemini-review: reverse mapping failed. %s" % NOREVIEW)
+        odir = os.path.dirname(os.path.abspath(out))
+        os.makedirs(odir, mode=0o700, exist_ok=True)
+        fd, part = tempfile.mkstemp(prefix=".gemini-review-", dir=odir)
+        try:
+            with os.fdopen(fd, "wb") as dst, open(final, "rb") as src:
+                shutil.copyfileobj(src, dst)
+            os.chmod(part, 0o600)
+            os.replace(part, out)  # atomic: a reader never sees half a review
+        except BaseException:
+            try:
+                os.unlink(part)
+            except FileNotFoundError:
+                pass
+            raise
+        with open(final, encoding="utf-8") as f:
+            sys.stdout.write(f.read())
+    sys.stderr.write("gemini-review: saved to %s\n" % out)
+    return 0
+
+
+if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, on_term)
+    sys.exit(main())

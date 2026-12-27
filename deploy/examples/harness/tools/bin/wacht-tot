@@ -1,0 +1,30 @@
+#!/bin/bash
+# wacht-tot ("wait until"): run a command every 5 s until it succeeds or the maximum time is over; one line of output.
+#
+#   wacht-tot <max-seconds> <command...>      command as arguments (run through bash -c)
+#
+# <max-seconds> is a whole number of seconds (120, not 2m). Every attempt gets only the time that is left, so a hanging
+# command (ssh, curl) is stopped at the maximum. The last attempt gets at least 1 s, plus 1 s to react to the stop.
+#
+# Exit status: 0 the command succeeded, 1 time over, 2 usage error.
+set -uo pipefail
+usage="gebruik: wacht-tot <max-sec> <commando>"
+case "${1:-}" in -h|--help) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;; esac
+[ $# -ge 2 ] || { echo "$usage" >&2; exit 2; }
+[[ $1 =~ ^[0-9]{1,7}$ ]] || { echo "wacht-tot: '$1' is geen heel aantal seconden (dus 120, niet 2m); $usage" >&2; exit 2; }
+max=$((10#$1)); shift
+
+# A file instead of a pipe: a background process of the command that keeps its output open cannot hold us up.
+out=$(mktemp) || exit 2
+trap 'rm -f "$out"' EXIT
+start=$SECONDS
+while :; do
+  left=$((max - (SECONDS - start))); [ "$left" -ge 1 ] || left=1
+  timeout -k 1 "$left" bash -c "$*" >"$out" 2>&1 </dev/null
+  rc=$?
+  el=$((SECONDS - start))
+  if [ "$rc" -eq 0 ]; then echo "klaar na ${el}s"; exit 0; fi
+  if [ "$el" -ge "$max" ]; then echo "timeout na ${el}s: $(tail -n 1 "$out")"; exit 1; fi
+  s=$((max - el)); [ "$s" -le 5 ] || s=5
+  sleep "$s"
+done

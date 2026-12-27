@@ -1,0 +1,48 @@
+#!/bin/bash
+# brief: run a LOCAL command and keep its output small: secrets masked, long output
+# cut to head+tail with the full (masked) output saved in a private file.
+#
+#   brief [options] <command...>        command as arguments (run through bash -c)
+#   some-command | brief [options]      filter mode: cap whatever comes in on stdin
+#
+# Options:
+#   --max-lines N   output cap (default HT_MAX_LINES=120); 0 = no cap, also not per line
+#   --timeout S     time limit for the command (default 120)
+#   --no-mask       do not mask secrets
+#   -h, --help      this help
+set -uo pipefail
+for d in "$(dirname "$(readlink -f "$0")")/../lib" /usr/local/lib/homelab-tools; do
+  [ -r "$d/common.sh" ] && { . "$d/common.sh"; break; }
+done
+declare -F ht_emit >/dev/null || { echo "brief: common.sh not found" >&2; exit 2; }
+
+max=$HT_MAX_LINES; timeout_s=120; mask=1
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --max-lines) max=$2; shift 2 ;;
+    --timeout) timeout_s=$2; shift 2 ;;
+    --no-mask) mask=0; shift ;;
+    -h|--help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --) shift; break ;;
+    -*) ht_die "unknown option $1" ;;
+    *) break ;;
+  esac
+done
+[ $mask -eq 1 ] || ht_mask() { cat; }
+
+raw=$(mktemp); trap 'rm -f "$raw"' EXIT
+if [ $# -gt 0 ]; then
+  timeout "$timeout_s" bash -c "$*" >"$raw" 2>&1
+  rc=$?
+elif [ ! -t 0 ]; then
+  cat >"$raw"; rc=0
+else
+  ht_die "usage: brief [options] <command...>  or  cmd | brief"
+fi
+ht_emit "$raw" "$max"
+case $rc in
+  0) ;;
+  124) echo "[timeout after ${timeout_s}s]" ;;
+  *) echo "[exit $rc]" ;;
+esac
+exit "$rc"

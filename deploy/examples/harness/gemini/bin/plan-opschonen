@@ -1,0 +1,701 @@
+#!/usr/bin/env python3
+"""plan-opschonen: scrub a work plan before it goes to an external reviewer,
+and map the labels in the reviewer's answer back to the real values.
+
+  plan-opschonen [--config FILE] [--map FILE] [-o OUT] [--summary] [INPUT]
+  plan-opschonen --code [--config FILE] [--map FILE] [-o OUT] [INPUT]
+  plan-opschonen --terug --map FILE [-o OUT] [INPUT]
+
+Forward mode replaces IPv4/IPv6 addresses, local network prefixes, MAC
+addresses, host names / FQDNs (everything under the configured suffixes and
+own domains, plus configured bare host names), Proxmox guest numbers
+(`CT 301`, `VM 201`, `ct:301`, `ct302`, `pct exec 301`, `qm start 201`),
+e-mail addresses, configured user names and paths under /home/<user> and
+/root by stable labels such as HOST-1 or IP-3. The label -> value mapping is
+written to --map (mode 0600, keep it local). Before anything is replaced the
+input is scanned for secrets and forbidden topics; any hit refuses the whole
+input (exit 3) and only line numbers and rule names are reported, never the
+matched text. Known limit: a password of plain letters after a label
+("password: something") looks like prose and is not refused.
+
+Reverse mode (--terug / --reverse) replaces only the labels that are in the
+map file; other label-like text (e.g. a literal IP-1 that was already in the
+plan) is left alone.
+
+Code profile (--code): for source code / diffs with `=== file: <path> ===`
+markers (the input of gemini-code-review). It refuses only on secret VALUES
+(full token formats, private key material, credentials in URLs/Authorization
+literals, secret-looking literals assigned to credential names, random blobs),
+never on words such as "token" or "password" in names or comments, nor on
+UUIDs, SRI hashes, regexes or alphabets. Forbidden topics and short octets are
+not used. Refusals name the line and the file (from the markers). Line count
+and markers are verified to be unchanged after scrubbing.
+
+Config lookup: --config, then $PLAN_OPSCHONEN_CONFIG, then
+~/.config/plan-opschonen/config.json. There is no fallback: a missing config
+is an error. See config.example/plan-opschonen/config.example.json.
+
+Exit codes: 0 ok, 2 usage/config/map error, 3 refused (secret or forbidden
+topic), 4 internal self-check failed (round trip not identical).
+"""
+
+import argparse
+import ipaddress
+import json
+import math
+import os
+import re
+import stat
+import sys
+from collections import Counter
+
+EXIT_OK, EXIT_USAGE, EXIT_REFUSED, EXIT_INTERNAL = 0, 2, 3, 4
+CONFIG_ENV = "PLAN_OPSCHONEN_CONFIG"
+DEFAULT_CONFIG = "~/.config/plan-opschonen/config.json"
+MAP_FORMAT = "plan-opschonen-map/1"
+PROG = "plan-opschonen"
+
+# Label types; the order is the tie-break when two candidate spans have the
+# same length (lower index wins).
+TYPES = ("EMAIL", "PATH", "HOST", "IP", "NET", "MAC", "GUEST", "USER", "OCTET")
+PRIORITY = {t: i for i, t in enumerate(TYPES)}
+
+# Boundaries for labels. A label is never preceded by an upper-case letter or
+# digit (so GHOST-1 is not HOST-1) and never followed by a digit (so IP-1
+# never matches inside IP-10). Lower-case letters may precede it (ct102 ->
+# ctGUEST-1).
+LABEL_LEFT = r"(?<![A-Z0-9])"
+LABEL_RIGHT = r"(?![0-9])"
+
+# User names that are only labelled in a login context (see Scrubber.login_re); the config key
+# login_only_usernames replaces this list.
+LOGIN_ONLY_DEFAULT = ("root",)
+# What makes the next word a login: user@ (handled apart), -u/-l NAME, --user/--login/--owner NAME,
+# User NAME / User=NAME / user: NAME (ssh_config, systemd, nginx `user`, YAML), su [-] NAME, chown [opts] NAME.
+LOGIN_BEFORE = (r"(?:(?<![\w-])-[ul][ \t]*|--(?:user|username|login|owner)[= \t][ \t]*"
+                r"|(?<![\w-])(?i:user(?:name)?|owner)[\"']?[ \t]*[=: \t][ \t]*[\"']?"
+                r"|(?<![\w-])su[ \t]+(?:-l?[ \t]+)?|(?<![\w-])chown[ \t]+(?:-\S+[ \t]+)*)")
+
+CONFIG_KEYS = {
+    "local_suffixes": list,
+    "domains": list,
+    "hostnames": list,
+    "usernames": list,
+    "login_only_usernames": list,
+    "local_networks": list,
+    "forbidden_topics": list,
+    "short_octets": bool,
+}
+
+# --- secret detection -------------------------------------------------------
+
+# Known token prefixes. A prefix at the start of a word is enough to refuse:
+# even a bare mention means the plan talks about token material and should be
+# checked by hand before it leaves the machine.
+TOKEN_RULES = [
+    ("github-token", re.compile(r"(?<![A-Za-z0-9])(?:gh[pousr]_|github_pat_)")),
+    ("gitlab-token", re.compile(r"(?<![A-Za-z0-9])glpat-")),
+    ("sk-api-key", re.compile(r"(?<![A-Za-z0-9_-])sk-")),
+    ("google-api-key", re.compile(r"(?<![A-Za-z0-9])AIza")),
+    ("slack-token", re.compile(r"(?<![A-Za-z0-9])xox[abposr]?(?:-|\b)")),
+    ("jwt", re.compile(r"(?<![A-Za-z0-9])eyJ")),
+    ("private-key-block", re.compile(r"-----BEGIN")),
+    ("aws-access-key", re.compile(r"(?<![A-Z0-9])(?:AKIA|ASIA)[0-9A-Z]{16}(?![A-Z0-9])")),
+]
+
+CREDENTIAL_RE = re.compile(
+    r"(?i)(?<![A-Za-z])(?:[A-Za-z0-9]+[_.-])*"
+    r"(?:password|passwd|passphrase|pwd|wachtwoord|token|secret|api[_-]?key)\s*=\s*"
+    r"(\"[^\"\n]*\"|'[^'\n]*'|[^\s\"'`,;)]*)")
+PLACEHOLDER_START = ("<", "$", "{", "%", "*", "...", "\u2026")
+
+B64_CANDIDATE_RE = re.compile(r"(?<![A-Za-z0-9+/=_-])[A-Za-z0-9+/_-]{40,}={0,2}")
+HEX_RE = re.compile(r"[0-9A-Fa-f]+")
+ENTROPY_MIN = 4.5
+
+
+def shannon_entropy(s):
+    counts = Counter(s)
+    n = len(s)
+    return -sum(c / n * math.log2(c / n) for c in counts.values())
+
+
+def looks_like_secret_blob(s):
+    """High-entropy base64-ish run. Pure hex (git commits, sha256) is not a secret."""
+    s = s.rstrip("=")
+    if len(s) < 40 or HEX_RE.fullmatch(s):
+        return False
+    if not (re.search(r"[A-Z]", s) and re.search(r"[a-z]", s) and re.search(r"[0-9]", s)):
+        return False
+    return shannon_entropy(s) >= ENTROPY_MIN
+
+
+def credential_has_value(raw):
+    v = raw.strip("\"'")
+    return bool(v) and not v.startswith(PLACEHOLDER_START)
+
+
+# --- code profile (--code) --------------------------------------------------
+#
+# Source code is full of words such as "token", "password" and "secret" (in names,
+# comments, error texts) and of harmless high-entropy strings (UUIDs, SRI hashes,
+# regexes, alphabets). The code profile therefore refuses only on secret VALUES:
+# known token formats with a full body, a private key block with key material,
+# credentials in URLs or Authorization literals, a secret-looking string literal
+# assigned to a credential-named variable, and random base64-like blobs.
+# Forbidden topics (plan profile) and short octets are not used for code.
+
+def _has_letter_and_digit(s):
+    return bool(re.search(r"[A-Za-z]", s) and re.search(r"[0-9]", s))
+
+
+CODE_TOKEN_RULES = [
+    ("github-token", re.compile(r"(?<![A-Za-z0-9_])(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{22,})"), None),
+    ("gitlab-token", re.compile(r"(?<![A-Za-z0-9_])glpat-[A-Za-z0-9_-]{20,}"), None),
+    ("sk-api-key", re.compile(r"(?<![A-Za-z0-9_-])sk-[A-Za-z0-9_-]{20,}"), _has_letter_and_digit),
+    ("google-api-key", re.compile(r"(?<![A-Za-z0-9_])AIza[0-9A-Za-z_-]{35}"), None),
+    ("slack-token", re.compile(r"(?<![A-Za-z0-9_])xox[abposr]-[0-9A-Za-z-]{10,}"), _has_letter_and_digit),
+    ("aws-access-key", re.compile(r"(?<![A-Z0-9])(?:AKIA|ASIA)[0-9A-Z]{16}(?![A-Z0-9])"), None),
+    ("jwt", re.compile(r"(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"), None),
+]
+KEY_BLOCK_RE = re.compile(r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----")
+KEY_BODY_RE = re.compile(r"[A-Za-z0-9+/]{40,}")
+CODE_CRED_NAME = r"(?:password|passwd|passphrase|pwd|wachtwoord|secret|token|api[_-]?key|apikey|auth[_-]?key|private[_-]?key)"
+CODE_CRED_QUOTED_RE = re.compile(
+    r"(?i)(?<![A-Za-z0-9])[\w$.]*" + CODE_CRED_NAME + r"[\w$]*[\"']?\s*"
+    r"(?:===?|!==?|:=|=(?![=>])|:)\s*(?:[rbuf]{0,2})(\"|'|`)((?:\\.|(?!\1)[^\\\n])*)\1")
+CODE_CRED_BARE_RE = re.compile(
+    r"(?i)(?<![A-Za-z0-9])[\w]*" + CODE_CRED_NAME + r"[\w]*=([^\s\"'`;)(,]+)")
+PLACEHOLDER_WORDS = ("changeme", "change-me", "example", "placeholder", "dummy", "xxxx",
+                     "redacted", "****", "your-", "your_", "<", "${", "{{", "%(", "...")
+IDENTIFIER_LIKE_RE = re.compile(r"[A-Za-z]+(?:[-_.:][A-Za-z0-9]+)*")
+REGEX_SYNTAX_RE = re.compile(r"\\[dswbDSWBnrt.]|\[[^\]]*\]|\{\d+(?:,\d*)?\}|\(\?")
+SRI_PREFIX_RE = re.compile(r"(?:sha(?:256|384|512)-|base64,)$")
+SRI_HASH_RE = re.compile(r"sha(?:256|384|512)-")
+ASCENDING_RUN = 8
+_WORD_SEG_RE = re.compile(r"[A-Za-z0-9]*[A-Za-z][A-Za-z0-9]*(?:[-_.][A-Za-z0-9]+)*|\.{1,2}")
+
+
+def secretish(v, min_len=8):
+    """Does a string literal look like a real secret value (not a name, path, format or placeholder)?"""
+    if not (min_len <= len(v) <= 500) or re.search(r"\s", v):
+        return False
+    low = v.lower()
+    if v.startswith(PLACEHOLDER_START) or any(p in low for p in PLACEHOLDER_WORDS):
+        return False
+    if "://" in v or v.startswith(("/", "./", "../", "~/")) or v.isdigit():
+        return False
+    if "/" in v and all(_WORD_SEG_RE.fullmatch(x) for x in v.split("/") if x):
+        return False  # relative path of plain words
+    if IDENTIFIER_LIKE_RE.fullmatch(v) or REGEX_SYNTAX_RE.search(v):
+        return False
+    if len(set(v)) <= 2:
+        return False
+    return bool(re.search(r"[A-Za-z]", v) and re.search(r"[^A-Za-z]", v))
+
+
+# --- value rules shared by both profiles ------------------------------------
+#
+# One table for the places where a credential is written without "name=": URLs, Authorization headers, `curl -u` and
+# "name: value". Each entry: rule name, pattern (group 1 = the value) and the test for the value per profile. A plan
+# is prose, so there a short password counts too; code is full of names and test URLs, so there only a value that
+# looks random counts.
+
+URL_CRED_WORDS = ("pass", "password", "passwd", "secret", "token", "user", "wachtwoord")
+
+
+def _plain(v):
+    return v.strip("\"'`").rstrip(".,;:!?)")
+
+
+def _placeholder(v):
+    return not v or v.startswith(PLACEHOLDER_START) or any(p in v.lower() for p in PLACEHOLDER_WORDS)
+
+
+def _url_password_plan(v):
+    return not _placeholder(v) and v.lower() not in URL_CRED_WORDS
+
+
+def _url_password_code(v):
+    return secretish(v) and v.lower() not in URL_CRED_WORDS
+
+
+def _mixed_plan(v):
+    v = _plain(v)
+    return secretish(v, 6) and _has_letter_and_digit(v)
+
+
+def _mixed_code(v):
+    return secretish(_plain(v)) and _has_letter_and_digit(v)
+
+
+def _password_plan(v):
+    """After a password label: also a PIN, and a phrase of which one word looks like a secret."""
+    v = _plain(v)
+    return bool(re.fullmatch(r"\d{4,}", v)) or any(secretish(w, 6) for w in v.split())
+
+
+_VALUE = r"(\"[^\"\n]+\"|'[^'\n]+'|`[^`\n]+`|[^\s\"'`,;(){}\[\]<>|]+)"
+_LABEL = r"(?i)(?<![A-Za-z])(?:[A-Za-z0-9]+[_.-])*"
+VALUE_RULES = [
+    ("url-credentials", re.compile(r"(?i)://[^\s/:@'\"`<>]*:([^\s/'\"`<>]+)@"),
+     _url_password_plan, _url_password_code),
+    ("authorization-literal", re.compile(r"(?i)\b(?:bearer|basic)\s+([A-Za-z0-9._~+/-]{16,}=*)"),
+     _has_letter_and_digit, _has_letter_and_digit),
+    ("authorization-literal", re.compile(
+        r"(?i)\bauthorization[\"']?\s*[:=]\s*[\"'`]?(?:(?:bearer|basic|token)\s+)?([^\s\"'`,;(){}\[\]]{8,})"),
+     _mixed_plan, _mixed_code),
+    ("credential-assignment", re.compile(
+        r"\bcurl\b.*?\s(?:-u\s*|--(?:proxy-)?user[=\s]\s*)[\"']?[^\s:\"'`]+:([^\s\"'`]+)"),
+     _url_password_plan, _mixed_code),
+    ("credential-assignment", re.compile(
+        r"(?<![\w-])(?:-u\s+|--(?:proxy-)?user[=\s]\s*)[\"']?[^\s:\"'`]+:([^\s\"'`]+)"), _mixed_plan, _mixed_code),
+    ("credential-assignment", re.compile(_LABEL + r"(?:password|passwd|passphrase|pwd|wachtwoord)[\"'`*]*\s*:[*]*\s+" + _VALUE),
+     _password_plan, None),
+    ("credential-assignment", re.compile(_LABEL + r"(?:token|secret|api[_-]?key)[\"'`*]*\s*:[*]*\s+" + _VALUE),
+     _mixed_plan, None),
+    # Code: only an unquoted value that ends the line (YAML, .env, comments); quoted ones have their own rule.
+    ("credential-assignment", re.compile(_LABEL + CODE_CRED_NAME + r"\s*:\s+([^\s\"'`,;(){}\[\]<>|]+)\s*$"),
+     None, _mixed_code),
+]
+
+
+def value_rule_hits(line, code):
+    """Names of the shared value rules that fire on this line, each once."""
+    names = []
+    for name, rx, plan_check, code_check in VALUE_RULES:
+        check = code_check if code else plan_check
+        if check and name not in names and any(check(m.group(1)) for m in rx.finditer(line)):
+            names.append(name)
+    return names
+
+
+def has_ascending_run(s, n=ASCENDING_RUN):
+    run = 1
+    for a, b in zip(s, s[1:]):
+        run = run + 1 if ord(b) == ord(a) + 1 else 1
+        if run >= n:
+            return True
+    return False
+
+
+def code_blob_is_secret(line, m):
+    s = m.group()
+    if SRI_HASH_RE.match(s) or SRI_PREFIX_RE.search(line[max(0, m.start() - 7):m.start()]):
+        return False
+    if has_ascending_run(s):
+        return False
+    if "/" in s:  # paths and URLs: every segment a plain lower-case word
+        segs = [x for x in s.rstrip("=").split("/") if x]
+        if segs and all(re.fullmatch(r"[a-z0-9]+(?:[-_.][a-z0-9]+)*", x) for x in segs):
+            return False
+    return looks_like_secret_blob(s)
+
+
+def find_refusals_code(text):
+    """Return [(line_no, rule_name)] for the code profile; never the matched text."""
+    hits = []
+    lines = text.splitlines()
+    for no, line in enumerate(lines, 1):
+        rules = []
+        for name, rx, check in CODE_TOKEN_RULES:
+            if any(check is None or check(m.group()) for m in rx.finditer(line)):
+                rules.append(name)
+        for m in KEY_BLOCK_RE.finditer(line):
+            rest = line[m.end():] + "\n" + (lines[no] if no < len(lines) else "")
+            if KEY_BODY_RE.search(rest):
+                rules.append("private-key-block")
+                break
+        rules.extend(value_rule_hits(line, code=True))
+        if (any(secretish(m.group(2)) for m in CODE_CRED_QUOTED_RE.finditer(line))
+                or any(secretish(m.group(1)) for m in CODE_CRED_BARE_RE.finditer(line))):
+            rules.append("credential-literal")
+        if any(code_blob_is_secret(line, m) for m in B64_CANDIDATE_RE.finditer(line)):
+            rules.append("high-entropy-string")
+        hits.extend((no, r) for r in rules)
+    return hits
+
+
+FILE_MARKER_RE = re.compile(r"^=== file: (.+) ===$")
+
+
+def marker_files(text):
+    """[(line_no, path)] of the `=== file: <path> ===` markers."""
+    return [(no, m.group(1)) for no, line in enumerate(text.splitlines(), 1)
+            for m in [FILE_MARKER_RE.match(line)] if m]
+
+
+def file_for_line(markers, no):
+    cur = None
+    for mno, path in markers:
+        if mno > no:
+            break
+        cur = (path, no - mno)
+    return cur
+
+
+# --- config -----------------------------------------------------------------
+
+class UsageError(Exception):
+    pass
+
+
+def resolve_config_path(arg, environ):
+    if arg:
+        return arg, "--config"
+    if environ.get(CONFIG_ENV):
+        return environ[CONFIG_ENV], "$" + CONFIG_ENV
+    return os.path.expanduser(DEFAULT_CONFIG), "default location"
+
+
+def load_config(path, source):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            raw = json.load(fh)
+    except FileNotFoundError:
+        raise UsageError(
+            f"no config at {path} ({source}); create it (mode 0600) from "
+            "config.example/plan-opschonen/config.example.json, or pass --config. "
+            "There is deliberately no built-in fallback.") from None
+    except (OSError, ValueError) as exc:
+        raise UsageError(f"cannot read config {path}: {exc.__class__.__name__}: {exc}") from None
+    if not isinstance(raw, dict):
+        raise UsageError(f"config {path}: top level must be an object")
+    cfg = {"local_suffixes": ["lan"], "domains": [], "hostnames": [], "usernames": [],
+           "login_only_usernames": list(LOGIN_ONLY_DEFAULT),
+           "local_networks": [], "forbidden_topics": [], "short_octets": False}
+    for key, value in raw.items():
+        if key.startswith("_"):
+            continue
+        if key not in CONFIG_KEYS:
+            raise UsageError(f"config {path}: unknown key {key!r}")
+        if not isinstance(value, CONFIG_KEYS[key]):
+            raise UsageError(f"config {path}: {key} must be a {CONFIG_KEYS[key].__name__}")
+        cfg[key] = value
+    for key in ("local_suffixes", "domains", "hostnames", "usernames", "login_only_usernames", "local_networks"):
+        if not all(isinstance(v, str) and v.strip() for v in cfg[key]):
+            raise UsageError(f"config {path}: {key} must hold non-empty strings")
+    nets = []
+    for n in cfg["local_networks"]:
+        try:
+            nets.append(ipaddress.ip_network(n, strict=False))
+        except ValueError:
+            raise UsageError(f"config {path}: local_networks: invalid network {n!r}") from None
+    cfg["local_networks"] = nets
+    topics = []
+    for t in cfg["forbidden_topics"]:
+        if not (isinstance(t, dict) and isinstance(t.get("name"), str)
+                and isinstance(t.get("pattern"), str)):
+            raise UsageError(f"config {path}: forbidden_topics entries need name and pattern")
+        try:
+            topics.append((t["name"], re.compile(t["pattern"], re.IGNORECASE)))
+        except re.error as exc:
+            raise UsageError(f"config {path}: forbidden topic {t['name']!r}: bad pattern: {exc}") from None
+    cfg["forbidden_topics"] = topics
+    return cfg
+
+
+def _alternation(words):
+    return "|".join(re.escape(w) for w in sorted(set(words), key=len, reverse=True))
+
+
+# --- scrubbing --------------------------------------------------------------
+
+EMAIL_RE = re.compile(
+    r"(?<![\w.%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}(?![\w-])")
+PATH_RE = re.compile(
+    r"(?<![\w./~-])/(?:home/[A-Za-z0-9._-]+|root)"
+    r"(?=[/\s`'\"()<>\[\]{},;:|]|\.(?!\w)|$)"
+    r"(?:/[^\s`'\"()<>\[\]{},;:|]*)?")
+IPV4_RE = re.compile(r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?!\w|\.\d)")
+IPV6_RE = re.compile(r"(?<![\w:.])(?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}(?![\w:])")
+MAC_RE = re.compile(
+    r"(?<![\w:-])[0-9A-Fa-f]{2}([:-])(?:[0-9A-Fa-f]{2}\1){4}[0-9A-Fa-f]{2}(?![\w:-])")
+ENX_MAC_RE = re.compile(r"\benx([0-9a-f]{12})\b")
+GUEST_RES = [
+    re.compile(r"\b(?:CT|VM|LXC)\s(\d{3,4})\b"),
+    re.compile(r"\bct:(\d{3,4})\b"),
+    re.compile(r"\bct(\d{3,4})\b"),
+    re.compile(r"\bpct\s+(?:[a-z-]+\s+){1,2}(\d{3,4})\b"),
+    re.compile(r"\bqm\s+(?:[a-z-]+\s+){1,2}(\d{3,4})\b"),
+]
+OCTET_RE = re.compile(r"(?<=[\s(\[,])\.(\d{1,3})(?=[\s),;:\]/]|$)")
+TRAILING_PUNCT = ".,:;!?"
+
+
+class Scrubber:
+    def __init__(self, cfg):
+        self.cfg = cfg
+        domains = [d.strip(".") for d in cfg["domains"]]
+        suffixes = [s.strip(".") for s in cfg["local_suffixes"]]
+        label = r"[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\."
+        parts = []
+        if domains:
+            parts.append(rf"(?:{label})*(?:{_alternation(domains)})")
+        if suffixes:
+            parts.append(rf"(?:{label})+(?:{_alternation(suffixes)})")
+        self.fqdn_re = (re.compile(rf"(?<![\w.-])(?:{'|'.join(parts)})(?![\w-]|\.\w)",
+                                   re.IGNORECASE) if parts else None)
+        self.host_re = (re.compile(rf"(?<![A-Za-z0-9])(?:{_alternation(cfg['hostnames'])})"
+                                   r"(?![A-Za-z0-9])", re.IGNORECASE)
+                        if cfg["hostnames"] else None)
+        # User names: case-sensitive, and '-' counts as part of a word so the
+        # user "steward" does not eat the product word "Steward" or tool names
+        # such as steward-lever.
+        # A user name that is also a common word or config keyword (nginx `root /srv/x;`) is only a user where the
+        # text clearly names a login (homelab-tools#5); the other names are labelled everywhere.
+        ambiguous = set(cfg["login_only_usernames"])
+        plain = [u for u in cfg["usernames"] if u not in ambiguous]
+        login = [u for u in cfg["usernames"] if u in ambiguous]
+        self.user_re = (re.compile(rf"(?<![\w-])(?:{_alternation(plain)})(?![\w-])") if plain else None)
+        self.login_re = (re.compile(rf"{LOGIN_BEFORE}({_alternation(login)})(?![\w-])"
+                                    rf"|(?<![\w-])({_alternation(login)})(?=@[\w\[])") if login else None)
+        prefixes = []
+        for net in cfg["local_networks"]:
+            if net.version == 4 and net.prefixlen >= 8:
+                octets = str(net.network_address).split(".")[: net.prefixlen // 8]
+                prefixes.append(".".join(octets))
+        self.net_re = (re.compile(rf"(?<![\w.])(?:{_alternation(prefixes)})(?=\.(?!\d)|[^\w.]|$)")
+                       if prefixes else None)
+
+    # Each detector yields (start, end, type, value).
+    def spans(self, text):
+        for m in EMAIL_RE.finditer(text):
+            yield m.start(), m.end(), "EMAIL", m.group()
+        for m in PATH_RE.finditer(text):
+            v = m.group().rstrip(TRAILING_PUNCT)
+            yield m.start(), m.start() + len(v), "PATH", v
+        if self.fqdn_re:
+            for m in self.fqdn_re.finditer(text):
+                yield m.start(), m.end(), "HOST", m.group()
+        if self.host_re:
+            for m in self.host_re.finditer(text):
+                yield m.start(), m.end(), "HOST", m.group()
+        for m in IPV4_RE.finditer(text):
+            try:
+                ipaddress.IPv4Address(m.group())
+            except ValueError:
+                continue
+            yield m.start(), m.end(), "IP", m.group()
+        for m in IPV6_RE.finditer(text):
+            v = m.group()
+            if not re.search(r"[0-9]", v):
+                continue
+            try:
+                ipaddress.IPv6Address(v)
+            except ValueError:
+                continue
+            yield m.start(), m.end(), "IP", v
+        if self.net_re:
+            for m in self.net_re.finditer(text):
+                yield m.start(), m.end(), "NET", m.group()
+        for m in MAC_RE.finditer(text):
+            yield m.start(), m.end(), "MAC", m.group()
+        for m in ENX_MAC_RE.finditer(text):
+            yield m.start(1), m.end(1), "MAC", m.group(1)
+        for rx in GUEST_RES:
+            for m in rx.finditer(text):
+                yield m.start(1), m.end(1), "GUEST", m.group(1)
+        if self.user_re:
+            for m in self.user_re.finditer(text):
+                yield m.start(), m.end(), "USER", m.group()
+        if self.login_re:
+            for m in self.login_re.finditer(text):
+                g = 1 if m.group(1) is not None else 2
+                yield m.start(g), m.end(g), "USER", m.group(g)
+        if self.cfg["short_octets"]:
+            for m in OCTET_RE.finditer(text):
+                if 1 <= int(m.group(1)) <= 254:
+                    yield m.start(1), m.end(1), "OCTET", m.group(1)
+
+    def select(self, text):
+        """Resolve overlaps: longest span first, then type priority."""
+        cands = sorted(set(self.spans(text)),
+                       key=lambda s: (-(s[1] - s[0]), PRIORITY[s[2]], s[0]))
+        used = bytearray(len(text))
+        chosen = []
+        for s in cands:
+            if s[1] <= s[0] or any(used[s[0]:s[1]]):
+                continue
+            used[s[0]:s[1]] = b"\x01" * (s[1] - s[0])
+            chosen.append(s)
+        return sorted(chosen)
+
+    def scrub(self, text):
+        counters = existing_label_max(text)
+        by_value = {}
+        mapping = {}
+        out = []
+        pos = 0
+        for start, end, typ, value in self.select(text):
+            key = (typ, value)
+            if key not in by_value:
+                counters[typ] += 1
+                lab = f"{typ}-{counters[typ]}"
+                by_value[key] = lab
+                mapping[lab] = value
+            out.append(text[pos:start])
+            out.append(by_value[key])
+            pos = end
+        out.append(text[pos:])
+        return "".join(out), mapping
+
+
+def existing_label_max(text):
+    counters = {t: 0 for t in TYPES}
+    for m in re.finditer(LABEL_LEFT + rf"({'|'.join(TYPES)})-(\d+)", text):
+        counters[m.group(1)] = max(counters[m.group(1)], int(m.group(2)))
+    return counters
+
+
+def reverse(text, mapping):
+    if not mapping:
+        return text
+    rx = re.compile(LABEL_LEFT + rf"(?:{_alternation(mapping)})" + LABEL_RIGHT)
+    return rx.sub(lambda m: mapping[m.group()], text)
+
+
+def find_refusals(text, cfg):
+    """Return [(line_no, rule_name)]; never the matched text."""
+    hits = []
+    for no, line in enumerate(text.splitlines(), 1):
+        rules = []
+        for name, rx in TOKEN_RULES:
+            if rx.search(line):
+                rules.append(name)
+        if any(credential_has_value(m.group(1)) for m in CREDENTIAL_RE.finditer(line)):
+            rules.append("credential-assignment")
+        rules.extend(r for r in value_rule_hits(line, code=False) if r not in rules)
+        if any(looks_like_secret_blob(m.group()) for m in B64_CANDIDATE_RE.finditer(line)):
+            rules.append("high-entropy-string")
+        for name, rx in cfg["forbidden_topics"]:
+            if rx.search(line):
+                rules.append(f"forbidden-topic:{name}")
+        hits.extend((no, r) for r in rules)
+    return hits
+
+
+# --- I/O --------------------------------------------------------------------
+
+def write_private(path, data):
+    """Write a file with mode 0600 (atomic replace, no symlink following)."""
+    directory = os.path.dirname(os.path.abspath(path))
+    tmp = os.path.join(directory, f".{os.path.basename(path)}.{os.getpid()}.tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(data)
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def read_map(path):
+    try:
+        st = os.stat(path)
+    except FileNotFoundError:
+        raise UsageError(f"map file not found: {path}") from None
+    if st.st_mode & 0o077:
+        raise UsageError(f"map file {path} is readable by others (mode "
+                         f"{stat.S_IMODE(st.st_mode):o}); it must be 0600")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError) as exc:
+        raise UsageError(f"cannot read map {path}: {exc.__class__.__name__}") from None
+    if not isinstance(data, dict):
+        data = {}
+    labels = data.get("labels")
+    if data.get("format") != MAP_FORMAT or not isinstance(labels, dict):
+        raise UsageError(f"map {path}: not a {MAP_FORMAT} file")
+    label_rx = re.compile(rf"(?:{'|'.join(TYPES)})-\d+")
+    for k, v in labels.items():
+        if not (isinstance(v, str) and label_rx.fullmatch(k)):
+            raise UsageError(f"map {path}: bad entry")
+    return labels
+
+
+def read_input(path):
+    if path in (None, "-"):
+        return sys.stdin.read()
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return fh.read()
+    except OSError as exc:
+        raise UsageError(f"cannot read {path}: {exc.strerror}") from None
+
+
+def emit(text, out_path):
+    if out_path:
+        write_private(out_path, text)
+    else:
+        sys.stdout.write(text)
+
+
+def main(argv=None, environ=None):
+    environ = os.environ if environ is None else environ
+    ap = argparse.ArgumentParser(prog=PROG, description=__doc__.split("\n\n")[0],
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("input", nargs="?", help="input file (default stdin)")
+    ap.add_argument("--config", help="config file (see lookup order in --help)")
+    ap.add_argument("--map", help="label map file (written 0600 in forward mode, read with --terug)")
+    ap.add_argument("-o", "--output", help="output file (written 0600; default stdout)")
+    ap.add_argument("--terug", "--reverse", dest="reverse", action="store_true",
+                    help="map labels back to the real values using --map")
+    ap.add_argument("--code", action="store_true",
+                    help="code profile: refuse only on secret values; keep lines and file markers")
+    ap.add_argument("--summary", action="store_true",
+                    help="print counts per label type to stderr (no values)")
+    args = ap.parse_args(argv)
+    try:
+        if args.reverse:
+            if not args.map:
+                raise UsageError("--terug needs --map")
+            emit(reverse(read_input(args.input), read_map(args.map)), args.output)
+            return EXIT_OK
+        cfg = load_config(*resolve_config_path(args.config, environ))
+        text = read_input(args.input)
+        if args.code:
+            cfg = dict(cfg, short_octets=False, forbidden_topics=[])
+            refusals = find_refusals_code(text)
+            markers = marker_files(text)
+        else:
+            refusals = find_refusals(text, cfg)
+        if refusals:
+            print(f"{PROG}: refused: {len(refusals)} finding(s); nothing written", file=sys.stderr)
+            for no, rule in refusals:
+                where = file_for_line(markers, no) if args.code else None
+                extra = f" (file {where[0]}, line {where[1]} in its block)" if where else ""
+                print(f"  line {no}{extra}: {rule}", file=sys.stderr)
+            return EXIT_REFUSED
+        scrubbed, mapping = Scrubber(cfg).scrub(text)
+        if reverse(scrubbed, mapping) != text:
+            print(f"{PROG}: internal check failed: round trip differs; nothing written",
+                  file=sys.stderr)
+            return EXIT_INTERNAL
+        if args.code and (scrubbed.count("\n") != text.count("\n")
+                          or [n for n, _ in marker_files(scrubbed)] != [n for n, _ in markers]):
+            print(f"{PROG}: internal check failed: lines or file markers changed; nothing written",
+                  file=sys.stderr)
+            return EXIT_INTERNAL
+        if args.map:
+            write_private(args.map, json.dumps({"format": MAP_FORMAT, "labels": mapping},
+                                               indent=1, ensure_ascii=False) + "\n")
+        emit(scrubbed, args.output)
+        if args.summary:
+            counts = Counter(k.split("-")[0] for k in mapping)
+            print(f"{PROG}: " + (", ".join(f"{t} {counts[t]}" for t in TYPES if counts[t])
+                                 or "nothing replaced"), file=sys.stderr)
+        return EXIT_OK
+    except UsageError as exc:
+        print(f"{PROG}: {exc}", file=sys.stderr)
+        return EXIT_USAGE
+
+
+if __name__ == "__main__":
+    sys.exit(main())

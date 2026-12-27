@@ -1,0 +1,75 @@
+#!/bin/bash
+# run-on: run a command or a whole script on a host or Proxmox container in ONE call,
+# with fixed ssh options, an overall timeout and capped, secret-masked output.
+#
+#   run-on [options] <target> <command...>       command given as arguments
+#   run-on [options] <target> <<'EOF'             script on stdin (preferred for several steps)
+#   ...
+#   EOF
+#
+# Targets: alias from the hosts file, user@host, ct:<id> (pct exec via HT_PVE_HOST), local.
+# Several targets: comma separated (web1,ct:118) - the same script runs on each, labelled.
+#
+# Options:
+#   --timeout S      overall time limit per target (default 120)
+#   --max-lines N    output cap (default HT_MAX_LINES=120); 0 = no cap, also not per line
+#   --full           same as --max-lines 0
+#   --no-mask        do not mask secrets (only for output you know is clean)
+#   -h, --help       this help
+set -uo pipefail
+for d in "$(dirname "$(readlink -f "$0")")/../lib" /usr/local/lib/homelab-tools; do
+  [ -r "$d/common.sh" ] && { . "$d/common.sh"; break; }
+done
+declare -F ht_resolve >/dev/null || { echo "run-on: common.sh not found" >&2; exit 2; }
+
+timeout_s=120; max=$HT_MAX_LINES; mask=1
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --timeout) timeout_s=$2; shift 2 ;;
+    --max-lines) max=$2; shift 2 ;;
+    --full) max=0; shift ;;
+    --no-mask) mask=0; shift ;;
+    -h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --) shift; break ;;
+    -*) ht_die "unknown option $1" ;;
+    *) break ;;
+  esac
+done
+[ $# -ge 1 ] || ht_die "usage: run-on [options] <target> [command...]  (see --help)"
+targets=$1; shift
+
+if [ $# -gt 0 ]; then
+  script="$*"
+elif [ ! -t 0 ]; then
+  script=$(cat)
+else
+  ht_die "no command given and nothing on stdin"
+fi
+preamble='export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:$PATH'
+
+[ $mask -eq 1 ] || ht_mask() { cat; }
+
+rc_all=0
+IFS=',' read -r -a list <<<"$targets"
+for t in "${list[@]}"; do
+  ht_resolve "$t"
+  raw=$(mktemp); trap 'rm -f "$raw"' EXIT
+  if [ -z "$HT_SSH" ]; then
+    printf '%s\n%s\n' "$preamble" "$script" | timeout "$timeout_s" bash -s >"$raw" 2>&1
+  else
+    # shellcheck disable=SC2046
+    printf '%s\n%s\n' "$preamble" "$script" |
+      timeout "$timeout_s" ssh $(ht_ssh_opts) "$HT_SSH" "$HT_REMOTE_SHELL" >"$raw" 2>&1
+  fi
+  rc=$?
+  [ ${#list[@]} -gt 1 ] && echo "=== $t"
+  ht_emit "$raw" "$max"
+  case $rc in
+    0) ;;
+    124) echo "[timeout after ${timeout_s}s on $t]"; rc_all=$rc ;;
+    255) echo "[ssh failed for $t ($HT_SSH)]"; rc_all=$rc ;;
+    *) echo "[exit $rc on $t]"; rc_all=$rc ;;
+  esac
+  rm -f "$raw"
+done
+exit $rc_all
