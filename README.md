@@ -8,6 +8,10 @@ action Claude wants to take** (a shell command, a file write, an SSH call to ano
 first: allowed by the level and rules you set for that chat, or shown to you in a permission window that names the
 machine it would touch.
 
+> **AI-written software.** Steward's code and documentation were written almost entirely by AI (Claude, through
+> Claude Code), directed by one person. It has not had an independent human code review or security audit. It runs
+> commands on your machines: read the code and judge the risk before you use it.
+
 What it gives you:
 
 - **Chats** with model choice (or automatic choice per message), attachments, search, export, rewind and forks.
