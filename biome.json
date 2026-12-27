@@ -166,18 +166,6 @@
     },
     {
       "includes": [
-        "public/js/notification.js"
-      ],
-      "linter": {
-        "rules": {
-          "suspicious": {
-            "noControlCharactersInRegex": "warn"
-          }
-        }
-      }
-    },
-    {
-      "includes": [
         "public/js/back.js"
       ],
       "linter": {

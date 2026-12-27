@@ -258,7 +258,7 @@ queue(C_QUEUE, [{ verdicts: { 4: 'unsure', 5: 'false-positive' } }]);
 res = await START();
 ok(res.statusCode === 202 && res.json().id, 'start → 202 with an id', res.body.slice(0, 160));
 let id = res.json().id;
-ok((await START()).statusCode === 409 || !(await cr.settle(0)), 'one review at a time (a second start while running → 409)');
+ok((await START()).statusCode === 409, 'one review at a time (a second start while running → 409)');
 await wait();
 let r = await view(id);
 ok(r.result === 'done' && r.state === 'done' && r.parts[0].status === 'done' && r.parts[0].rejected === 2, 'done; the 2 findings on files that were not sent are rejected without reading', JSON.stringify(r.parts));
@@ -350,6 +350,15 @@ reset(); fs.writeFileSync(S_MODE, 'lib/c.js');
 res = await START(); id = res.json().id; await wait();
 r = await view(id);
 ok(r.result === 'refused' && r.refused.join() === 'lib/c.js' && lines(W_CALLS).length === 0 && !JSON.stringify(r).includes('token value'), 'a refusal in the pre-scan: nothing sent, the file named (not the rule text)');
+// #695: the refusal itself counts, not the name in its text. [what the cleaner writes, the names in the review]
+for (const [what, text, named] of [['no file name', '  line 1: token value\n', ''], ['nothing at all', '', ''], ['an unknown name', '  line 1 (file else/where.js, line 1 in its block): x\n', ''], ['a known name', '  line 1 (file lib/a.js, line 1 in its block): x\n', 'lib/a.js']]) {
+  reset(); fs.writeFileSync(S_MODE, `exit3:${text}`);
+  cr.inject({ ...base, call_bytes: 400 });
+  res = await START(); id = res.json().id; await wait();
+  r = await view(id);
+  ok(r.parts.length > 2 && r.result === 'refused' && r.reason === 'scrub-refused' && r.refused.join() === named && lines(W_CALLS).length === 0, `a refusal with ${what}: nothing is sent, not even the clean parts`, JSON.stringify([r.result, r.reason, r.refused, lines(W_CALLS).length]));
+}
+cr.inject(base);
 reset(); fs.writeFileSync(S_MODE, 'lib/r2.js');
 cr.inject({ ...base, call_bytes: 400 });
 res = await START(); id = res.json().id; await wait();
@@ -463,5 +472,6 @@ ok(res.statusCode === 200 && res.json().reviews[0].id >= res.json().reviews.at(-
   ok(['dump.sql', 'db/backup-2026.sql', 'x/prod_dump_1.sql', 'db.dump'].every((p) => not(p)) && !not('db/schema.sql'), '#574: SQL dumps and backups never go along; an ordinary .sql does');
 }
 
+ok(db.prepare("SELECT 1 FROM events WHERE text LIKE 'boss (code review %) created %'").get(), '#826 user in the history');
 closeForgejo();
 done();

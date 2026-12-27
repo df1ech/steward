@@ -3,6 +3,7 @@
 // with a fake Claude CLI. Usage: node bin/test-steward-ask.mjs
 import './fixtures/env.mjs';
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -51,6 +52,32 @@ ok(r.code === C.EXIT.invalid && /missing disks/.test(r.err), 'ask: an answer out
 let t = 0;
 r = await C.ask({ ...o, timeoutS: 1 }, { prompt: 'q' }, { fetch: fakeFetch('x', 1e9), sleep: async () => { t += 600; }, now: () => t, pollMs: 0 });
 ok(r.code === C.EXIT.timeout, 'ask: no answer in time gives exit 4');
+// #783: a server that takes the connection and then says nothing; --timeout still ends the run.
+{
+  const silent = async (behave) => {
+    const server = http.createServer(behave);
+    await new Promise((ready) => server.listen(0, '127.0.0.1', () => ready(null)));
+    const begin = Date.now();
+    const r = await C.ask({ ...o, url: `http://127.0.0.1:${/** @type {import('node:net').AddressInfo} */ (server.address()).port}`, timeoutS: 1.5 }, { prompt: 'q' }, { pollMs: 50 });
+    server.closeAllConnections(); server.close();
+    return { out: undefined, err: undefined, ...r, ms: Date.now() - begin };
+  };
+  const json = (res, j) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(j)); };
+  const isAsk = (req) => req.url.endsWith('/ask');
+  for (const [name, behave] of /** @type {[string, (req: any, res: any) => void][]} */ ([
+    ['never answers the question', () => {}],
+    ['sends headers but no body', (_req, res) => { res.writeHead(200, { 'content-type': 'application/json' }); res.write('{'); }],
+    ['takes the question and then falls silent', (req, res) => { if (isAsk(req)) json(res, { conversation: 'c1' }); }],
+    ['starts an answer to a poll and stops halfway', (req, res) => { if (isAsk(req)) json(res, { conversation: 'c1' }); else { res.writeHead(200); res.write('{"do'); } }],
+    ['stays busy', (req, res) => json(res, isAsk(req) ? { conversation: 'c1' } : { done: false, status: 'busy' })],
+  ])) {
+    const r = await silent(behave);
+    ok(r.code === C.EXIT.timeout && r.ms >= 1000 && r.ms < 6000, `#783 a server that ${name}: exit 4 after --timeout`, `${r.code} after ${r.ms} ms: ${r.err}`);
+  }
+  let polls = 0;
+  const back = await silent((req, res) => { if (isAsk(req)) json(res, { conversation: 'c1' }); else if (++polls < 3) req.socket.destroy(); else json(res, { done: true, status: 'done', answer: 'late' }); });
+  ok(back.code === 0 && back.out === 'late', '#783 control: a lost connection is asked again', JSON.stringify(back));
+}
 ok((await C.ask({ ...o, key: '' }, { prompt: 'q' }, {})).code === C.EXIT.usage, 'ask: no key = usage error');
 
 // ---- the real CLI against the hooks ----

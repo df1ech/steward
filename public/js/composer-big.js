@@ -12,6 +12,7 @@ export const bigOpen = () => document.body.classList.contains('composer-big');
 function sync() {
   const b = $('big-button'), on = bigOpen();
   b.setAttribute('aria-pressed', String(on));
+  if (on) fitStrips();
   b.title = b.ariaLabel = on ? t('Close the large editor (Alt+M or Esc)') : t('Large editor (Alt+M)');
   growth();
   // viewport.js measures again on a resize: the overlay height follows the keyboard.
@@ -34,6 +35,18 @@ export function closeBig(restoreFocus = true) {
   const back = returnTo?.isConnected ? returnTo : $('big-button');
   returnTo = null;
   if (restoreFocus) back.focus();
+}
+// The paste notice and the attachments stay outside the form; the overlay makes room for them at the top.
+const STRIP_GAP = 6;
+function fitStrips() {
+  const height = (id) => { const h = $(id).classList.contains('hidden') ? 0 : $(id).offsetHeight; return h ? h + STRIP_GAP : 0; };
+  const notice = height('paste-notice'), files = height('attachments');
+  document.body.style.setProperty('--big-notice', `${notice}px`);
+  document.body.style.setProperty('--big-strips', `${notice + files}px`);
+}
+if (globalThis.ResizeObserver) {
+  const strips = new ResizeObserver(() => { if (bigOpen()) fitStrips(); });
+  for (const id of ['paste-notice', 'attachments']) strips.observe($(id));
 }
 const toggle = () => (bigOpen() ? closeBig() : openBig());
 

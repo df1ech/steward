@@ -65,7 +65,7 @@ ok(JSON.stringify(lastOutcomes([{ number: 1, outcome: 'failed', rerun: true }, {
 const alice = makeUser(db, 'alice', 'user');
 // 1, 2, 3 have no After items; 4 waits for 1; 5 waits for 1 and 4.
 writePlan('rr', [item('1. one'), item('2. two'), item('3. three'), item('4. four', '1'), item('5. five', '1, 4')]);
-const parent = agent.fresh('all', 'auto', '', { owner: alice.id });
+const parent = agent.fresh('ask', 'auto', '', { owner: alice.id });
 W.start(parent, 'rr');
 ok(running(parent) === '1,2', 'limit 2 (default): items 1 and 2 run, 3 waits', running(parent));
 const sub1 = subOf(parent, 1);
@@ -161,7 +161,7 @@ ok(/^Refused: This change needs "point"/.test(await tool(parent, { op: 'rerun' }
 // ---- attended plan: a ✗ ends the chain, a re-run of that item lets it go on ----
 {
   writePlan('at', [item('1. alpha'), item('2. beta'), item('3. gamma', '1')], false);
-  const p2 = agent.fresh('all', 'auto', '', { owner: alice.id });
+  const p2 = agent.fresh('ask', 'auto', '', { owner: alice.id });
   W.start(p2, 'at');
   const s2 = subOf(p2, 2);
   await failHard(p2, 1);
@@ -181,7 +181,7 @@ ok(/^Refused: This change needs "point"/.test(await tool(parent, { op: 'rerun' }
 // ---- an explicit stop is never undone by a re-run ----
 {
   writePlan('st', [item('1. a'), item('2. b')]);
-  const p3 = agent.fresh('all', 'auto', '', { owner: alice.id });
+  const p3 = agent.fresh('ask', 'auto', '', { owner: alice.id });
   W.start(p3, 'st');
   const s1 = subOf(p3, 1), s2 = subOf(p3, 2);
   finish(s1, 'RESULT: klaar a');

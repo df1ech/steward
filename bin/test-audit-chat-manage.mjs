@@ -7,6 +7,7 @@ import { tempData, counter, makeUser, chatApp } from './fixtures/harness.mjs';
 
 const tmp = tempData('auditchat');
 process.env.STEWARD_PERMISSION = path.join(tmp, 'p.sock');
+process.env.STEWARD_ATTACHMENTS = path.join(tmp, 'attachments');
 const { ok, done } = counter();
 const { app, db, agent } = await chatApp();
 const drafts = await import('../lib/chat-drafts.js');
@@ -33,6 +34,31 @@ const got = JSON.parse(forked.switches);
 ok(got.atFull === 'compact' && got.mcpOff?.length === 2 && got.workplan === true && !got.compacts && !got.workplanChoice, 'a fork keeps the switches of the chat, not those of its sessions', forked.switches);
 ok(forked.profile_prompt === 'always answer in haiku', 'and the profile');
 ok(forked.model_choice === '', 'and the choice "default of Claude Code"', forked.model_choice);
+
+// #769: the card of an offered file in a fork points at the fork, whatever chat the line was copied from.
+{
+  const first = mine();
+  const folder = (id) => path.join(process.env.STEWARD_ATTACHMENTS, id);
+  fs.mkdirSync(folder(first), { recursive: true });
+  fs.writeFileSync(path.join(folder(first), '1-0-a.txt'), 'content');
+  const add = (id, details) => db.prepare("INSERT INTO messages (conversation, time, role, text, details) VALUES (?, 1, 'system', 'x', ?)").run(id, details);
+  add(first, JSON.stringify({ offeredFile: { name: 'a.txt', file: '1-0-a.txt', size: 7, conversation: first } }));
+  add(first, JSON.stringify({ other: 1 })); add(first, null); add(first, '{broken');
+  const second = (await branch(first)).id, third = (await branch(second)).id;
+  // A fork from before this version, whose line still names the original.
+  const older = mine();
+  fs.cpSync(folder(first), folder(older), { recursive: true });
+  add(older, JSON.stringify({ offeredFile: { name: 'a.txt', file: '1-0-a.txt', size: 7, conversation: first } }));
+  db.prepare('UPDATE conversations SET owner_user_id = ? WHERE id IN (?, ?)').run(user.id, second, third);
+  await agent.remove(first);
+  for (const [name, id] of [['a fork', second], ['a fork of a fork', third], ['a fork made earlier', older]]) {
+    const shown = JSON.parse((await req('GET', `/api/conversations/${id}`)).body).messages;
+    const card = shown.find((m) => m.details?.offeredFile)?.details.offeredFile;
+    const file = await req('GET', `/api/attachments/${card?.conversation}/${card?.file}`);
+    ok(card?.conversation === id && file.statusCode === 200 && file.body === 'content', `#769 ${name}: the download works after the original is deleted`, `${card?.conversation === id} ${file.statusCode}`);
+    ok(id === older || (shown.some((m) => m.details?.other === 1) && shown.some((m) => m.details === null)), `#769 ${name}: other lines are as they were`);
+  }
+}
 
 // delete
 const b = mine();

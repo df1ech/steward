@@ -18,7 +18,8 @@ export function readNotification(b64) {
   const m = {};
   for (const [k, v] of Object.entries(o)) {
     if (!Object.hasOwn(FIELDS, k) || typeof v !== 'string' || v.length > FIELDS[k]) return null;
-    m[k] = v.replace(/[\u0000-\u001f\u007f\s]+/g, ' ').trim(); // flatten line breaks and control characters
+    // Flatten line breaks and control characters; what draws nothing goes, or a link could put unseen text in the input box.
+    m[k] = v.replace(/[\p{Cc}\s]+/gu, ' ').replace(/[\p{Cf}\p{Default_Ignorable_Code_Point}\u2800]/gu, '').trim();
   }
   if (!m.host || !m.state) return null;
   m.source ||= 'Checkmk'; m.service ||= ''; m.output ||= '';

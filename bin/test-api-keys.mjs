@@ -129,6 +129,33 @@ ok((await bearer(B.key, 'GET', `/api/hooks/chats/${chatA}`)).statusCode === 404,
   ok((await bearer(AB.key, 'GET', `/api/hooks/chats/${byAdminKey}`)).statusCode === 200, '#362 control: it reads the chat it opened');
   const task = (await bearer(AB.key, 'POST', '/api/hooks/run', { task: otherTask })).json().conversation;
   ok((await bearer(AB.key, 'GET', `/api/hooks/chats/${task}`)).statusCode === 200 && chatInfo(task, { chat: adminChat }) === REFUSED, '#362 a task started by a key: readable for that key, with the same reach');
+  // #780: every chat that comes out of a key chat without its owner keeps that reach, also when the key chat is gone
+  {
+    const { newSub } = await import('../lib/agent/subchats.js');
+    const reach = (id) => (chatInfo(id, { chat: own }) === REFUSED ? 'key' : 'owner');
+    const byKey = async (id) => (await bearer(A.key, 'GET', `/api/hooks/chats/${id}`)).statusCode;
+    const keyChat = () => agent.fresh('ask', '', '', { owner: alice.id, viaKey: A.id });
+    const handover = (from) => { const id = agent.fresh('ask', '', '', {}); agent.inheritOwner(id, from); return id; }; // as a work plan opened from a chat and the wait watchdog do
+    const main = keyChat(), sub = newSub(main, 1, 'one'), below = newSub(sub, 1, 'two');
+    for (const [name, id] of [['a sub-chat', sub], ['a sub-chat below it', below], ['a chat opened from it', handover(main)], ['a chat opened from its sub-chat', handover(sub)]]) ok(reach(id) === 'key' && await byKey(id) === 200, `#780 ${name}: the reach of the key`);
+    await agent.remove(main);
+    ok(db.prepare('SELECT parent FROM conversations WHERE id = ?').get(sub).parent === null, '#780 the main chat is deleted, its sub-chat stays');
+    for (const [name, id] of [['the sub-chat', sub], ['the sub-chat below it', below]]) ok(reach(id) === 'key' && await byKey(id) === 200, `#780 ${name} keeps it after that`, `${reach(id)} ${await byKey(id)}`);
+    await agent.remove(sub);
+    ok(reach(below) === 'key', '#780 also when the chat in between goes as well');
+    // A sub-chat opened by another key keeps its own; a chat of the owner gets no key.
+    const mixed = keyChat(), other = newSub(mixed, 1, 'x');
+    db.prepare('UPDATE conversations SET via_key = ? WHERE id = ?').run(A2.id, other);
+    await agent.remove(mixed);
+    ok(agent.keyOfChat(other) === A2.id, '#780 a key of its own is not replaced');
+    const plain = agent.fresh('ask', '', '', { owner: alice.id }), plainSub = newSub(plain, 1, 'x'), plainNext = handover(plain);
+    await agent.remove(plain);
+    ok([plainSub, plainNext].every((id) => agent.keyOfChat(id) === null && reach(id) === 'owner'), '#780 control: chats of the owner get no key');
+    // A fork is the owner's: made in the browser, and the key does not read along.
+    const source = keyChat(), fork = await agent.branch(source);
+    ok(agent.keyOfChat(fork.id) === null && await byKey(fork.id) === 404, '#780 a fork is out of reach for the key');
+    ok(chatInfo(source, { chat: fork.id }) === REFUSED, '#780 the key chat does not read the fork either');
+  }
   // #521: the role of the owner also decides about the local model
   ok((await bearer(A.key, 'POST', '/api/hooks/ask', { prompt: 'x', model: 'lokaal-qwen4' })).statusCode === 403, '#521 the key of a user cannot choose the local model (403)');
   // #468: a named model that exists is accepted, not only the empty choice

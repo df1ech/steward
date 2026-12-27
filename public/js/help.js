@@ -1,13 +1,14 @@
 // The Help page: the chapter is already in the page (lib/help.js); this adds the search through the whole manual, the
 // contents button of a phone and the usual menu, language and Back. The figures open in the lightbox.
 import { api, notLoggedIn } from './api.js';
-import { language, t, translatePage, applySiteLanguage } from './language.js';
+import { language, t, translatePage } from './language.js';
 import { linkNavigation } from './back.js';
 import { registerEscape } from './commands.js';
 import { rankSections, snippetParts } from './help-search.js';
 import { linkMenu } from './menu.js';
 import './lightbox.js';
 import { $, $field, latest, makeEl } from './util.js';
+import { siteReady } from './page-start.js';
 
 const HITS_SHOWN = 30;
 const turn = latest();
@@ -74,4 +75,4 @@ linkNavigation();
 linkMenu();
 const here = $('help-contents').querySelector('[aria-current]');
 if (here) $('help-contents').scrollTop = /** @type {HTMLElement} */ (here).offsetTop - $('help-contents').offsetTop - 60;
-api('GET', '/api/settings').then((i) => { applySiteLanguage(i); translate(); }).catch(() => { /* the language of this browser stays */ });
+siteReady().then(translate);

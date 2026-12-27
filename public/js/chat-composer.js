@@ -32,12 +32,20 @@ async function send() {
   const chat = st.conversation; // the message is for this chat, whatever is open when it arrives (#429)
   // Steward's own commands (/aside, /plan, ...) do not go to Claude.
   const own = along.length ? null : matchOwnCommand(text);
-  const message = own ? await runOwn(...own, chat) : text;
-  if (message === null) return;
-  $field('text').value = ''; growth(); closeBig(false); hideSlash();
-  // On a touch screen the keyboard folds away after sending and the input bar goes back down (compact).
-  if (matchMedia('(pointer: coarse)').matches) $('text').blur();
-  st.attachments = []; showAttachments();
+  let message = text;
+  const typed = $field('text').value;
+  if (own) {
+    if (commandRunning) return; // a second Enter while the level changes must not send it twice (#707)
+    commandRunning = true;
+    try { message = await runOwn(...own, chat); } finally { commandRunning = false; }
+    if (message === null) return;
+  }
+  // Only what is being sent leaves the box, and only the box of its own chat: a command waits for the server, and
+  // meanwhile the user may have typed on, attached a file or opened another chat (#707).
+  if (st.conversation === chat) {
+    emptyOfSent(typed);
+    st.attachments = st.attachments.filter((b) => !along.includes(b)); showAttachments();
+  }
   $field('send').disabled = true;
   try { await sendText(message, along.map(({ name, type, data }) => ({ name, type, data })), { target: chat, typed: text }); rememberSent(along); if (st.reportDelay) { st.reportDelay = null; showPermission(); } }
   catch (e) { showError(e); giveBack(e.chat || chat, message, along); }
@@ -53,6 +61,17 @@ function giveBack(chat, text, along) {
   attachmentsBack(chat, along);
 }
 
+let commandRunning = false;
+function emptyOfSent(typed) {
+  const now = $field('text').value;
+  if (now !== typed) {
+    if (now.startsWith(typed)) { $field('text').value = now.slice(typed.length).trimStart(); $('text').dispatchEvent(new Event('input')); }
+    return;
+  }
+  $field('text').value = ''; growth(); closeBig(false); hideSlash();
+  // On a touch screen the keyboard folds away after sending and the input bar goes back down (compact).
+  if (matchMedia('(pointer: coarse)').matches) $('text').blur();
+}
 function emptyComposer() { $field('text').value = ''; $('text').dispatchEvent(new Event('input')); closeBig(false); hideSlash(); }
 // One of Steward's own commands typed in the composer (#437). → the text to send to Claude after it, or null.
 const LEVEL_COMMANDS = ['plan', 'ask', 'read'];
@@ -88,11 +107,17 @@ $('text').addEventListener('keydown', (e) => {
 $('input').addEventListener('submit', (e) => { e.preventDefault(); send(); });
 initQuote();
 $('stop').addEventListener('click', stop);
+// A selection inside a text field (the input, a deny reason, "Other", search …) is not in getSelection() in every browser
+// (#849). Number and e-mail fields have no selection positions at all: with text in them the keys are left to the browser.
+function selectedInField(el) {
+  if (!el?.matches?.('input, textarea')) return false;
+  const f = /** @type {HTMLInputElement} */ (el);
+  if (f.type === 'number' || f.type === 'email') return f.value !== '';
+  return f.selectionStart !== f.selectionEnd;
+}
 document.addEventListener('keydown', (e) => {
   // Ctrl-C stops the running task, unless text is selected for copying.
   if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'c') {
-    const field = /** @type {HTMLTextAreaElement} */ ($('text'));
-    const inField = document.activeElement === field && field.selectionStart !== field.selectionEnd;
-    if (!inField && !String(getSelection()).length && busy()) { e.preventDefault(); stop(); }
+    if (!selectedInField(document.activeElement) && !String(getSelection()).length && busy()) { e.preventDefault(); stop(); }
   }
 });

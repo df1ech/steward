@@ -29,11 +29,13 @@ ExecReload=/bin/kill -HUP $MAINPID
 # Port 443 as non-root.
 AmbientCapabilities=CAP_NET_BIND_SERVICE
 # Upper limit for everything started below (also the commands that sudoers allows): sudo needs SETUID/SETGID/AUDIT_WRITE/
-# SYS_RESOURCE; steward-fallback (cp -a keeps owner and mode) needs CHOWN/FOWNER/DAC_OVERRIDE. Steward itself only gets the ambient one.
+# SYS_RESOURCE; steward-fallback (its copy keeps owner and mode) needs CHOWN/FOWNER/DAC_OVERRIDE. Steward itself only gets the ambient one.
 CapabilityBoundingSet=CAP_NET_BIND_SERVICE CAP_SETUID CAP_SETGID CAP_AUDIT_WRITE CAP_SYS_RESOURCE CAP_CHOWN CAP_FOWNER CAP_DAC_OVERRIDE
 Restart=always
 RestartSec=3
 TimeoutStopSec=15
+# One process that is killed for lack of memory must not take the server and every chat with it (the default is "stop").
+OOMPolicy=continue
 # Safety net for everything that chats start (it all runs in this service): a runaway command cannot exhaust the machine.
 # Sized for 16 sub-chats that run tests at once; adapt to the machine in a drop-in. MemoryHigh slows down, it does not kill.
 TasksMax=3000

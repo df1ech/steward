@@ -5,6 +5,8 @@
 // wins from it (getElementById takes the first in the document, and the messages come before the input box and the
 // permission dialog), so an answer could show another machine in the dialog or send other text than the user typed.
 
+import { t } from './language.js';
+
 /** @typedef {{ ALLOWED_TAGS: string[], ALLOWED_ATTR: string[], ALLOW_DATA_ATTR: boolean, ALLOW_ARIA_ATTR: boolean }} Allowed */
 
 const TEXT_TAGS = ['p', 'br', 'code', 'pre', 'em', 'strong', 'ul', 'ol', 'li', 'blockquote'];
@@ -36,7 +38,9 @@ function ownPurifier() {
   });
   purifier.addHook('afterSanitizeAttributes', (node) => {
     if (node.nodeName !== 'INPUT') return;
-    if (node.getAttribute('type') === 'checkbox') node.setAttribute('disabled', ''); else node.remove();
+    if (node.getAttribute('type') !== 'checkbox') { node.remove(); return; }
+    node.setAttribute('disabled', '');
+    node.setAttribute('aria-label', t(node.hasAttribute('checked') ? 'Task done' : 'Task open')); // a name for screen readers (#902)
   });
   return purifier;
 }

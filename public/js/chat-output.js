@@ -10,9 +10,11 @@ const PHONE = '(max-width: 800px)';
 const hljs = () => window.hljs;
 
 // Read output "   12→text" → { numbers, code }, or null when it is not in that shape (then the plain well is used).
-export function parseNumbered(text) {
+// cut = the server shortened the text: its end can fall in the middle of a line number, that rest is left out (#839).
+export function parseNumbered(text, cut = false) {
   const lines = String(text).split('\n');
   while (lines.length && lines[lines.length - 1] === '') lines.pop();
+  if (cut && lines.length > 1 && /^\s*\d*$/.test(lines[lines.length - 1])) lines.pop();
   if (!lines.length) return null;
   const numbers = [], code = [];
   for (const l of lines) { const m = NUMBERED.exec(l); if (!m) return null; numbers.push(m[1]); code.push(m[2]); }

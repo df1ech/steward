@@ -1,9 +1,10 @@
 // Chat profiles (#125): a sidebar button opens a window with the user's profiles; "Start chat" makes a new chat with
 // the profile (the server clamps level and rules to the user's role), and the current chat's settings can be saved as
 // a profile. Export downloads JSON, import reads such a file. The server validates everything; this is only the form.
-import { t } from './language.js';
+import { fixedText, t } from './language.js';
 import { api } from './api.js';
 import { registerEscape } from './commands.js';
+import { whileOff } from './util.js';
 import { $, act, showError, st } from './chat-core.js';
 
 const LEVEL_LABEL = { plan: 'Plan first', ask: 'Strict', read: 'Reading free', all: 'Everything free' }; // the labels of the level menu
@@ -21,23 +22,23 @@ win.id = 'profiles';
 win.setAttribute('role', 'dialog'); win.setAttribute('aria-modal', 'true'); win.setAttribute('aria-labelledby', 'profiles-title');
 const card = profileNode('div', 'window-card');
 const head = profileNode('div', 'panel-head');
-const title = profileNode('h2', null, t('Chat profiles')); title.id = 'profiles-title';
+const title = fixedText(profileNode('h2'), 'Chat profiles'); title.id = 'profiles-title';
 const close = actionButton('✕', 'icon close', () => closeProfiles());
-close.setAttribute('aria-label', t('Close'));
+fixedText(close, '', { 'aria-label': 'Close' });
 head.append(title, close);
-const note = profileNode('p', 'sub', t('A profile starts a new chat with your instructions, model, effort, level and machine rules. It never gives more rights than your own role.'));
+const note = fixedText(profileNode('p', 'sub'), 'A profile starts a new chat with your instructions, model, effort, level and machine rules. It never gives more rights than your own role.');
 const content = profileNode('div'); content.id = 'profiles-content';
 const status = profileNode('p', 'sub'); status.setAttribute('role', 'status');
-const name = profileNode('input'); name.id = 'profile-name'; name.maxLength = 80; name.placeholder = t('Profile name');
-const prompt = profileNode('textarea'); prompt.id = 'profile-prompt'; prompt.rows = 3; prompt.maxLength = 8000; prompt.placeholder = t('Extra instructions for Claude (optional)');
+const name = profileNode('input'); name.id = 'profile-name'; name.maxLength = 80; fixedText(name, '', { placeholder: 'Profile name' });
+const prompt = profileNode('textarea'); prompt.id = 'profile-prompt'; prompt.rows = 3; prompt.maxLength = 8000; fixedText(prompt, '', { placeholder: 'Extra instructions for Claude (optional)' });
 const file = profileNode('input'); file.type = 'file'; file.accept = 'application/json,.json'; file.className = 'hidden'; file.id = 'profile-file';
 const actions = profileNode('div', 'row links');
 actions.append(
-  actionButton(t('Save current settings as profile'), 'choice', () => saveCurrent()),
-  actionButton(t('Export'), 'small', () => exportAll()),
-  actionButton(t('Import'), 'small', () => file.click()),
+  fixedText(actionButton('', 'choice', (e) => whileOff(e.currentTarget, saveCurrent)), 'Save current settings as profile'),
+  fixedText(actionButton('', 'small', () => exportAll()), 'Export'),
+  fixedText(actionButton('', 'small', () => file.click()), 'Import'),
 );
-card.append(head, note, content, profileNode('h2', null, t('New profile')), name, prompt, actions, status, file);
+card.append(head, note, content, fixedText(profileNode('h2'), 'New profile'), name, prompt, actions, status, file);
 win.append(card);
 document.body.append(win);
 win.addEventListener('click', (e) => { if (e.target === win) closeProfiles(); });
@@ -65,18 +66,21 @@ async function load() {
     const rules = Object.entries(p.rules || {}).map(([m, k]) => `${m}: ${t(k === 'free' ? 'free' : 'read-only')}`).join(', ');
     r.append(profileNode('div', 'name', p.name), profileNode('div', 'sub', [t(LEVEL_LABEL[p.level] || p.level), p.model || t('default model'), p.effort, rules].filter(Boolean).join(' · ')));
     if (p.prompt) r.append(profileNode('div', 'sub first', p.prompt));
-    r.append(actionButton(t('Start chat'), 'choice', () => start(p)), actionButton(t('Delete'), 'small', () => remove(p)));
+    r.append(actionButton(t('Start chat'), 'choice', (e) => whileOff(e.currentTarget, () => start(p))), actionButton(t('Delete'), 'small', () => remove(p)));
     content.append(r);
   }
 }
 
+let starting = false; // one chat per tap, also for a second tap before the answer (#845)
 async function start(p) {
+  if (starting) return;
+  starting = true;
   try {
     const x = await api('POST', `/api/chat-profiles/${p.id}/apply`, {});
     closeProfiles();
     $('sidebar')?.classList.remove('open');
     await act.open(x.id);
-  } catch (e) { showError(e); }
+  } catch (e) { showError(e); } finally { starting = false; }
 }
 
 async function remove(p) {
@@ -90,7 +94,8 @@ async function saveCurrent() {
   /** @type {any} */
   let rules = {};
   if (st.conversation) {
-    try { const g = await api('GET', `/api/conversations/${st.conversation}?limit=1`); rules = JSON.parse(g.conversation.rules || '{}'); } catch { rules = {}; }
+    // Saving without the rules of this chat would store a profile without its machine rules and still say "Saved" (#852).
+    try { const g = await api('GET', `/api/conversations/${st.conversation}?limit=1`); rules = JSON.parse(g.conversation.rules || '{}'); } catch (e) { say(t('Not saved: the machine rules of this chat could not be read ({e}).', { e: e.message })); return; }
     if (Array.isArray(rules)) rules = Object.fromEntries(rules.map((m) => [m, 'free']));
   }
   const body = { name: name.value.trim(), prompt: prompt.value, model: st.model || '', effort: st.effort || '', level: st.level, rules };
@@ -125,6 +130,6 @@ file.addEventListener('change', async () => {
 });
 
 // The sidebar button, right below "+ New chat".
-const open = actionButton(t('Chat profiles'), 'small', () => showProfiles());
+const open = fixedText(actionButton('', 'small', () => showProfiles()), 'Chat profiles');
 open.id = 'profiles-open';
 $('new')?.after(open);

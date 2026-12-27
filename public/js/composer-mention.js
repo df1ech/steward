@@ -2,11 +2,12 @@
 // Steward already lists are offered; paths come from the server's allowlist (GET /api/mention/paths, admin only).
 // Picking inserts plain text ("machine:/", the note's path, a path), so the permission window names the right machine.
 import { api } from './api.js';
+import { isAdmin } from './me.js';
 import { t } from './language.js';
-import { $, growth } from './chat-core.js';
+import { $ } from './chat-core.js';
 import { site } from './site.js';
 import { field } from './composer-field.js';
-import { hideChatRef } from './composer-chatref.js';
+import { hideChatRef, updateChatRef } from './composer-chatref.js';
 import { applyMention, isPathQuery, mentionAt } from './composer-logic.js';
 
 const MAX = 12;
@@ -46,31 +47,33 @@ async function refresh() {
   const input = field();
   mention = mentionAt(input.value, input.selectionStart);
   if (!mention) { hideMention(); return; }
-  const q = mention.query, mine = ++seq;
+  const q = mention.query, mine = ++seq, paths = await isAdmin();
   let list;
   if (isPathQuery(q)) {
-    try { list = (await api('GET', `/api/mention/paths?q=${encodeURIComponent(q)}`)).items.map((p) => ({ label: p.path, insert: p.path, kind: p.dir ? t('folder') : t('file') })); } catch { list = []; }
+    try { list = !paths ? [] : (await api('GET', `/api/mention/paths?q=${encodeURIComponent(q)}`)).items.map((p) => ({ label: p.path, insert: p.path, kind: p.dir ? t('folder') : t('file') })); } catch { list = []; }
   } else {
     await loadNotes();
     const low = q.toLowerCase();
     list = [
       ...site.targets.filter((n) => n.toLowerCase().includes(low)).map((n) => ({ label: n, insert: `${n}:/`, kind: t('machine') })),
       ...notes.names.filter((n) => n.toLowerCase().includes(low)).map((n) => ({ label: n, insert: `${notes.map}/${n}`, kind: t('memory note') })),
-      ...(q === '' ? [{ label: '/', insert: '/', kind: t('local path') }] : []),
+      ...(q === '' && paths ? [{ label: '/', insert: '/', kind: t('local path') }] : []),
     ];
   }
   if (mine !== seq) return; // a newer keystroke is already being answered
   if (q !== shownQuery) { choice = 0; shownQuery = q; } // another search text starts at the top (#434)
   items = list.slice(0, MAX); choice = Math.min(choice, Math.max(0, items.length - 1));
   render();
+  if (!items.length) updateChatRef(); // no machine, note or path for it: the chats take '@' over at once (#852)
 }
 function pick(i) {
   const it = items[i], input = field();
   if (!it || !mention) return;
   const r = applyMention(input.value, input.selectionStart, mention, it.insert);
   hideMention();
-  input.value = r.value; growth(); input.focus(); input.setSelectionRange(r.caret, r.caret);
-  if (it.insert.endsWith('/')) mentionInput(); // a folder or a machine: carry on with what is inside
+  input.value = r.value; input.focus(); input.setSelectionRange(r.caret, r.caret);
+  input.dispatchEvent(new Event('input')); // the draft too (#844); for a folder or a machine the menu carries on inside
+  if (!it.insert.endsWith('/')) { clearTimeout(timer); seq++; hideMention(); }
 }
 // To call on every input event of the text field.
 export function mentionInput() {

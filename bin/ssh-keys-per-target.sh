@@ -9,7 +9,7 @@
 # e.g. <id>_backup. Env: STEWARD_SSH_DIR (overrides paths.ssh_dir), STEWARD_FROM_IP (default: first address of `hostname -I`), NODE.
 # Generating a key changes nothing elsewhere: until the public half is in the target's authorized_keys, that target
 # refuses the new key and Steward's code (which then uses it) fails for that target; so generate per target right
-# before installing it (work plan steward-review-fixes items 10-14), or set the file aside until then.
+# before installing it, or set the file aside until then.
 set -euo pipefail
 umask 077
 APP=$(cd "$(dirname "$0")/.." && pwd)
@@ -20,9 +20,11 @@ die() { echo "ssh-keys-per-target: $*" >&2; exit 1; }
 js() { "$NODE" --input-type=module -e "import * as I from '$APP/lib/ssh-identity.js'; $1"; }
 DIR=$(js 'console.log(I.sshDir())')
 IDS=$(js 'console.log(Object.values(I.KEY_IDS).join(" "))')
-valid() { local id=${1%%_*} p=; [ "$1" != "$id" ] && p=${1#*_}
-  case " $IDS " in *" $id "*) ;; *) return 1;; esac
-  [ -z "$p" ] || case " $PURPOSES " in *" $p "*) ;; *) return 1;; esac; }
+# A target id may itself contain "_": the whole name first, else the part before the last "_" plus a purpose.
+known() { case " $IDS " in *" $1 "*) return 0;; esac; return 1; }
+valid() { known "$1" && return 0
+  [[ $1 == *_* ]] && known "${1%_*}" || return 1
+  case " $PURPOSES " in *" ${1##*_} "*) return 0;; esac; return 1; }
 
 cmd=${1:-list}; [ $# -gt 0 ] && shift
 case $cmd in
@@ -53,9 +55,9 @@ generate)
   done
   ;;
 config)
-  echo "# Suggested ~/.ssh/config block (steward, 1.26). Not written; review and install it yourself."
+  echo "# Suggested ~/.ssh/config block for Steward. Not written; review and install it yourself."
   echo "# Only the per-target key: ssh adds config IdentityFile entries to -i, so an old key listed here would also be"
-  echo "# offered by Steward's own calls. Install it after the targets accept the new keys (work plan item 15)."
+  echo "# offered by Steward's own calls. Install it after the targets accept the new keys."
   js 'for (const t of I.targets()) { console.log(`\nHost ${[...t.ips, ...t.names].join(" ")}`);
     console.log(`  IdentityFile ~/.ssh/id_ed25519_${t.id}\n  IdentitiesOnly yes`); }'
   ;;

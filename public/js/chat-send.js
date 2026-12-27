@@ -25,17 +25,29 @@ export async function run(cmd) {
 }
 
 // → the id of the open chat, or of a chat made now. It is only opened if the user did not move to another chat while it
-// was being made; the caller uses the returned id, never st.conversation after an await (#429).
-export async function newConversationIfNeeded() {
-  if (st.conversation) return st.conversation;
+// was being made; the caller uses the returned id, never st.conversation after an await (#429). Whoever asks while it
+// is being made shares that one request (#845), until another chat (or a new empty one) is opened.
+let making = null;
+document.addEventListener('steward:chat-open', (e) => { if (!(/** @type {CustomEvent} */ (e).detail.keep)) making = null; });
+export function newConversationIfNeeded() {
+  if (st.conversation) return Promise.resolve(st.conversation);
+  if (making) return making;
+  const mine = createChat(() => making === mine).finally(() => { if (making === mine) making = null; });
+  making = mine;
+  return mine;
+}
+async function createChat(stillWanted) {
+  await null; // `making` is set before the check can run
   const { id } = await api('POST', '/api/conversations', { level: st.level, model: st.model || '', effort: st.effort || '' });
-  if (!st.conversation) { await act.open(id, null, { keep: true }); adoptNewDraft(id); }
+  if (!st.conversation && stillWanted()) { await act.open(id, null, { keep: true }); adoptNewDraft(id); }
   return id;
 }
 
 // A send that failed keeps its client id: sending the same text again is a retry, so the server answers with the
-// first result if the message had arrived after all (a lost response) instead of sending it twice.
-let attempt = null;
+// first result if the message had arrived after all (a lost response) instead of sending it twice. One id per message:
+// with two under way the success of one must not take the id of the other (#850).
+const attempts = new Map();
+const MAX_ATTEMPTS = 20;
 // getRandomValues also exists on a page that is not a secure context (randomUUID does not).
 const newId = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
 // What tells two attachments apart: name, size and a short hash (FNV-1a) of the content (#596).
@@ -50,10 +62,12 @@ export async function sendText(text, attachments = [], { target = st.conversatio
   followNow();
   const id = target || await newConversationIfNeeded();
   const key = JSON.stringify([id, text, attachments.map(fingerprint)]);
-  if (attempt?.key !== key) attempt = { key, clientId: newId() };
+  const clientId = attempts.get(key) || newId();
+  attempts.set(key, clientId);
+  if (attempts.size > MAX_ATTEMPTS) attempts.delete(attempts.keys().next().value);
   try {
-    await api('POST', `/api/conversations/${id}/message`, { text, attachments, clientId: attempt.clientId, fromDraft: typed !== null });
+    await api('POST', `/api/conversations/${id}/message`, { text, attachments, clientId, fromDraft: typed !== null });
   } catch (e) { e.chat = id; throw e; }
-  attempt = null;
+  attempts.delete(key);
   if (typed !== null) draftSent(id, typed, target);
 }

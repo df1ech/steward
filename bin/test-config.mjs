@@ -37,7 +37,7 @@ const REQ = { 'conf.d/00-required.toml': '[auth]\nrp_id = "steward.example.lan"\
   ok(!c.backup.active && !c.local_llm.active && !c.web.active && !c.memory.active && !c.playground.active && !c.notify.ha.active, 'missing optional sections = feature off');
   ok(c.notify.push.active, 'web push is on by default');
   ok(has(r, 'auth.rp_id', /required/) && has(r, 'server.tls.cert_dir', /required/), 'required keys are reported');
-  ok(c.limits.session_stop === 0.95 && c.limits.session_serial === 0.6 && c.limits.week_stop === 0.96 && c.limits.since === null, 'limit keys have defaults');
+  ok(c.limits.session_stop === 0.95 && c.limits.session_serial === 0.6 && c.limits.week_stop === 0.96 && c.limits.week_serial === 0.95 && c.limits.week_ahead === 0.1 && c.limits.since === null, 'limit keys have defaults');
   ok(c.limits.tool_hang_minutes === 180, 'tool_hang_minutes has a default');
   ok(c.paths.reports === path.join(c.paths.workplans, 'reports') && c.paths.memory.startsWith(c.paths.claude.dir), 'derived paths follow their base');
   ok(r.sources['server.port'] === 'default', 'source of a default value is "default"');
@@ -113,6 +113,12 @@ const REQ = { 'conf.d/00-required.toml': '[auth]\nrp_id = "steward.example.lan"\
   ok(errors(r).length === 0 && r.config.limits.since === '2026-12-01T00:00:00.000Z' && r.config.limits.session_stop === 0.95, 'future limit keys are accepted (rollback stays clean)');
 }
 
+// limits.week_ahead (#926): a margin from 0 to 1; 0 is allowed, anything else is refused and the default stays.
+for (const [text, want, bad] of [['0.25', 0.25, false], ['0', 0, false], ['1', 1, false], ['-0.1', 0.1, true], ['1.5', 0.1, true], ['"0.2"', 0.1, true], ['true', 0.1, true]]) {
+  const r = load({ 'steward.toml': `${BASE}[limits]\nweek_ahead = ${text}\n` });
+  ok(r.config.limits.week_ahead === want && has(r, 'limits.week_ahead', /./) === bad, `limits.week_ahead = ${text}: ${bad ? 'refused' : 'accepted'}`);
+}
+
 // 5. Masking, show and check.
 ok(mask('notify.ha.token', 'abc') === '***' && mask('x.password', 'p') === '***', 'secret-looking keys are masked');
 ok(mask('notify.ha.token_credential', 'ha-token') === 'ha-token' && mask('notify.ha.token_file', '/x') === '/x', 'names of secrets are not masked');
@@ -172,6 +178,29 @@ if (process.getuid() !== 0) {
   const forms = ['a/b', 'github:a/b', web, `${web}.git`, `git+${web}.git`, { type: 'git', url: `git+${web}.git` }];
   ok(forms.every((f) => repositoryUrl(f) === web), 'every usual form of the repository field gives the web address', forms.map(repositoryUrl).join(' '));
   ok([undefined, null, '', {}, { url: 7 }, 'git@github.com:a/b.git', 'javascript:alert(1)', 'file:///etc'].every((f) => repositoryUrl(f) === ''), 'anything that is no web address gives no link');
+}
+
+// Every option the example file names (also the ones behind a #) and every environment variable is known to the schema:
+// an option that drops out of it makes a documented setting an "unknown key".
+{
+  const app = path.dirname(import.meta.dirname);
+  const unknown = (r) => r.problems.filter((p) => /unknown key/.test(p.msg)).map((p) => p.key);
+  const wrong = [], names = [];
+  let section = '';
+  for (const line of fs.readFileSync(path.join(app, 'deploy/config/steward.example.toml'), 'utf8').split('\n')) {
+    const head = line.match(/^(?:# ?)?\[([a-z_.0-9-]+)\]/);
+    if (head) { section = head[1]; continue; }
+    const key = line.match(/^(?:# ?)?([a-z_]+(?:\.[a-z_]+)*) = (?!true\|)["\d[tf{]/)?.[1];
+    if (!key || !section) continue;
+    names.push(`${section}.${key}`);
+    if (unknown(load({ 'steward.toml': `${BASE}${section}.${key} = "x"\n`, 'conf.d/00-required.toml': '' })).length) wrong.push(`${section}.${key}`);
+  }
+  ok(names.length > 40 && names.includes('limits.wait_watch') && names.includes('limits.tool_hang_minutes'), 'the example file is read', String(names.length));
+  ok(wrong.length === 0, 'every option of the example file is known', wrong.join(', '));
+  const env = [...fs.readFileSync(path.join(app, 'lib/config.js'), 'utf8').matchAll(/\b(STEWARD_[A-Z_]+): \['([a-z_.]+)'/g)];
+  const lost = env.filter(([, name, key]) => { const r = load({}, { [name]: '1' }); return unknown(r).length || !(key in r.sources); }).map(([, name]) => name);
+  ok(env.length > 40 && lost.length === 0, 'every environment variable sets a known option', `${env.length}: ${lost.join(', ')}`);
+  ok(load({}, { STEWARD_WAIT_WATCH: 'load=1' }).config.limits.wait_watch === 'load=1', 'limits.wait_watch comes from its variable');
 }
 
 // Instruction files: only NN-*.md (Claude) and local-NN-*.md (local model) are prompt text.

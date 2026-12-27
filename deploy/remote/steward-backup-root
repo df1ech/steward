@@ -1,13 +1,19 @@
 #!/bin/bash
 # /usr/local/sbin/steward-backup-root (root:root 0755) - fixed actions for Steward's daily backup on the backup target.
 # Called only through sudo (exact rules in sudoers.steward-target). Replaces the former free `sudo tee/chown/chmod/sh -c`.
-#   init                   mount check + create the target directory (BACKUP_OWNER, 0700); prints what this version can do
+#   init                   mount check + create the target directory (BACKUP_OWNER, 0700) when it is missing, never
+#                          through a link; prints what this version can do
 #   put steward-<stamp>.tar.gz [sha256]   stdin -> temporary file -> atomic rename, 0600 BACKUP_OWNER, prints "<sha256>  <path>";
-#                          with a sha256 the file only gets its name when the content matches (a cut-off upload never does)
-#   prune [n]              keep the newest n archives (default BACKUP_KEEP), remove the rest
+#                          with a sha256 the file only gets its name when the content matches (a cut-off upload never does).
+#                          An archive that is there is never replaced: the same content again is answered as before (a
+#                          retry after a lost answer), other content is refused with exit 5
+#   prune [n]              keep the newest n archives (default BACKUP_KEEP), remove the rest; never fewer than
+#                          BACKUP_KEEP_MIN (default 7), whatever the caller asks
+# So the key of Steward cannot overwrite or prune away what is there. It can still upload new archives until old ones
+# are beyond the number kept: only snapshots of the folder on the target protect against that.
 # Everything in BACKUP_DIR happens as BACKUP_OWNER: that user can swap files there while root works on them, and
 # chown/chmod/mv as root would follow a planted symlink.
-# Settings: /etc/default/steward-target (BACKUP_DIR, BACKUP_OWNER, BACKUP_MOUNT, BACKUP_KEEP).
+# Settings: /etc/default/steward-target (BACKUP_DIR, BACKUP_OWNER, BACKUP_MOUNT, BACKUP_KEEP, BACKUP_KEEP_MIN).
 set -euo pipefail
 umask 077
 CONF=/etc/default/steward-target
@@ -18,12 +24,15 @@ DIR=${BACKUP_DIR:?BACKUP_DIR not set in $CONF}
 OWNER=${BACKUP_OWNER:?BACKUP_OWNER not set in $CONF}
 KEEP=${BACKUP_KEEP:-21}
 [[ $KEEP =~ ^[0-9]+$ ]] || { echo "steward-backup-root: BACKUP_KEEP is not a number" >&2; exit 2; }
+MIN=${BACKUP_KEEP_MIN:-7}
+[[ $MIN =~ ^[1-9][0-9]*$ ]] || { echo "steward-backup-root: BACKUP_KEEP_MIN is not a number of 1 or more" >&2; exit 2; }
 NAME_RE='^steward-[0-9]{8}-[0-9]{6}\.tar\.gz$'
 [ -z "${BACKUP_MOUNT:-}" ] || mountpoint -q "$BACKUP_MOUNT" || { echo "steward-backup-root: $BACKUP_MOUNT not mounted" >&2; exit 3; }
 as_owner() { if [ "$(id -un)" = "$OWNER" ]; then "$@"; else runuser -u "$OWNER" -- "$@"; fi; }
 case "${1:-}" in
   init)  [ $# -eq 1 ] || exit 2
-         install -d -o "$OWNER" -g "$OWNER" -m 700 "$DIR"
+         [ ! -L "${DIR%/}" ] || { echo "steward-backup-root: $DIR is a link" >&2; exit 2; }
+         [ -d "$DIR" ] || install -d -o "$OWNER" -g "$OWNER" -m 700 "$DIR"
          echo put-sha256 ;;
   put)   { [ $# -eq 2 ] || [ $# -eq 3 ]; } && [[ $2 =~ $NAME_RE ]] || { echo "steward-backup-root: bad name" >&2; exit 2; }
          [ $# -eq 2 ] || [[ $3 =~ ^[0-9a-f]{64}$ ]] || { echo "steward-backup-root: bad checksum" >&2; exit 2; }
@@ -34,10 +43,17 @@ case "${1:-}" in
            sum=$(as_owner sha256sum -- "$tmp")
            [ "${sum%% *}" = "$3" ] || { echo "steward-backup-root: checksum differs, upload not kept" >&2; exit 4; }
          fi
-         as_owner mv -f -T -- "$tmp" "$DIR/$2"; trap - EXIT
+         # mv -n leaves what is there; the temporary file is then still there and is compared with it.
+         as_owner mv -n -T -- "$tmp" "$DIR/$2"
+         if [ -e "$tmp" ]; then
+           { [ ! -L "$DIR/$2" ] && as_owner cmp -s -- "$tmp" "$DIR/$2"; } || { echo "steward-backup-root: $2 exists already" >&2; exit 5; }
+           as_owner rm -f -- "$tmp"
+         fi
+         trap - EXIT
          as_owner sha256sum -- "$DIR/$2" ;;
   prune) [ $# -le 2 ] || exit 2
          if [ $# -eq 2 ]; then [[ $2 =~ ^[1-9][0-9]*$ ]] || { echo "steward-backup-root: bad count" >&2; exit 2; }; KEEP=$2; fi
+         [ "$KEEP" -ge "$MIN" ] || KEEP=$MIN
          as_owner sh -c 'cd -- "$1" && ls -1t steward-*.tar.gz 2>/dev/null | tail -n +"$2" | xargs -r rm --' sh "$DIR" "$((KEEP + 1))" ;;
   *)     echo "usage: init | put <name> [sha256] | prune [n]" >&2; exit 2 ;;
 esac

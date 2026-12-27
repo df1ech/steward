@@ -4,11 +4,12 @@
 // file only shows it. Everything that comes from Gemini or from the code is untrusted: it is only ever shown as text or
 // through safe-html.js with its shortest allowlist. Admin only (the API answers 403 for others).
 import { api, notification, notLoggedIn } from './api.js';
-import { t, translatePage, applySiteLanguage } from './language.js';
+import { t, translatePage } from './language.js';
 import { linkNavigation } from './back.js';
 import { linkMenu } from './menu.js';
 import { $, $field, dateTime, makeEl as make, elapsedClock as clock, kTokens, latest, safeDecode } from './util.js';
 import { safeHtml, TEXT_ONLY } from './safe-html.js';
+import { siteReady } from './page-start.js';
 
 const POLL_MS = 3000;
 const listing = latest();
@@ -68,7 +69,7 @@ const TICKET_TEXT = { created: 'Ticket made', commented: 'Known ticket: a commen
 
 // ---------- project and consent ----------
 const projectById = (id) => (st.info?.projects || []).find((p) => p.id === id);
-function paintProject() {
+function paintProject({ scope = true } = {}) {
   const p = projectById(st.project);
   const info = $('project-info');
   info.replaceChildren();
@@ -82,7 +83,7 @@ function paintProject() {
   $('consent-allow').classList.toggle('hidden', on);
   $('consent-withdraw').classList.toggle('hidden', !on);
   if (on) info.textContent += ` · ${t('Allowed by {who} on {when}', { who: p.consent.by || '?', when: p.consent.at ? dateTime(p.consent.at) : '?' })}`;
-  paintScope();
+  if (scope) paintScope();
   paintLimit();
 }
 function paintLimit() {
@@ -95,7 +96,7 @@ async function consent(allow) {
   const p = projectById(st.project);
   if (!p) return;
   if (allow && !confirm(t('Allow the code of "{p}" (after cleaning) to be sent to Google Gemini for a review? You can withdraw this at any time.', { p: p.label }))) return;
-  try { const r = await api('POST', q(st.project, '/consent'), { allow }); p.consent = r.consent; paintProject(); hideConfirm(); } catch (e) { showError(e); }
+  try { const r = await api('POST', q(st.project, '/consent'), { allow }); p.consent = r.consent; paintProject({ scope: false }); hideConfirm(); } catch (e) { showError(e); }
 }
 
 // ---------- range ----------
@@ -112,8 +113,9 @@ function paintScope() {
   if ([...sel.options].some((o) => o.value === keep)) sel.value = keep;
   paintScopeDetail();
 }
+const scoping = latest(); // a slow list of versions of another project must not end up here (#853)
 async function paintScopeDetail() {
-  const box = $('scope-detail'), kind = $field('scope-kind').value;
+  const box = $('scope-detail'), kind = $field('scope-kind').value, current = scoping(), project = st.project;
   box.replaceChildren();
   hideConfirm();
   if (kind === 'path') {
@@ -124,8 +126,10 @@ async function paintScopeDetail() {
   } else if (kind === 'range' || kind === 'version') {
     if (st.versions?.project !== st.project) {
       box.append(make('p', 'explanation', t('Loading...')));
-      try { st.versions = { project: st.project, ...(await api('GET', q(st.project, '/versions'))) }; } catch (e) { box.replaceChildren(); showError(e); return; }
-      if ($field('scope-kind').value !== kind) return;
+      let versions;
+      try { versions = await api('GET', q(project, '/versions')); } catch (e) { if (current()) { box.replaceChildren(); showError(e); } return; }
+      if (!current()) return;
+      st.versions = { project, ...versions };
       box.replaceChildren();
     }
     kind === 'range' ? rangePickers(box) : versionPicker(box);
@@ -196,7 +200,10 @@ function paintConfirm(p) {
   body.append(make('p', 'explanation', t('{u} of {d} reviews used in the last 24 hours.', { u: num(p.usedToday), d: num(p.perDay) })));
   const allowed = !!p.consent;
   if (!allowed) body.append(make('p', 'cr-note err', t('This project has not been allowed for Gemini yet. Use "Allow this project to go to Gemini" first.')));
-  $field('start').disabled = !allowed || p.tooLarge || !p.files.length || !!st.info?.busy;
+  // At the daily limit the server refuses: say so here and keep the button off (#861).
+  const full = num(p.usedToday) >= num(p.perDay);
+  if (full) body.append(make('p', 'cr-note err', t('The daily limit of code reviews is reached.')));
+  $field('start').disabled = !allowed || full || p.tooLarge || !p.files.length || !!st.info?.busy;
   $('confirm-box').classList.remove('hidden');
   $('confirm-box').scrollIntoView?.({ block: 'nearest' });
 }
@@ -259,7 +266,8 @@ async function poll(project, id) {
   showResult(r);
   loadHistory();
 }
-function openReview(project, id) {
+// The address follows the open review, so Back and Forward work; replace = opened by the page itself, no history step.
+function openReview(project, id, { replace = false } = {}) {
   stopTimers();
   st.review = { id };
   $('result-box').classList.add('hidden');
@@ -268,7 +276,19 @@ function openReview(project, id) {
   $field('cancel-run').disabled = false;
   poll(project, id);
   st.timer = setInterval(() => poll(project, id), POLL_MS);
-  location.hash = `${encodeURIComponent(project)}/${encodeURIComponent(id)}`;
+  const hash = `#${encodeURIComponent(project)}/${encodeURIComponent(id)}`;
+  if (location.hash === hash) return;
+  if (replace) history.replaceState(null, '', hash); else location.hash = hash;
+}
+// Back, Forward or a typed address: show what the address says.
+function followAddress() {
+  if (!st.info?.projects) return;
+  const [project, id] = safeDecode(location.hash.slice(1)).split('/');
+  if (id && projectById(project)) {
+    if (st.project === project && st.review?.id === id) return;
+    if (st.project !== project) chooseProject(project);
+    openReview(project, id);
+  } else if (st.review) chooseProject(st.project);
 }
 async function cancelRun() {
   if (!st.review?.id) return;
@@ -301,7 +321,7 @@ async function ticketAnyway(r, f, button) {
   try {
     const out = await api('POST', q(r.project, `/reviews/${encodeURIComponent(r.id)}/findings/${f.n}/ticket`));
     f.ticket = out.ticket;
-    showResult(r);
+    if (st.review?.id === r.id && st.project === r.project) showResult(r); // another review may be open by now (#853)
     notification($('notification'), 'ok', t('The ticket was made.'));
   } catch (e) { button.disabled = false; showError(e); }
 }
@@ -410,7 +430,7 @@ async function load() {
   const running = !asked && st.info.busy && projectById(st.info.busy.project) ? st.info.busy : null;
   const open = asked || running;
   chooseProject(open ? open.project : projectById(fromHash) ? fromHash : st.info.projects[0].id); // once: twice doubled the history
-  if (open) openReview(open.project, open.id);
+  if (open) openReview(open.project, open.id, { replace: true });
 }
 
 $('project').addEventListener('change', () => chooseProject($field('project').value));
@@ -423,8 +443,9 @@ $('start').addEventListener('click', doStart);
 $('confirm-cancel').addEventListener('click', hideConfirm);
 $('cancel-run').addEventListener('click', cancelRun);
 addEventListener('beforeunload', stopTimers);
+addEventListener('hashchange', followAddress);
 
 translatePage();
 linkNavigation();
 linkMenu();
-api('GET', '/api/settings').then((i) => applySiteLanguage(i)).catch(() => {}).finally(load);
+siteReady().finally(load);

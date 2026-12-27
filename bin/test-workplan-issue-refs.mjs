@@ -51,7 +51,20 @@ ok(closed.at(-1)?.how === 'done', 'gate: good item done');
 ({ run, slot } = mk()); run.slots.push(slot);
 ok(gateItem(h, run, slot, {}, 'RESULT: klaar, issue #5') === false, 'gate: no refs = not taken over');
 const auto = await import('../lib/auto.js');
-ok(auto.pointChoice({ text: 'Zoek en controleer de Forgejo tickets', kind: 'small' }).model !== auto.pointChoice({ text: 'Zoek en controleer bestanden', kind: 'small' }).model, 'external item not on the smallest model');
-ok(auto.pointChoice({ text: 'Zoek en controleer bestanden', kind: 'small' }).model.includes('haiku'), 'plain reading still Haiku');
+ok(auto.pointChoice({ text: 'Zoek en controleer de Forgejo tickets, niets wijzigen', kind: 'small' }).model !== auto.pointChoice({ text: 'Zoek en controleer bestanden, niets wijzigen', kind: 'small' }).model, 'external item not on the smallest model');
+ok(auto.pointChoice({ text: 'Zoek en controleer bestanden, niets wijzigen', kind: 'small' }).model.includes('haiku'), 'plain reading still Haiku');
+// #910: a ticket without text is red only when the item made it; naming an older one is a warning.
+const START = Date.parse('2026-05-01T12:00:00Z');
+const ticket = (created, body = '') => async () => ({ body, created });
+for (const [name, get, since, status, warned] of /** @type {[string, any, number, string, boolean][]} */ ([
+  ['made before the item', ticket('2026-04-30T10:00:00Z'), START, 'ok', true],
+  ['made during the item', ticket('2026-05-01T12:00:05Z'), START, 'red', false],
+  ['creation time unknown', ticket(''), START, 'red', false],
+  ['no start known', ticket('2026-04-30T10:00:00Z'), 0, 'red', false],
+  ['older, with text', ticket('2026-04-30T10:00:00Z', 'x'), START, 'ok', false],
+])) {
+  const got = await verifyRefs('steward #12', { get, since, on: () => true });
+  ok(got.status === status && !!got.warning === warned, `#910 ${name}: ${status}${warned ? ' with a warning' : ''}`, JSON.stringify(got));
+}
 fake.close();
 done();

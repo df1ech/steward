@@ -1,7 +1,7 @@
 // Service worker of steward. Needed to install the site as an app.
 // Deliberately NO cache of pages, API or live stream: everything always comes fresh from the server.
 // Only if a page cannot be reached (not at home and no WireGuard) does it show an explanation page.
-const CACHE = 'steward-offline-1.99';
+const CACHE = 'steward-offline-2.04';
 const OFFLINE = '/static/offline.html';
 // Everything the offline page needs: cached at install and answered from the cache when the network fails (#452).
 const ASSETS = [OFFLINE, '/static/style.css', '/static/js/theme-boot.js', '/static/icon/icon-192.png'];
@@ -79,7 +79,7 @@ self.addEventListener('push', (/** @type {PushEvent} */ e) => {
   const answer = answerOf(d);
   e.waitUntil(sw.registration.showNotification(d.title || 'Steward', /** @type {ShownOptions} */ ({
     body: d.text || '', tag: d.tag || 'steward', renotify: true,
-    icon: '/static/icon/icon-192.png', badge: '/static/icon/favicon-48.png',
+    icon: '/static/icon/icon-192.png', badge: '/static/icon/badge-96.png',
     requireInteraction: d.kind === 'permission' || d.kind === 'toestemming' || d.kind === 'plan',
     ...(answer ? { actions: [{ action: 'deny', title: answer.deny || 'Deny' }, { action: 'allow', title: answer.allow || 'Allow once' }] } : {}),
     data: { url: d.conversation ? `/#g=${d.conversation}` : '/', conversation: d.conversation || null, kind: d.kind || null, answer, tag: d.tag || 'steward' },
@@ -123,7 +123,7 @@ async function openApp(url) {
 function followUp(tag, body, url, conversation, quiet = false) {
   return sw.registration.showNotification('Steward', /** @type {ShownOptions} */ ({
     body, tag: `${tag}-answer`, renotify: !quiet, silent: quiet, requireInteraction: false,
-    icon: '/static/icon/icon-192.png', badge: '/static/icon/favicon-48.png', data: { url, conversation, kind: 'answer' },
+    icon: '/static/icon/icon-192.png', badge: '/static/icon/badge-96.png', data: { url, conversation, kind: 'answer' },
   }));
 }
 

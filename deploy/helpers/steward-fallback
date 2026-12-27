@@ -1,6 +1,6 @@
 #!/bin/sh
 # /usr/local/sbin/steward-fallback (root:root 0755): rollback copies for "Allow + rollback point first" on this machine.
-#   steward-fallback file <label> <path>...   copy every path (cp -a, folders too) to <path>.before-<label>-<YYYYmmdd>
+#   steward-fallback file <label> <path>...   copy every path (as cp -a, folders too) to <path>.before-<label>-<YYYYmmdd>
 #                                             and print "OK <copy>" per path, in the given order
 # Steward calls it through sudo (deploy/sudoers.steward), so every argument is checked: the label is a plain word,
 # paths are absolute without . or .., and a copy never overwrites or follows anything that already exists.
@@ -31,9 +31,18 @@ who_can_change() {
 }
 # One copy, run as the user from who_can_change. First into a fresh private folder, then into place without clobbering:
 # a name planted in the meantime (a symlink to elsewhere) is never written through.
+# tar, not cp -a: the owner of a folder inside the source (or of the source itself in a sticky folder like /tmp) can swap
+# it for a link during the copy. cp looks every path up again and follows that link; tar opens each folder below the one
+# it holds open and stores a link as a link. Exit 1 of tar (a file changed while it was read) is not a failure.
 COPY='
 tmp=$(mktemp -d "$(dirname -- "$1")/.steward-fallback.XXXXXX") || exit 1
-cp -a -T -- "$1" "$tmp/copy" && mv -n -T -- "$tmp/copy" "$2" && [ ! -e "$tmp/copy" ] && [ ! -L "$tmp/copy" ] && rmdir -- "$tmp" && exit 0
+base=$(basename -- "$1")
+inc=; [ "$(id -u)" != 0 ] || inc="--xattrs-include=*"  # only root can set those of every kind
+mkdir -- "$tmp/in" &&
+{ tar -C "$(dirname -- "$1")" --acls --xattrs --sparse -cf - -- "$base" || [ $? -eq 1 ] || : > "$tmp/failed"; } |
+  tar -C "$tmp/in" --acls --xattrs ${inc:+"$inc"} -xpf - &&
+[ ! -e "$tmp/failed" ] && mv -n -T -- "$tmp/in/$base" "$2" && [ ! -e "$tmp/in/$base" ] && [ ! -L "$tmp/in/$base" ] &&
+  rmdir -- "$tmp/in" "$tmp" && exit 0
 rm -rf -- "$tmp"; exit 1
 '
 

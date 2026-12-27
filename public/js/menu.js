@@ -1,8 +1,9 @@
 // Hamburger menu at the top right of every page: Chat, Terminal, Status, Settings (and language), Log out.
 import { api, notLoggedIn } from './api.js';
+import { isAdmin, me } from './me.js';
 import { MENU_PAGES } from './pages.js';
 import { aimHelpLink } from './help-links.js';
-import { t } from './language.js';
+import { t, loc } from './language.js';
 import { startBell } from './bell.js';
 import { site } from './site.js';
 import { $ } from './util.js';
@@ -31,6 +32,7 @@ export function localLabel(key, s = lk.state) {
 const lkChoice = () => lk.state?.busyModel || lk.choice || lk.state?.chosen || '';
 function lkDraw() { for (const f of lk.views) f(); }
 async function lkQuestion() {
+  if (!(await isAdmin())) return;
   try { lk.state = await api('GET', '/api/local'); } catch (e) { lk.state = { state: 'error', error: e.message }; }
   lkDraw();
 }
@@ -41,9 +43,11 @@ export function followLocal(reason, on) {
   // menu open = every 5 s (detail block), only a Qwen chat = every 10 s.
   const ms = lk.viewers.has('menu') || lk.viewers.has('overlay') ? 5000 : 10000; // overlay too
   if (lk.timer && (!lk.viewers.size || lk.ms !== ms)) { clearInterval(lk.timer); lk.timer = null; }
-  if (lk.viewers.size && !lk.timer) { lk.timer = setInterval(lkQuestion, ms); lk.ms = ms; }
+  if (lk.viewers.size && !lk.timer) { lk.timer = setInterval(() => { if (!document.hidden) lkQuestion(); }, ms); lk.ms = ms; } // not from a hidden tab (#857)
   if (on && (!was || !lk.state)) lkQuestion();
 }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && lk.viewers.size) lkQuestion(); });
+globalThis.addEventListener?.('steward:translated', () => lkDraw());
 // what = 'start' | 'stop' | 'switch' (the route names); start and switch send the chosen model along (server validates against the registry).
 export async function localAction(what) {
   if (lk.busy) return;
@@ -59,7 +63,7 @@ export async function localAction(what) {
 }
 // detail lines (model, load, system of the target, sleep) from /api/lokaal; empty if the model is not running.
 const kb = (n) => (n >= 1024 ? `${Math.round(n / 1024)}k` : String(n));
-const gb = (mib) => (mib / 1024).toLocaleString(undefined, { maximumFractionDigits: 1 });
+const gb = (mib) => (mib / 1024).toLocaleString(loc(), { maximumFractionDigits: 1 });
 const duration = (s) => (s >= 3600 ? `${Math.floor(s / 3600)}h${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}m` : `${Math.max(1, Math.round(s / 60))}m`);
 export function localDetail(s) {
   if (s?.state !== 'running') return [];
@@ -172,9 +176,9 @@ function addLocalItem(list, overlay) {
 // (the server enforces it anyway).
 const ADMIN_ITEMS = ['a[href="/terminal"]', 'a[href="/settings"]', '.menu-local-open'];
 function applyRole(list) {
-  api('GET', '/api/me').then((me) => {
-    document.body.dataset.role = me.role;
-    if (me.role !== 'admin') {
+  me().then(({ role }) => {
+    document.body.dataset.role = role;
+    if (role !== 'admin') {
       for (const sel of ADMIN_ITEMS) list.querySelector(sel)?.remove();
       for (const o of document.querySelectorAll(`option[value="${LOCAL}"]`)) o.remove();
       return;

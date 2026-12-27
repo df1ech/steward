@@ -165,6 +165,7 @@ ok(la.runStatus === 'error' && la.started === 1000 && lb.runStatus === null && l
 const see = (id) => agent.ownedBy(id, bob.id);
 ok(visibleEvent({ id: 1, kind: 'delta', data: { conversation: aliceChat, text: 'private-text' } }, see) === null, 'visibleEvent drops another user\'s chat event');
 ok(visibleEvent({ id: 2, kind: 'limits', data: { x: 1 } }, see) !== null && visibleEvent({ id: 3, kind: 'reload', data: {} }, see) !== null, 'visibleEvent keeps events without a chat');
+ok(['fixed-rules', 'settings'].every((kind) => { const { data } = visibleEvent({ id: 5, kind, data: kind === 'settings' ? { fixed_rules: ['pve'], mfa_on: true } : { rules: ['pve'] } }, see); return (data.rules ?? data.fixed_rules).length === 0 && (kind !== 'settings' || data.mfa_on); }), '#755 permanent rules, which do not count in the chats of a user, are not shown there');
 const pend = visibleEvent({ id: 4, kind: 'pending', data: { items: [{ conversation: aliceChat }, { conversation: null }] } }, see);
 ok(pend.data.items.length === 1, 'visibleEvent cuts the pending list down');
 
@@ -220,7 +221,7 @@ ok(!replay.includes('alice-private') && !replay.includes('admin-private'), 'the 
   await until(() => text.includes('event: hello') && beats.length);
   globalThis.setInterval = realInterval;
   beats[0]?.();
-  ok(await until(() => text.includes(': hartslag')) && !ended, '#504 the stream of an admin stays open at a heartbeat');
+  ok(await until(() => text.includes('event: ping')) && !ended, '#504 the stream of an admin stays open at a heartbeat');
   db.prepare("UPDATE users SET role = 'user' WHERE id = ?").run(chief.id);
   beats[0]?.();
   ok(await until(() => ended) && text.includes('event: logged-out'), '#504 after a change of role the stream ends and the page starts again');

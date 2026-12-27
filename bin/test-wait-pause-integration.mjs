@@ -15,13 +15,13 @@ const run = { parent: 'main-x', name: 'x', slots: [slot] };
 let busy = true, t = 1_000_000_000_000;
 const lines = [];
 const hooks = { report: (_id, text) => lines.push(text), keepRun() {}, sendState() {}, runs: new Map([['main-x', run]]), sendDelayMs: 1_000_000,
-  agent: { isBusy: () => busy, lastAnswerSince: () => '', send() {} }, resumeLimited() {}, assess() {}, closePoint() {} };
+  agent: { isBusy: () => busy, taskRunning: () => false, lastAnswerSince: () => '', send() {} }, resumeLimited() {}, assess() {}, closePoint() {} };
 const pause = createPause(hooks, (sub) => (sub === 'S1' ? { run, slot } : {}));
 
 let scans = 0;
 const finding = { kind: 'deadlock', chat: 'S1', summary: 'stuck on a lock', args: 'flock x' };
 const made = [], notes = [];
-const w = createWaitAlert({ runs: () => [run], roots: () => [], except: () => new Set(), spec: () => '', now: () => t,
+const w = createWaitAlert({ levelOf: () => 'read', runs: () => [run], roots: () => [], except: () => new Set(), spec: () => '', now: () => t,
   collect: () => { scans++; return { findings: [finding], trees: [{ chat: 'S1', processes: [] }], problems: [] }; },
   agent: { fresh: () => { made.push(1); return 'inv-1'; }, inheritOwner() {}, rename() {}, send() {}, isBusy: () => false, stop() { return true; } },
   report: () => {}, notify: (kind) => notes.push(kind), notifyHA() {}, setTimer() {}, log() {} });

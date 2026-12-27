@@ -30,7 +30,7 @@
     <button type="button" class="icon" id="sidebar-closed" aria-label="Close sidebar" data-ta="aria-label">✕</button>
   </div>
   <button type="button" id="new" class="new" data-t>+ New chat</button>
-  <input type="search" id="search" class="search" placeholder="Search all chats" title="Ctrl-K" aria-label="Search all chats (Ctrl-K)" data-ta="placeholder,title,aria-label" autocomplete="off" spellcheck="false">
+  <input type="search" id="search" class="search" placeholder="Search all chats" aria-label="Search all chats" data-ta="placeholder,aria-label" autocomplete="off" spellcheck="false">
   <div id="search-filters" class="search-filters hidden">
     <select id="search-who" class="choice" aria-label="Messages from" data-ta="aria-label">
       <option value="" data-t>Everyone</option><option value="me" data-t>Only me</option><option value="assistant" data-t>Only Claude</option>
@@ -50,7 +50,7 @@
       <option value="name" data-t>By name</option>
     </select>
     <button type="button" id="archive-button" class="choice" aria-pressed="false" data-t>Archive</button>
-    <button type="button" id="sessions-button" class="choice" title="Open terminal sessions in Steward" aria-label="Open terminal sessions in Steward" data-ta="title,aria-label">⌨</button>
+    <button type="button" id="sessions-button" class="choice admin-only" title="Open terminal sessions in Steward" aria-label="Open terminal sessions in Steward" data-ta="title,aria-label">⌨</button>
   </div>
 </aside>
 
@@ -58,7 +58,7 @@
   <header class="head">
     <button type="button" class="icon" id="sidebar-open" aria-label="Show chats" title="Show chats" data-ta="aria-label,title"><span data-t>Chats</span></button>
     <h1 id="title" class="title" title="Click to rename" data-ta="title">New chat</h1>
-    <select id="level" data-overflow="6" class="level ask" title="Permissions in this chat" aria-label="Permissions in this chat" data-ta="title,aria-label">
+    <select id="level" data-loading data-overflow="6" class="level ask" title="Permissions in this chat" aria-label="Permissions in this chat" data-ta="title,aria-label">
       <option value="plan" data-t>Plan first</option>
       <option value="ask" data-t>Strict</option>
       <option value="read" data-t>Reading free</option>
@@ -69,7 +69,7 @@
     <button type="button" id="tasks-button" data-overflow="5" class="tasks-button hidden" title="Tasks of this chat (Alt+T)" data-ta="title"></button>
     <button type="button" id="change-button" data-overflow="4" class="tasks-button change-button-head hidden">🕘 <span id="change-count">0</span><span class="change-lang"> <span id="change-word"></span></span></button>
     <span id="chat-bell-host" data-overflow="7"></span>
-    <button type="button" id="stop" class="stop" title="Interrupt the running task (Ctrl-C)" data-ta="title"><span class="stop-lang">Ctrl-C</span><span class="stop-short" data-t>Stop</span></button>
+    <button type="button" id="stop" class="stop rest-state" title="Interrupt the running task (Ctrl-C)" data-ta="title"><span class="stop-lang">Ctrl-C</span><span class="stop-short" data-t>Stop</span></button>
     <div class="menu" id="actions"><button type="button" class="menu-button" id="actions-button" aria-haspopup="true" aria-expanded="false" aria-controls="actions-list" title="This chat: fork, export, print" aria-label="Actions for this chat" data-ta="title,aria-label">⋯</button><div class="menu-list hidden" id="actions-list"><button type="button" id="action-fork" data-t>↳ Fork into a new chat</button><button type="button" id="action-handoff" data-t>🤝 Handoff to a new chat</button><button type="button" id="action-find" data-t>🔎 Find in this chat</button><button type="button" id="action-export" data-t>⬇ Export (Markdown)</button><button type="button" id="action-print" data-t>🖨 Print or PDF</button><button type="button" id="action-sessions" data-t>⌨ Terminal sessions</button><button type="button" id="action-split" data-t>⧉ Side by side (2 or 3 chats)</button><button type="button" id="action-change" data-t>🕘 What has changed</button><button type="button" id="action-fork-tree" data-t>🌳 Fork tree</button><button type="button" id="action-report" data-t>🐞 Report this</button><button type="button" id="action-outline" data-t>☰ Outline of this chat</button><button type="button" id="action-tags" data-t>🏷 Tags of this chat</button><button type="button" id="action-wake" aria-pressed="false" data-t>☀ Screen stays on while Claude works: off</button></div></div>
     <div class="menu"><button type="button" class="menu-button" id="menu-button" aria-haspopup="true" aria-expanded="false" aria-controls="menu-list" aria-label="Menu" data-ta="aria-label">☰</button><div class="menu-list hidden" id="menu-list"><label class="menu-language"><span data-t>Language</span><select id="language-choice" class="language-choice" data-language-select aria-label="Interface language" data-ta="aria-label"><option value="nl">NL</option><option value="en">EN</option></select></label><button type="button" id="menu-sign-out" class="menu-off" data-t>Log out</button></div></div>
   </header>
@@ -130,7 +130,7 @@
     <button type="button" id="big-button" class="big-button" aria-pressed="false" title="Large editor (Alt+M)" aria-label="Large editor (Alt+M)" data-ta="title,aria-label"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button>
     <input type="file" id="attachment-input" class="hidden" multiple tabindex="-1" aria-hidden="true">
     <button type="button" id="options-button" class="options-button" aria-expanded="false" aria-controls="choices" title="Options: model, effort, view, when full, work plan" aria-label="Options: model, effort, view, when full, work plan" data-ta="title,aria-label">⚙</button>
-    <textarea id="text" rows="1" placeholder="Write a message..." title="Enter = send, Shift+Enter = new line" data-ta="placeholder,title" autocomplete="off"></textarea>
+    <textarea id="text" data-untranslated rows="1" placeholder="Write a message..." title="Enter = send, Shift+Enter = new line" data-ta="placeholder,title" autocomplete="off"></textarea>
     <button type="button" id="mcp-button" class="mcp-button hidden" aria-haspopup="true" aria-expanded="false" aria-controls="mcp-menu" title="MCP servers on/off for this chat; off saves ~7k tokens per session, applies from the next message" aria-label="MCP servers on/off for this chat; off saves ~7k tokens per session, applies from the next message" data-ta="title,aria-label">🔌 MCP</button>
     <div id="mcp-menu" class="mcp-menu hidden" role="group" aria-label="MCP servers for this chat" data-ta="aria-label"></div>
     <button type="submit" id="send" aria-label="Send" data-ta="aria-label">➤</button>
@@ -160,6 +160,7 @@
       <button type="button" id="allow-fixed" class="allow-rule fixed"></button>
       <button type="button" id="allow-all" class="allow-all hold" title="Hold to confirm" data-t data-ta="title">Allow everything in this chat (full auto)</button>
     </div>
+    <button type="button" id="permission-later" class="report-small later hidden" title="Put this window away; the question stays open in the waiting list above the input" data-t data-ta="title">Later</button>
     <p class="sub hold-hint hidden" id="hold-hint" role="status"></p>
     <p class="sub" id="permission-counter"></p>
     <button type="button" id="permission-report" class="report-small" title="Steward state as an attachment in a new chat" data-t data-ta="title">🐞 Report this</button>

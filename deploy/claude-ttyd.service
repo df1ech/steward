@@ -17,6 +17,8 @@ ExecStart=/usr/local/bin/ttyd -i /run/claude-ttyd/ttyd.sock -U steward:steward -
 Restart=always
 RestartSec=3
 UMask=0077
+# A tmux server that the terminal started belongs to this unit: a restart of ttyd must not close its sessions.
+KillMode=process
 # Hardening as in steward.service: sudo works in the sessions (so no NoNewPrivileges) and Claude Code runs in them.
 # The same in claude-tmux.service and claude-ttyd.service, because either may be the one that starts the tmux server.
 # No PrivateDevices here: another session of this tmux server may hold a serial port (deploy/examples/serial-console).

@@ -3,7 +3,8 @@
 // shown once and then only its name and use are listed. Revoking is immediate.
 import { api, notification } from './api.js';
 import { t } from './language.js';
-import { $, dateTime } from './util.js';
+import { $, dateTime, whileOff } from './util.js';
+import { later, transient } from './page-start.js';
 
 const LEVELNAME = { read: 'Reading free', ask: 'Strict' };
 const say = (kind, text) => notification($('notification'), kind, text);
@@ -21,7 +22,13 @@ function scopeText(k, tasks) {
 
 async function load() {
   let d;
-  try { d = await api('GET', '/api/api-keys'); } catch { return; } // not an admin: the settings page itself already says so
+  try { d = await api('GET', '/api/api-keys'); } catch (e) {
+    if (e.status === 403) return; // not an admin: the settings page itself already says so
+    // Not an empty block without a word, and again when a restart has passed (#859).
+    $('api-key-list').replaceChildren(el('p', { className: 'sub error', textContent: t('Could not be loaded: {f}', { f: e.message }) }));
+    if (transient(e)) later('api-keys', load);
+    return;
+  }
   const list = $('api-key-list'); list.replaceChildren();
   if (!d.enabled) {
     list.append(el('p', { className: 'sub', textContent: t('API keys are off. Set enabled = true under [api_keys] in steward.toml to use them.') }));
@@ -59,8 +66,11 @@ async function load() {
   $('api-key-form').classList.remove('hidden');
 }
 
-$('api-key-form').addEventListener('submit', async (e) => {
+$('api-key-form').addEventListener('submit', (e) => {
   e.preventDefault();
+  whileOff($('api-key-form'), createKey);
+});
+async function createKey() {
   const body = {
     name: input('k-name').value, owner: Number(input('k-owner').value) || undefined,
     scope: { chat: input('k-chat').checked, level: input('k-level').value, tasks: [...$('k-tasks').querySelectorAll('input:checked')].map((c) => /** @type {HTMLInputElement} */ (c).dataset.task) },
@@ -70,9 +80,9 @@ $('api-key-form').addEventListener('submit', async (e) => {
     const shown = input('k-shown'); shown.value = r.key; shown.classList.remove('hidden'); shown.select();
     say('ok', t('Copy the key now: it is shown only this once.'));
     input('k-name').value = '';
-    load();
+    await load();
   } catch (err) { say('error', err.message); }
-});
+}
 
 // Imported by settings.js (one entry point per page).
 addEventListener('steward:plannings-changed', load);

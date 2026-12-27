@@ -1,6 +1,8 @@
 // Line diff views for file changes (Edit/Write).
 import { t } from './language.js';
 import { wordMarks } from './diff-words.js';
+// @ts-expect-error -- a URL that server.js maps onto lib/shown-text.js; tsc cannot resolve it (see globals.d.ts)
+import { visibleText } from '/static/shared/shown-text.js';
 
 const MAX_CELLS = 2e6;
 // Not push(...list): a list of 100,000 lines overflows the call stack (#426).
@@ -110,19 +112,25 @@ export function fillDiff(target, tool, input, formerly, context) {
     : tool === 'MultiEdit' && Array.isArray(input.edits) ? input.edits.map((e) => [e.old_string ?? '', e.new_string ?? ''])
     : tool === 'Write' ? [[typeof formerly === 'string' ? formerly : '', String(input.content ?? '')]] : null;
   if (!pieces) return null;
+  // Hidden characters are written out (#313), in the path and in every line. A file with only CRLF line ends would get
+  // a mark on each line: those are said once in the head instead. With mixed line ends every CR stays visible.
+  const sides = pieces.flat().map(String);
+  const crlf = sides.some((s) => s.includes('\r\n')) && !sides.some((s) => /(^|[^\r])\n/.test(s));
+  const plain = (s) => visibleText(crlf ? String(s).replace(/\r\n/g, '\n') : s);
+  const line = (s) => visibleText(crlf ? String(s).replace(/\r$/, '') : s);
   target.replaceChildren();
   const head = document.createElement('span'); head.className = 'head';
-  head.textContent = input.file_path + (tool === 'Write' ? (formerly === '' ? t(' (new file)') : formerly === undefined || formerly === null ? t(' (current content unknown: everything shown as new)') : t(' (whole file replaced)')) : input.replace_all ? t(' (all occurrences)') : '');
+  head.textContent = visibleText(input.file_path) + (crlf ? ' (CRLF)' : '') + (tool === 'Write' ? (formerly === '' ? t(' (new file)') : formerly === undefined || formerly === null ? t(' (current content unknown: everything shown as new)') : t(' (whole file replaced)')) : input.replace_all ? t(' (all occurrences)') : '');
   target.append(head);
   const total = { plus: 0, min: 0 }, all = [];
   const contexts = tool === 'Edit' ? [context] : Array.isArray(context) ? context : [];
   pieces.forEach(([a, b], n) => {
     if (n) { const s = document.createElement('span'); s.className = 'r skipped'; s.textContent = '  ⋯'; target.append(s); all.push(s); }
     const c = contexts[n];
-    let lines = lineDiff(a, b);
+    let lines = lineDiff(plain(a), plain(b));
     const ok = c && Number.isInteger(c.start) && c.start >= 1 && Array.isArray(c.before) && Array.isArray(c.after);
     // Unchanged lines around the change; the fold logic then collapses everything beyond three lines of context.
-    const around = (list) => list.map((l) => ['=', String(l)]);
+    const around = (list) => list.map((l) => ['=', line(l)]);
     if (ok) { lines = around(c.before).concat(lines, around(c.after)); }
     const r = appendDiff(target, lines, ok ? c.start - c.before.length : 1); total.plus += r.plus; total.min += r.min; pushAll(all, r.rows);
   });

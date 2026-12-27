@@ -2,7 +2,8 @@
 // not inject markup; colours are the --ansi-N variables of style.css (classes in chat.css), never literal colours.
 // Built from the escape character code so no control character sits in a regex literal.
 const ESC = String.fromCharCode(27), BEL = String.fromCharCode(7);
-const CSI = new RegExp(`${ESC}\\[([0-9;:]*)([\\x40-\\x7e])|${ESC}\\][^${BEL}${ESC}]*(?:${BEL}|${ESC}\\\\)|${ESC}[()][0-9A-B]|${ESC}[=>78]`, 'g');
+// A control sequence: parameters (also the private ones such as ?25), intermediates, one final character.
+const CSI = new RegExp(`${ESC}\\[([\\x30-\\x3f]*)[\\x20-\\x2f]*([\\x40-\\x7e])|${ESC}\\][^${BEL}${ESC}]*(?:${BEL}|${ESC}\\\\)|${ESC}[()][0-9A-B]|${ESC}[=>78]`, 'g');
 
 const fresh = () => ({ fg: null, bg: null, bold: false, dim: false, ul: false });
 
@@ -66,7 +67,13 @@ function sgr(state, codes) {
 
 // Text → [{ text, fg, bg, bold, dim, ul }]; every other escape sequence is dropped.
 // A progress bar writes over its line with \r: only what was written last shows.
-const overwritten = (text) => text.replace(/\r+\n/g, '\n').replace(/[^\n]*\r(?=[^\r\n])/g, '').replace(/\r/g, '');
+// One pass per line, no regex: a search for "anything, then \r" is quadratic on a long line (#699).
+const lastWritten = (line) => {
+  let end = line.length;
+  while (end > 0 && line[end - 1] === '\r') end--;
+  return end ? line.slice(line.lastIndexOf('\r', end - 1) + 1, end) : '';
+};
+const overwritten = (text) => (text.includes('\r') ? text.split('\n').map(lastWritten).join('\n') : text);
 
 export function ansiRuns(input) {
   const text = overwritten(String(input));
@@ -76,7 +83,7 @@ export function ansiRuns(input) {
   for (const m of text.matchAll(CSI)) {
     push(text.slice(last, m.index));
     last = m.index + m[0].length;
-    if (m[2] === 'm') sgr(state, m[1] === '' ? [0] : parameters(m[1]));
+    if (m[2] === 'm' && !/[<=>?]/.test(m[1])) sgr(state, m[1] === '' ? [0] : parameters(m[1]));
   }
   push(text.slice(last));
   return runs;

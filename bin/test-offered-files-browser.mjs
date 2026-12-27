@@ -6,7 +6,7 @@
 // requires: playwright
 import './fixtures/env.mjs';
 import crypto from 'node:crypto';
-import { loadChromium, listingReporter, staticResponse, hideConnection } from './fixtures/browser.mjs';
+import { loadChromium, listingReporter, staticResponse, hideConnection, shotPath } from './fixtures/browser.mjs';
 
 const { ok, finish } = listingReporter();
 const chromium = await loadChromium();
@@ -21,6 +21,7 @@ const conversation = { id: ID, title: 'Offer test', model: 'claude-sonnet-5-6', 
 const messages = [
   { id: 1, role: 'user', text: 'Give me the source archive', time: now - 3000 },
   { id: 2, role: 'system', text: `Offered file: steward-src.tar.gz (4 kB, SHA-256 ${SHA})`, time: now - 2000, details: { offeredFile: { name: 'steward-src.tar.gz', file: FILE, size: BYTES.length, sha256: SHA, conversation: ID } } },
+  { id: 4, role: 'system', text: 'Offered file: invoice.pdf (4 kB)', time: now - 1500, details: { offeredFile: { name: 'invoice.pdf', file: FILE, size: 4096, sha256: SHA, conversation: ID, checked: false, source: 'photo⟨U+202E⟩gnp.sh' } } },
   { id: 3, role: 'assistant', text: `Here it is: [archive](/api/attachments/${ID}/${FILE}) and an [outside link](https://example.org/x).`, time: now - 1000 },
 ];
 const api = {
@@ -62,8 +63,11 @@ for (const [name, viewport, mobile] of SCREENS) {
   ok(plain.status === 401 && /locked/.test(plain.body), `${w}: without the window key (plain link) the attachment answers 401 locked — the reported failure`, JSON.stringify(plain));
 
   // The card.
-  const card = page.locator('#messages .offered-file');
-  ok((await card.count()) === 1, `${w}: the offered file is shown as a card`);
+  const warned = page.locator('#messages .offered-file').nth(1), card = page.locator('#messages .offered-file').first();
+  const told = await warned.innerText().catch(() => '');
+  ok(told.includes('invoice.pdf') && told.includes('Name on the server: photo⟨U+202E⟩gnp.sh') && /Content not checked for passwords and keys/.test(told), `${w}: a card says when the content was not checked and what the file is really called`, told.replace(/\s+/g, ' ').slice(0, 220));
+  ok((await warned.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)) && !/not checked|Name on the server/.test(await card.innerText()), `${w}: nothing sticks out, and a card without remarks has none`);
+  ok((await page.locator('#messages .offered-file').count()) === 2, `${w}: the offered file is shown as a card`);
   const text = await card.innerText().catch(() => '');
   ok(text.includes('steward-src.tar.gz') && text.includes('4 kB') && text.includes(SHA), `${w}: the card shows name, size and SHA-256`, text.replace(/\s+/g, ' ').slice(0, 160));
   const pagesBefore = ctx.pages().length;
@@ -92,7 +96,7 @@ for (const [name, viewport, mobile] of SCREENS) {
   ok(errors.length === 0, `${w}: no script errors`, errors.join(' | ').slice(0, 200));
   const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   ok(over <= 1, `${w}: no horizontal overflow`, String(over));
-  await page.screenshot({ path: `shots/offered-file-${w}.png` }).catch(() => {});
+  await page.screenshot({ path: shotPath(`offered-file-${w}.png`) }).catch(() => {});
   await ctx.close();
 }
 await browser.close();

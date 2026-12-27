@@ -265,6 +265,73 @@ auth.attempts.clear();
   ok(!db.prepare('SELECT 1 FROM sessions WHERE token_hash = ?').get(sha(old)) && !db.prepare("SELECT 1 FROM windows WHERE token_hash = 'w-old'").get() && expires(idle), '#503 the cleanup removes it with its window keys and leaves the others');
 }
 
+// #760 a good login forgives the failures of its own account only. Each row: logins from one address in order (A = the account
+// somebody guesses, B = their own, X = no such account; small letter = wrong password) → the answers.
+{
+  const web = Fastify(); auth.routes(web); await web.ready();
+  setSetting('mfa_on', false); // a good login needs no passkey here
+  const PASSWORD = { a: 'guessed-account', b: 'own-account-b' };
+  for (const [k, pw] of Object.entries(PASSWORD)) db.prepare('INSERT INTO users (name, password, created) VALUES (?, ?, ?)').run(`rem-${k}`, await makeHash(pw), Date.now());
+  const login = (c, addr) => web.inject({ method: 'POST', url: '/api/login', remoteAddress: addr, payload: { user: `rem-${c.toLowerCase()}`, password: c === c.toUpperCase() ? PASSWORD[c.toLowerCase()] : 'wrong' } });
+  let n = 0;
+  for (const [name, order, want] of [
+    ['four guesses, an own login, two more', 'aaaaBaa', '401 401 401 401 200 401 429'],
+    ['an own login after every guess', 'aBaBaBaBaBaB', '401 200 401 200 401 200 401 200 401 429 429 429'],
+    ['own typing errors are forgiven', 'bbbbBbbbbB', '401 401 401 401 200 401 401 401 401 200'],
+    ['a typing error of the own account between the guesses', 'aabaBaaa', '401 401 401 401 200 401 401 429'],
+    ['guessing names that do not exist', 'xxxxBxx', '401 401 401 401 200 401 429'],
+    ['the guess is right at last: its own failures are gone', 'aaaaAaaaaA', '401 401 401 401 200 401 401 401 401 200'],
+  ]) {
+    const addr = `127.0.2.${++n}`, got = [];
+    for (const c of order) got.push((await login(c, addr)).statusCode);
+    ok(got.join(' ') === want, `#760 ${name}`, got.join(' '));
+  }
+  db.prepare("UPDATE users SET disabled = 1 WHERE name = 'rem-a'").run();
+  const off = [];
+  for (const c of 'AAAABAA') off.push((await login(c, '127.0.2.99')).statusCode);
+  ok(off.join(' ') === '401 401 401 401 200 401 429', '#760 the right password of a disabled account counts as a failure of that account', off.join(' '));
+  setSetting('mfa_on', true);
+  auth.attempts.clear();
+  await web.close();
+}
+
+// #764 every way to enrol a passkey closes the enrolment window of that user, and only a passkey that was really stored does
+{
+  const { setting } = await import('../lib/db.js');
+  const users = await import('../lib/users.js');
+  const { until } = await import('./fixtures/harness.mjs');
+  const passkeys = (id) => db.prepare('SELECT COUNT(*) n FROM passkeys WHERE user = ?').get(id).n;
+  const taken = (token) => db.prepare('SELECT challenge FROM sessions WHERE token_hash = ?').get(sha(token))?.challenge === null;
+  const sessionOf = (id, mfa) => {
+    const token = crypto.randomBytes(32).toString('base64url');
+    db.prepare('INSERT INTO sessions (token_hash, user, created, expires, ip, network, mfa, browser) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(sha(token), id, Date.now(), Date.now() + 3600e3, '127.0.0.1', 'local', mfa ? 1 : 0, 'test');
+    return token;
+  };
+  const other = Number(db.prepare('INSERT INTO users (name, password, created) VALUES (?, ?, ?)').run('win-other', 'x', Date.now()).lastInsertRowid);
+  let n = 0;
+  for (const [name, mfaOn, fullSession, junk] of [['a full session', true, true, false], ['a half-open session', true, false, false], ['a session with MFA off', false, false, false], ['a full session, answer refused', true, true, true], ['a half-open session, answer refused', true, false, true]]) {
+    const id = Number(db.prepare('INSERT INTO users (name, password, created) VALUES (?, ?, ?)').run(`win-${++n}`, 'x', Date.now()).lastInsertRowid);
+    setSetting('mfa_on', mfaOn);
+    users.openEnroll(setting, setSetting, id, 5); users.openEnroll(setting, setSetting, other, 5);
+    const token = sessionOf(id, fullSession);
+    const o = await post('/api/passkey/enroll/options', token);
+    const res = await post('/api/passkey/enroll/check', token, { answer: junk ? { id: 'junk', response: {} } : registration(newKey(), o.json().challenge), name: 'k' });
+    ok(res.statusCode === (junk ? 400 : 200) && passkeys(id) === (junk ? 0 : 1) && (users.enrollUntil(setting, id) > 0) === junk, `#764 ${name}: the window is ${junk ? 'still open' : 'closed'}`, `${res.statusCode} ${users.enrollUntil(setting, id)}`);
+    ok(users.enrollUntil(setting, other) > Date.now(), `#764 ${name}: the window of another user stays open`);
+    setSetting('mfa_on', true);
+    if (!junk) ok((await post('/api/passkey/enroll/options', sessionOf(id, false))).statusCode === 401, `#764 ${name}: the password alone enrols nothing any more`);
+  }
+  // Two sessions of the password step at the same moment: one passkey, the second finds the window closed.
+  const id = Number(db.prepare('INSERT INTO users (name, password, created) VALUES (?, ?, ?)').run('win-two', 'x', Date.now()).lastInsertRowid);
+  users.openEnroll(setting, setSetting, id, 5);
+  const two = [sessionOf(id, false), sessionOf(id, false)];
+  const answers = [];
+  for (const t of two) answers.push({ t, answer: registration(newKey(), (await post('/api/passkey/enroll/options', t)).json().challenge) });
+  const codes = (await Promise.all(answers.map(({ t, answer }) => post('/api/passkey/enroll/check', t, { answer, name: 'k' })))).map((x) => x.statusCode).sort();
+  ok(codes.join() === '200,401' && passkeys(id) === 1, '#764 two enrolments at the same moment: one passkey', `${codes.join()} ${passkeys(id)}`);
+  ok(await until(() => two.every((t) => taken(t) || !db.prepare('SELECT 1 FROM sessions WHERE token_hash = ?').get(sha(t))), 500), '#764 both challenges are spent');
+}
+
 // login: wrong password counts, block after 5, map entry exists
 for (let i = 0; i < 5; i++) await app.inject({ method: 'POST', url: '/api/login', payload: { user: 'tester', password: 'wrong' } });
 r = await app.inject({ method: 'POST', url: '/api/login', payload: { user: 'tester', password: 'wrong' } });

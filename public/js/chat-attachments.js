@@ -38,27 +38,37 @@ async function shrink(file) {
 let lastSent = [];
 export function rememberSent(list) { lastSent = list.map((b) => b.data); }
 
+// Every file goes into the list of the chat they were given to before the first await (#706): the user may open another
+// chat while an image is being scaled; the stash then keeps that list for its own chat.
 async function addFilesTo(list, { pasted = false } = {}) {
+  const added = [];
   for (const file of list) {
     if (st.attachments.length >= MAX_ATTACHMENTS) { alert(t('At most {n} attachments per message.', { n: MAX_ATTACHMENTS })); break; }
     const name = file.name && file.name !== 'image.png' ? file.name
       : `screenshot-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.${(file.type.split('/')[1] || 'png').replace('jpeg', 'jpg')}`;
     const b = { name, type: file.type || 'application/octet-stream', size: file.size, data: null, example: null };
-    st.attachments.push(b); showAttachments();
-    try {
-      const ready = await shrink(new File([file], name, { type: b.type }));
-      if (ready.size > MAX_FILE) throw new Error(t("'{n}' is larger than 15 MB.", { n: name }));
-      const others = st.attachments.reduce((n, x) => n + (x !== b && x.data ? x.size : 0), 0);
-      if (others + ready.size > MAX_TOTAL) throw new Error(t('The attachments together are larger than {n} MB.', { n: MAX_TOTAL / 1024 / 1024 }));
-      const url = await readData(ready);
-      Object.assign(b, { name: ready.name, type: ready.type || b.type, size: ready.size, data: url.slice(url.indexOf(',') + 1), example: /^image\//.test(ready.type) ? url : null });
-    } catch (e) {
-      drop(b);
-      showError(e);
-    }
-    showAttachments();
-    noteAdded(b, pasted);
+    st.attachments.push(b); added.push([file, b]);
   }
+  showAttachments();
+  for (const [file, b] of added) await readAttachment(file, b, pasted);
+}
+// The list that holds an attachment now; null = the user removed it.
+const listOf = (b) => [st.attachments, ...stash.values()].find((l) => l.includes(b)) || null;
+async function readAttachment(file, b, pasted) {
+  if (!listOf(b)) return;
+  try {
+    const ready = await shrink(new File([file], b.name, { type: b.type }));
+    if (ready.size > MAX_FILE) throw new Error(t("'{n}' is larger than 15 MB.", { n: b.name }));
+    const others = (listOf(b) || []).reduce((n, x) => n + (x !== b && x.data ? x.size : 0), 0);
+    if (others + ready.size > MAX_TOTAL) throw new Error(t('The attachments together are larger than {n} MB.', { n: MAX_TOTAL / 1024 / 1024 }));
+    const url = await readData(ready);
+    Object.assign(b, { name: ready.name, type: ready.type || b.type, size: ready.size, data: url.slice(url.indexOf(',') + 1), example: /^image\//.test(ready.type) ? url : null });
+  } catch (e) {
+    drop(b);
+    showError(e);
+  }
+  showAttachments();
+  noteAdded(b, pasted);
 }
 
 // A short notice once a file is attached: a warning for the same bytes as last time, else a hint for a paste (#194).

@@ -1,8 +1,8 @@
 // Live board of a work plan (#157): the items as cards in the columns Busy / Waiting for you / Done / Error. The data is the
 // plan read of /api/workplan-panel; it is read again when the existing event stream (the bell's) reports a change, so there
 // is no polling loop of its own.
-import { t } from './language.js';
-import { site } from './site.js';
+import { loc, t } from './language.js';
+import { catalogLabel } from './site.js';
 import { onPending, onStreamEvent } from './bell.js';
 
 const COLUMNS = [['busy', 'Busy'], ['waiting', 'Waiting for you'], ['done', 'Ready'], ['error', 'Failed or stopped']];
@@ -26,7 +26,7 @@ function card(p, now) {
   if (p.sub) { el.setAttribute('href', `/#g=${encodeURIComponent(p.sub)}`); el.title = t('Open the sub-chat of this item'); }
   const head = document.createElement('b'); head.textContent = t('Item {n}', { n: p.number });
   const title = document.createElement('span'); title.className = 'wp-card-title'; title.textContent = p.title;
-  const facts = [site.models.find((m) => m.id === p.model)?.label || p.model, p.since ? dur(now - p.since) : '', p.tokens ? t('{n} tokens', { n: p.tokens.toLocaleString() }) : '', p.peak ? t('peak {k}k', { k: Math.round(p.peak / 1000) }) : '', p.rule || '']
+  const facts = [catalogLabel(p.model) || p.model, p.since ? dur(now - p.since) : '', p.tokens ? t('{n} tokens', { n: p.tokens.toLocaleString(loc()) }) : '', p.peak ? t('peak {k}k', { k: Math.round(p.peak / 1000) }) : '', p.rule || '']
     .filter(Boolean).join(' · ');
   const sub = document.createElement('small'); sub.className = 'explanation'; sub.textContent = facts;
   el.append(head, title, sub);

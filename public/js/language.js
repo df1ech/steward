@@ -14,15 +14,20 @@ import { NL_PART479 } from './language-nl-479.js';
 import { NL_PART328 } from './language-nl-328.js';
 import { NL_PART416 } from './language-nl-416.js';
 import { NL_PART615 } from './language-nl-615.js';
+import { NL_PART700 } from './language-nl-700.js';
 import { NL_PART270 } from './language-nl-270.js';
 import { NL_PART28 } from './language-nl-28.js';
+import { NL_PART871 } from './language-nl-871.js';
+import { NL_PART847 } from './language-nl-847.js';
 
-const NL = { ...NL_PART1, ...NL_PART2, ...NL_PART3, ...NL_PART4, ...NL_PART5, ...NL_PART14, ...NL_PART225, ...NL_PART307, ...NL_PART308, ...NL_PART479, ...NL_PART328, ...NL_PART416, ...NL_PART615, ...NL_PART270, ...NL_PART28 };
+const NL = { ...NL_PART1, ...NL_PART2, ...NL_PART3, ...NL_PART4, ...NL_PART5, ...NL_PART14, ...NL_PART225, ...NL_PART307, ...NL_PART308, ...NL_PART479, ...NL_PART328, ...NL_PART416, ...NL_PART615, ...NL_PART700, ...NL_PART270, ...NL_PART28, ...NL_PART871, ...NL_PART847 };
 
 const KEY = 'steward-taal';
 const OWN_KEY = 'steward-taal-own'; // '1' = chosen in this browser, not taken over from the site
-let current = 'nl';
-try { current = localStorage.getItem(KEY) === 'en' ? 'en' : 'nl'; } catch { /* no storage */ }
+// What this browser stored, else the language of the site, which the server gives with the page as <html lang> (#881).
+let stored = null;
+try { stored = localStorage.getItem(KEY); } catch { /* no storage */ }
+let current = (stored || globalThis.document?.documentElement?.lang) === 'en' ? 'en' : 'nl';
 
 export const language = () => current;
 // Locale for dates and numbers: the site's ui.locale when it is in the interface language, else a default for that language.
@@ -32,10 +37,12 @@ export const loc = () => (siteLocale.split('-')[0].toLowerCase() === current ? s
 
 // All placeholders in one pass, like fill() in lib/text.js: a value that itself holds "{n}" stays as it is.
 const filled = (text, values) => (values ? text.replace(/\{(\w+)\}/g, (all, k) => (Object.hasOwn(values, k) ? String(values[k]) : all)) : text);
-export const t = (text, values) => filled((current === 'nl' && NL[text]) || text, values);
+// Only the dictionary's own texts: NL['constructor'] would be a function (#880).
+const dutch = (text) => (Object.hasOwn(NL, text) ? NL[text] : text);
+export const t = (text, values) => filled(current === 'nl' ? dutch(text) : text, values);
 
 // t() in a fixed language (independent of the interface), e.g. for the "Voer uit" prompt.
-export const tIn = (lang, text, values) => filled((lang === 'nl' && NL[text]) || text, values);
+export const tIn = (lang, text, values) => filled(lang === 'nl' ? dutch(text) : text, values);
 // translate server text { s, w } (lib/text.js); values may themselves be { s, w }. fmt: { sleutel: fn } for
 // values that the page formats itself (e.g. m = target machine via doelTekst). { l, j } = a list. Not an object: text unchanged.
 export function tv(v, fmt = {}) {
@@ -54,10 +61,23 @@ export function adviceLanguage(text) {
   return nl === en ? null : nl > en ? 'nl' : 'en';
 }
 
+// A text that a script builds once, when it loads: marked like the fixed texts of the page, so that it follows the
+// language of the site when that only arrives afterwards (#858). attrs: { title: 'English text', … }.
+export function fixedText(el, key, attrs = {}) {
+  if (key) { el.dataset.t = key; el.textContent = t(key); }
+  const names = Object.keys(attrs);
+  if (names.length) el.dataset.ta = names.join(',');
+  for (const a of names) { el.dataset[`en${a.replace(/-/g, '')}`] = attrs[a]; el.setAttribute(a, t(attrs[a])); }
+  return el;
+}
+// A sub-chat is stored as "▸ item 2: …" (older ones "▸ punt 2: …"); shown in the interface language (#899).
+export const shownTitle = (title) => String(title ?? '').replace(/^▸ (?:item|punt) ([\d+]+):/, (_, n) => t('▸ item {n}:', { n }));
+
 // Fixed texts on the page: data-t (content) and data-ta="title,placeholder,aria-label" (attributes).
 // The Dutch source text is stored the first time, so that switching back and forth works.
 export function translatePage(root = document) {
   document.documentElement.lang = current;
+  for (const el of root.querySelectorAll('[data-untranslated]')) el.removeAttribute('data-untranslated');
   for (const el of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('[data-t]'))) {
     if (!el.dataset.t) el.dataset.t = el.textContent.trim();
     el.textContent = t(el.dataset.t);
@@ -92,5 +112,6 @@ export function setLanguage(fresh) {
   if (fresh === current) return false;
   current = fresh;
   translatePage();
+  globalThis.dispatchEvent?.(new Event('steward:translated')); // for what a script wrote with its own words (#858)
   return true;
 }

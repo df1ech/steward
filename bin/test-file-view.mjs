@@ -91,6 +91,19 @@ for (const p of deny) {
 // #363: files in which programs keep a login, whatever folder they are in.
 for (const p of ['.git-credentials', '.netrc', '.pgpass', '.my.cnf', '.npmrc', '.pypirc', '.aws/credentials', '.docker/config.json', '.kube/config', '.config/rclone/rclone.conf', 'wg0.conf', 'id_ed25519', 'backup/id_rsa', '.zsh_history', '.psql_history', '.viminfo']) check(secret(path.join(home, p)), `secret path: ~/${p}`);
 for (const p of ['notes.md', 'config.json', 'wgsl.config.js', 'history.md', 'lib/mask.js', '.config/app/config', 'package.json']) check(!secret(path.join(home, p)), `no secret path: ~/${p}`);
+// #763: Claude's own folder: raw tool output, prompts, pastes and copies of the configuration are not shown; notes, plans and skills are.
+{
+  const SESSION = '8b7a5a50-1c1c-4a8e-9c55-0a1b2c3d4e5f', project = '.claude/projects/-home-x';
+  const raw = [`${project}/${SESSION}.jsonl`, `${project}/${SESSION}/tool-results/bux6s3cxv.txt`, `${project}/${SESSION}/tool-results/report.pdf`, `${project}/${SESSION}/tool-results`, `${project}/${SESSION}/subagents/agent-1.jsonl`, `${project}/${SESSION}/subagents/agent-1.meta.json`,
+    `${project}/${SESSION}/something-new/x.txt`, `${project}/abc/tool-results/x.txt`, '.claude/history.jsonl', '.claude/history.jsonl.1', '.claude/paste-cache/1a2b.txt', '.claude/image-cache/x/1.png', '.claude/file-history/abc/0f3e@v2', '.claude/shell-snapshots/snapshot-bash-1.sh',
+    '.claude/session-env/abc/env.sh', '.claude/sessions/1.json', '.claude/debug/abc.txt', '.claude/backups/.claude.json.backup.1', '.claude/jobs/a/output.txt', '.claude/tasks/a/1.json', '.claude/todos/a.json', '.claude/daemon.log'];
+  const open = [`${project}/memory/note.md`, `${project}/memory`, `${project}/memory/history.md`, '.claude/plans/my-plan.md', '.claude/skills/x/SKILL.md', '.claude/CLAUDE.md', '.claude/settings.json', '.claude/agents/a.md', '.claude/projects', project, 'work/debug/x.txt', 'work/tasks/x.md', 'work/tool-results/x.txt', '.claude/plugins/x/debug/README.md'];
+  for (const p of raw) check(secret(path.join(home, p)), `raw output of Claude: ~/${p}`);
+  for (const p of open) check(!secret(path.join(home, p)), `still shown: ~/${p}`);
+  for (const p of [raw[1], '.claude/paste-cache/1a2b.txt']) { fs.mkdirSync(path.dirname(path.join(home, p)), { recursive: true }); fs.writeFileSync(path.join(home, p), 'x\n'); }
+  fs.symlinkSync(path.join(home, raw[1]), path.join(tmp, 'innocent.txt'));
+  for (const p of [`~/${raw[1]}`, '~/.claude/paste-cache/1a2b.txt', path.join(tmp, 'innocent.txt')]) { const r = await call(p); check(r.code === 403, `viewer: ${r.code} ${p}`); }
+}
 { // A text cut at the limit ends at a whole line, so no half token is left at the end.
   const big = path.join(tmp, 'big.log');
   fs.writeFileSync(big, `password: hunter2secret1\n${'line\n'.repeat(209_710)}token=${'aB3dE5fG7h'.repeat(9)}\n${'line\n'.repeat(20)}`);

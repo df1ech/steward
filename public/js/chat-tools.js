@@ -14,9 +14,12 @@ const EDIT_TOOLS = new Set(['Edit', 'MultiEdit', 'Write', 'NotebookEdit']);
 
 export function formatDuration(ms) {
   if (!(ms >= 0)) return '';
-  if (ms < 1000) return `${Math.round(ms)} ms`;
-  if (ms < 60000) return `${(ms / 1000).toFixed(1)} s`;
-  return `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
+  // Round first, then choose the unit: 999.6 ms is "1.0 s" and 59960 ms is "1:00" (#842).
+  if (Math.round(ms) < 1000) return `${Math.round(ms)} ms`;
+  const tenths = Math.round(ms / 100);
+  if (tenths < 600) return `${(tenths / 10).toFixed(1)} s`;
+  const s = Math.floor(tenths / 10);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
 const firstLine = (text) => { const l = stripAnsi(text).split('\n').find((x) => x.trim() !== '') || ''; return l.length > SUMMARY_MAX ? `${l.slice(0, SUMMARY_MAX - 1)}…` : l; };
@@ -79,7 +82,7 @@ export function attach(action, b) {
   let view = null;
   const text = b.text || '';
   if (!error && isSearchTool(tool, input)) view = hitsView(text, tool, input);
-  if (!view && !error && tool === 'Read') { const p = parseNumbered(text); if (p) view = readView(p, input.file_path || input.path); }
+  if (!view && !error && tool === 'Read') { const p = parseNumbered(text, !!b.details?.shortened); if (p) view = readView(p, input.file_path || input.path); }
   if (!view) view = outputWell(text, { error, shortened: !!b.details?.shortened });
   if (b.details?.shortened && !view.classList.contains('well')) view.append(cutNote());
   body.append(view);
@@ -88,7 +91,7 @@ export function attach(action, b) {
   // A result joins the row of its call, so what resultMessage() adds to a separate result row goes here: browser
   // screenshots (#129) and the file edits of a Bash command (#111), shown under the row also in the normal view.
   if (b.details?.attachments?.length) action.append(shownAttachments(b.details.attachments));
-  const edits = bashEditDiffView(b.details?.bashEditDiff);
+  const edits = bashEditDiffView(b.details?.bashEditDiff, b.details?.bashEditMore);
   if (edits) { action.classList.add('has-bash-edit'); action.append(edits); }
 }
 

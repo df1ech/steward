@@ -63,7 +63,7 @@ e = ev({ key: 'Escape' }); onKeydown(e);
 ok(closed.join() === 'lightbox' && e.prevented && e.stopped, 'Escape closes only the top layer, and nobody else sees the key');
 onKeydown(ev({ key: 'Escape' })); onKeydown(ev({ key: 'Escape' }));
 ok(closed.join() === 'lightbox,palette,find', 'priority: lightbox > palette > find', closed.join());
-ok(ESCAPE_ORDER.join() === 'lightbox,palette,find,popup,big-editor,dialogs,windows', 'the order is fixed');
+ok(ESCAPE_ORDER.join() === 'lightbox,palette,find,popup,dialogs,windows,big-editor', 'the order is fixed: what lies on top closes first');
 // Several windows share one layer (#259): the first open one closes; each can unregister alone.
 {
   let one = true, two = true; const shut = [];

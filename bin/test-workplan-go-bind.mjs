@@ -33,7 +33,7 @@ routes(plain);
 await plain.ready();
 const req = (method, url, payload = {}) => plain.inject({ method, url, payload, headers: { origin: 'x', cookie: alice.cookie, 'content-type': 'application/json' } });
 
-const parent = agent.fresh('all', 'main', '', { owner: alice.id });
+const parent = agent.fresh('ask', 'main', '', { owner: alice.id });
 W.start(parent, 'gb');
 const sub = (W.state(parent)?.active || [])[0]?.sub;
 db.prepare("UPDATE conversations SET level = 'ask' WHERE id = ?").run(sub);

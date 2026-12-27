@@ -5,6 +5,7 @@
 // following (#447), the git view shows lines starting with -- and ++ (#448), users are asked first (#449) and the small
 // ones (#603 #604 #605 #606 #607 #608). Against a stub API. Skipped (exit 77) without playwright.
 // requires: playwright
+// timeout: 240
 import './fixtures/env.mjs';
 import { loadChromium, staticResponse, listingReporter, VIEWPORTS } from './fixtures/browser.mjs';
 
@@ -55,7 +56,8 @@ const done = async (o, name) => {
 
 const plan = (name, changed, extra = {}) => ({ name, title: `Plan ${name}`, text: `text of ${name}\n`, masked: false, changed, points: [{ title: '1. x', state: 'open', ready: false }], status: 'not-started', versions: ['v1.md', 'v2.md'], lint: [], ...extra });
 
-for (const [vp, viewport] of VIEWPORTS) {
+// The two screen sizes run side by side, each in its own contexts: in turn they took most of the time limit (#731).
+await Promise.all(VIEWPORTS.map(async ([vp, viewport]) => {
   // ---------- work plans ----------
   {
     let changed = 100, gemini = 'running', geminiFails = false;
@@ -222,6 +224,7 @@ for (const [vp, viewport] of VIEWPORTS) {
   {
     let meFails = false;
     const cfg = { language: 'en', session_hours_lan: 12, session_hours_wg: 2, passkey_per_window: 'off', compact_threshold: 100, default_level: 'ask', default_model: '', archive_after_days: 0, archive_sub_after_days: 0, fixed_rules: [], mfa_on: false };
+    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: a flat route table for the stub API
     const o = await open(viewport, '/settings', (method, p) => {
       if (p === '/api/settings' && method === 'PATCH') return [400, { error: 'refused' }];
       if (p === '/api/settings') return cfg;
@@ -305,6 +308,6 @@ for (const [vp, viewport] of VIEWPORTS) {
     ok(/Binary files/.test(shown), `${vp} #448: a file without a hunk still says what happened`);
     await o.ctx.close();
   }
-}
+}));
 await browser.close();
 finish();

@@ -14,10 +14,11 @@ import { restore as restoreSendQueues } from './lib/send-queue.js';
 import { start as startSendLater } from './lib/send-later.js';
 import { init as initWorkplans } from './lib/workplan.js';
 import { routes as userRoutes } from './lib/users-routes.js';
+import { stopWorkOf } from './lib/disabled-work.js';
 import { roleHook, routePattern, pageHandler } from './lib/roles.js';
 import { renameOldBody } from './lib/migrations.js';
 import {
-  isOpen, ownedBy, permissionChat, startPermission, ampleRemainderOn, interrupted, finish, reportInConversation, recoverForks,
+  isOpen, ownedBy, permissionChat, startPermission, ampleRemainderOn, interrupted, finish, reportInConversation, reportLostTasks, recoverForks,
   protectedConversations, emit as sendToWindows, limitState,
 } from './lib/agent.js';
 import { notifyHA } from './lib/agent/notify.js';
@@ -48,7 +49,7 @@ import { routes as claudeConfigRoutes } from './lib/claude-config-routes.js';
 import { readNotification } from './public/js/notification.js';
 import { config, configErrors, configWarnings, formatProblem } from './lib/config.js';
 import { logger } from './lib/log.js';
-import { cached, loadPublic, sendCached, sendPublic, SHARED_WITH_BROWSER } from './lib/static-cache.js';
+import { cached, loadPublic, sendCached, sendPublic, setPageLanguage, SHARED_WITH_BROWSER } from './lib/static-cache.js';
 import { cspFor } from './lib/csp.js';
 import { VENDOR } from './lib/vendor.js';
 
@@ -151,6 +152,7 @@ app.addHook('onRequest', async (req, reply) => {
 });
 // Read before the first request (lib/static-cache.js): the version on disk may already be the next one.
 const PUBLIC_FILES = loadPublic(path.join(HERE, 'public'));
+setPageLanguage(() => setting('language'));
 for (const file of [...Object.values(SHARED_WITH_BROWSER), ...Object.values(VENDOR).map((f) => `node_modules/${f}`)]) cached(path.join(HERE, file));
 app.get('/static/*', (req, reply) => sendPublic(req, reply, PUBLIC_FILES, /** @type {{ '*': string }} */ (req.params)['*']));
 
@@ -292,11 +294,13 @@ await claim(() => startIntern({
     event('restart', `Restart message in ${conversation}: ${text.slice(0, 200)}`);
   },
   log: ({ text }) => { event('restart', String(text || '').slice(0, 500)); },
+  'user-disabled': ({ name }) => { const { plans, chats } = stopWorkOf(String(name || '')); return { plans, chats }; }, // from `steward user disable`
   health: () => ({ version: VERSION, listening: app.server.listening }), // for restart.confirmStart
 }, { log: (t) => event('error', t), onRebind: (t) => { event('error', t); notifyHA('Steward', t); } }));
 
 // Which turns were running when Steward stopped (before new ones start); the work plan recovery uses this state.
 try { interrupted(); } catch (e) { event('error', `Reading interrupted turns: ${e.message}`); }
+try { reportLostTasks(); } catch (e) { event('error', `Reporting lost background tasks: ${e.message}`); }
 // What a delete of before 1.90 left behind of chats that are gone.
 try { const n = removeOrphans(); if (n) event('chat', `Removed ${n} row(s) left behind by deleted chats`); } catch (e) { event('error', `Removing leftovers of deleted chats: ${e.message}`); }
 await app.listen({ port: PORT, host: ADDRESS });

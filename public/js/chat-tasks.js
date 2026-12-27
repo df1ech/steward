@@ -29,13 +29,16 @@ function appendTodos(el) {
   }
   el.append(ul);
 }
+function taskInfo(x) {
+  return [t(x.status), duration((x.end || Date.now()) - x.start), x.tokens ? t('{n} tokens', { n: k(x.tokens) }) : '', x.actions ? t('{n} actions', { n: x.actions }) : '', x.lastTool || ''].filter(Boolean).join(' · ');
+}
 function appendTask(el, x) {
   const r = document.createElement('div'); r.setAttribute('data-task', x.id); r.className = `task ${x.status === 'busy' ? 'busy' : x.status === 'done' ? 'done' : 'other'}`;
   const head = document.createElement('div'); head.className = 'task-head';
   const kind = x.kind === 'local_bash' ? t('command') : x.agent || (x.kind === 'local_agent' ? t('subagent') : x.kind || t('task'));
   head.textContent = `${taskIcon(x.status)} ${x.caption || x.id} · ${kind}`;
   const info = document.createElement('div'); info.className = 'sub';
-  info.textContent = [t(x.status), duration((x.end || Date.now()) - x.start), x.tokens ? t('{n} tokens', { n: k(x.tokens) }) : '', x.actions ? t('{n} actions', { n: x.actions }) : '', x.lastTool || ''].filter(Boolean).join(' · ');
+  info.textContent = taskInfo(x);
   r.append(head, info);
   if (x.status === 'busy') { // stops this one task via the CLI's control protocol; the turn carries on
     const stop = document.createElement('button'); stop.type = 'button'; stop.className = 'copy task-stop'; stop.textContent = '✕'; stop.title = t('Stop this task'); stop.setAttribute('aria-label', t('Stop this task'));
@@ -53,15 +56,38 @@ export function showTasks() {
   buttonEl.classList.toggle('hidden', empty);
   buttonEl.classList.toggle('active', running > 0);
   const label = empty ? '' : running ? t('Tasks: {n} running', { n: running }) : t('Tasks {a}/{b}', { a: st.todos.length - open, b: st.todos.length });
-  buttonEl.replaceChildren(...(st.todos.length ? [ring(st.todos.length - open, st.todos.length), ' '] : []), label); // the ring shows the to-do list; a click opens the panel
-  const el = $('tasks-content'); el.replaceChildren();
-  if (st.todos.length) appendTodos(el);
-  if (st.tasks.length) {
-    el.append(Object.assign(document.createElement('h3'), { textContent: t('Subagents and background commands') }));
-    for (const x of [...st.tasks].reverse()) appendTask(el, x);
-  }
-  if (empty) el.append(Object.assign(document.createElement('p'), { className: 'sub', textContent: t('No tasks in this chat.') }));
+  if (changed(buttonEl, [label, open, st.todos.length])) buttonEl.replaceChildren(...(st.todos.length ? [ring(st.todos.length - open, st.todos.length), ' '] : []), label); // the ring shows the to-do list; a click opens the panel
+  showPanel(empty);
   renderAllTeams(); // the subagent blocks in the turns show the same data
+}
+// An element is only rebuilt when what it shows changes: a tap that falls across a rebuild does nothing (#851).
+const built = new WeakMap();
+function changed(el, what) {
+  const key = JSON.stringify([what, t('Tasks')]);
+  if (built.get(el) === key && el.firstChild) return false;
+  built.set(el, key);
+  return true;
+}
+function showPanel(empty) {
+  const el = $('tasks-content');
+  if (!el.querySelector('.todo-part')) el.replaceChildren(...['todo-part', 'task-part'].map((c) => Object.assign(document.createElement('div'), { className: c })));
+  const [todos, tasks] = /** @type {HTMLElement[]} */ ([...el.children]);
+  if (changed(todos, [st.todos, empty])) {
+    todos.replaceChildren();
+    if (st.todos.length) appendTodos(todos);
+    if (empty) todos.append(Object.assign(document.createElement('p'), { className: 'sub', textContent: t('No tasks in this chat.') }));
+  }
+  if (changed(tasks, [st.conversation, st.tasks.map((x) => [x.id, x.status, x.kind, x.agent, x.caption, x.summary])])) {
+    tasks.replaceChildren();
+    if (st.tasks.length) {
+      tasks.append(Object.assign(document.createElement('h3'), { textContent: t('Subagents and background commands') }));
+      for (const x of [...st.tasks].reverse()) appendTask(tasks, x);
+    }
+    return;
+  }
+  // The same tasks: only the line with time, tokens and actions moves on.
+  const rows = new Map([...tasks.querySelectorAll('[data-task]')].map((r) => [r.getAttribute('data-task'), r]));
+  for (const x of st.tasks) { const info = rows.get(String(x.id))?.querySelector('.sub'); if (info) info.textContent = taskInfo(x); }
 }
 export const setTaskPanel = (open) => { $('task-panel').classList.toggle('hidden', !open); if (open) $('change-panel').classList.add('hidden'); }; // Never over the change panel
 $('tasks-button').addEventListener('click', () => setTaskPanel($('task-panel').classList.contains('hidden')));

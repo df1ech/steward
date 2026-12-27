@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Coverage guard: every module in lib/ is named (as lib/<path>) by at least one bin/test-*.mjs, or is listed with a
-// reason in bin/coverage-allowlist.json. The allowlist may only shrink: an entry whose module now has a test, or that
+// Coverage guard: every module in lib/ is named (as lib/<path>) and every script in bin/ (by its file name) by at least one
+// bin/test-*.mjs, or is listed with a reason in bin/coverage-allowlist.json. The allowlist may only shrink: an entry whose module now has a test, or that
 // no longer exists, fails the guard until it is removed, so the gap cannot quietly reopen.
 // Also: a test that a reason names must exist, the tests in GUARDS must exist, and .gitignore may not match a source
 // file (a delivery drops such a file without a word; that is how the test of the backup content was lost, #340).
@@ -29,8 +29,13 @@ const problems = [];
 const exists = (test) => fs.existsSync(path.join(BIN, `${test}.mjs`));
 for (const [test, what] of Object.entries(GUARDS)) if (!exists(test)) problems.push(`bin/${test}.mjs is gone; it guards: ${what}`);
 for (const m of modules) if (!named(m) && !Object.hasOwn(allow, m)) problems.push(`lib/${m}: no test names it; add bin/test-<name>.mjs (or, with a reason, an entry in ${path.basename(ALLOWLIST)})`);
+// The scripts beside the tests: a command, hook or helper without any test is the same gap (#729).
+const scripts = fs.readdirSync(BIN).filter((f) => /\.(m?js|sh)$/.test(f) && !f.startsWith('test-'));
+for (const s of scripts) if (!tests.some((t) => t.includes(s)) && !Object.hasOwn(allow, `bin/${s}`)) problems.push(`bin/${s}: no test names it`);
 for (const [m, why] of Object.entries(allow)) {
-  if (!modules.includes(m)) problems.push(`${path.basename(ALLOWLIST)}: ${m} does not exist any more; remove the entry`);
+  if (m.startsWith('bin/')) {
+    if (!scripts.includes(m.slice(4))) problems.push(`${path.basename(ALLOWLIST)}: ${m} does not exist any more; remove the entry`);
+  } else if (!modules.includes(m)) problems.push(`${path.basename(ALLOWLIST)}: ${m} does not exist any more; remove the entry`);
   else if (named(m)) problems.push(`${path.basename(ALLOWLIST)}: lib/${m} has a test now; remove the entry`);
   if (typeof why !== 'string' || why.trim().length < 10) problems.push(`${path.basename(ALLOWLIST)}: ${m} needs a reason`);
   for (const [test] of String(why).matchAll(/\btest-[a-z0-9-]+/g)) if (!exists(test)) problems.push(`${path.basename(ALLOWLIST)}: ${m} names ${test}, which does not exist`);

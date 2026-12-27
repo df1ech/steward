@@ -112,6 +112,46 @@ ok(!fs.existsSync(marker), 'fsmonitor, external diff and pager from the repo con
   ok(await throws(() => rv.changes({ dir: repo })) === 400, '#365 an unreadable git config: an error, no diff');
   fs.writeFileSync(path.join(repo, '.git', 'config'), config);
 }
+// #768: a name that git prints in another form (quotes, a tab, " b/", a merge conflict) is still recognised, and hidden when
+// it is secret; what is not recognised is hidden too.
+{
+  const odd = path.join(tmp, 'other');
+  const show = { 'plain.txt': 'x', 'map b/x.txt': 'x', 'a b/a b/y.txt': 'x', 'tab\there.txt': 'x', 'quote"d.txt': 'x', 'back\\slash.txt': 'x', 'line\nbreak.txt': 'x', 'ünï cödé.txt': 'x', 'ünï\t.txt': 'x', ' lead.txt': 'x', 'trail ': 'x', 'diff --git a': 'x' };
+  const hide = { 'conf/app.key': 'x', 'conf/app\t.key': 'x', 'conf/a"pp.key': 'x', 'secrets b/x.key': 'x', 'sécr\tet.pem': 'x', 'new\nline.pem': 'x', 'a b/server.pem': 'x' };
+  const write = (body) => { for (const f of [...Object.keys(show), ...Object.keys(hide)]) { const p = path.join(odd, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, `${body} in ${JSON.stringify(f)}\n`); } };
+  const { config } = await import('../lib/config.js');
+  const dirs = config.repo_view.dirs;
+  config.repo_view.dirs = [odd];
+  const names = (r) => r.files.map((f) => f.path).sort();
+  const check = (name, r) => {
+    ok(JSON.stringify(names(r)) === JSON.stringify(Object.keys(show).sort()), `#768 ${name}: every ordinary file under its own name`, JSON.stringify(names(r)));
+    ok(r.files.every((f) => f.text.includes(`in ${JSON.stringify(f.path)}`)) && !Object.keys(hide).some((h) => JSON.stringify(r).includes(JSON.stringify(`in ${JSON.stringify(h)}`).slice(1, -1))), `#768 ${name}: the text belongs to the name, nothing of a secret file`);
+    ok(r.hidden >= Object.keys(hide).length, `#768 ${name}: the secret files are counted`, String(r.hidden));
+  };
+  write('first');
+  git(odd, 'add', '-A');
+  check('staged', await rv.changes({ dir: odd, mode: 'staged' }));
+  git(odd, 'commit', '-qm', 'odd names');
+  write('second');
+  check('working', await rv.changes({ dir: odd, mode: 'working' }));
+  for (const [key, value] of [['diff.noprefix', 'true'], ['diff.mnemonicPrefix', 'true'], ['diff.srcPrefix', 'x/'], ['core.quotePath', 'true']]) {
+    git(odd, 'config', key, value);
+    check(`with ${key}`, await rv.changes({ dir: odd, mode: 'working' }));
+    git(odd, 'config', '--unset', key);
+  }
+  git(odd, 'commit', '-qam', 'second');
+  check('range', await rv.changes({ dir: odd, mode: 'range', a: 'HEAD~1', b: 'HEAD' }));
+  // a merge conflict: other section headers, which used to be added to the file above them
+  git(odd, 'checkout', '-qb', 'side'); write('side'); git(odd, 'commit', '-qam', 'side');
+  git(odd, 'checkout', '-q', '-'); write('main'); git(odd, 'commit', '-qam', 'main');
+  try { git(odd, 'merge', 'side'); } catch { /* the conflict is what this is about */ }
+  for (const mode of ['working', 'staged']) {
+    const r = await rv.changes({ dir: odd, mode }), text = JSON.stringify(r);
+    ok(names(r).includes('plain.txt') && !names(r).some((n) => Object.hasOwn(hide, n)) && !/\.key|\.pem/.test(text), `#768 a merge conflict, ${mode}: secret files stay hidden`, JSON.stringify(names(r)));
+  }
+  config.repo_view.dirs = dirs;
+  for (const line of ['diff --git a/x b/y', 'diff --git "a/x" b/', 'diff --git nothing', 'diff --git ']) ok(rv.clean(odd, rv.splitDiff(`${line}\n+secret text`)).hidden === 1, `#768 not recognised, so hidden: ${line}`);
+}
 // The code review runs git with the same options: log.showSignature would start gpg.program.
 {
   const src = await import('../lib/code-review/source.js');

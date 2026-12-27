@@ -18,7 +18,7 @@ function ok(cond, name, extra = '') {
 
 const { db } = await import('../lib/db.js');
 const auth = await import('../lib/auth.js');
-const { roleHook, ADMIN_ONLY, ADMIN_PAGES, USER_PAGES, ADMIN_REQUIRED, pageHandler } = await import('../lib/roles.js');
+const { roleHook, denies, chatsOf, ADMIN_ONLY, ADMIN_PAGES, USER_PAGES, ADMIN_REQUIRED, OPEN_REFUSED, pageHandler } = await import('../lib/roles.js');
 const agent = await import('../lib/agent.js');
 const changes = await import('../lib/changes.js');
 const { config } = await import('../lib/config.js');
@@ -308,6 +308,74 @@ res = await call(bare, user, 'GET', '/api/plannings');
 ok(res.statusCode === 403, 'the plannings handler itself refuses a user', String(res.statusCode));
 res = await call(withHook, admin, 'GET', '/api/plannings');
 ok(res.statusCode === 200 && Array.isArray(res.json()), 'an admin lists the scheduled tasks', String(res.statusCode));
+
+// ---- #669: in a chat that acts without asking a user only looks, stops and tidies up ----
+{
+  // Every registered route that writes and names a chat (in the path, the body or behind a question): refused unless it is
+  // in this list. It is written out here on purpose: a new route is refused until somebody decides otherwise in both places.
+  const CHAT = 'the-chat', SUB = 'the-item';
+  const params = { id: CHAT, sub: SUB, action: 'steer', op: 'add', qid: 'q', lid: 'l', tid: 't', rule: 'r', message: '1', name: 'p.md', file: 'f' };
+  const body = { conversation: CHAT, source: CHAT, text: 'do this', action: 'further', allow: true, answers: { a: 'b' }, message: 1 };
+  const question = () => CHAT;
+  const refusal = (r, openId, { p = params, b = body } = {}) => denies({ role: 'user' }, r.method, r.url, b, (id) => id === openId, p, question);
+  const writes = seen.filter((r) => r.method !== 'GET' && chatsOf(r.url, params, body, question).includes(CHAT));
+  const ALLOWED = ['POST /api/conversations/:id/stop', 'POST /api/conversations/:id/tasks/:tid/stop', 'POST /api/conversations/:id/workplan/stop',
+    'DELETE /api/conversations/:id/queue/:qid', 'DELETE /api/conversations/:id/later/:lid', 'DELETE /api/conversations/:id/prefix-rules/:rule',
+    'PATCH /api/conversations/:id', 'DELETE /api/conversations/:id', 'POST /api/conversations/:id/seen', 'PUT /api/conversations/:id/draft',
+    'PUT /api/conversations/:id/tags', 'POST /api/conversations/:id/fork', 'POST /api/report', 'POST /api/issues/context'];
+  const nameOf = (r) => `${r.method} ${r.url}`;
+  const passed = [...new Set(writes.filter((r) => refusal(r, CHAT) === null).map(nameOf))].sort();
+  ok(writes.length >= 30, 'the routes that write into a chat are found', String(writes.length));
+  ok(passed.join() === [...ALLOWED].sort().join(), 'open chat: a user passes only the routes that stop or tidy up', passed.filter((x) => !ALLOWED.includes(x)).concat(ALLOWED.filter((x) => !passed.includes(x)).map((x) => `missing ${x}`)).join(', '));
+  for (const needed of ['POST /api/conversations/:id/message', 'POST /api/conversations/:id/workplan/sub/:sub/:action', 'POST /api/conversations/:id/workplan/plan/:op', 'POST /api/conversations/:id/workplan/sub/:sub/answer',
+    'POST /api/conversations/:id/workplan/further', 'POST /api/pending/act', 'POST /api/permission/:id', 'POST /api/conversations/:id/side-question', 'POST /api/conversations/:id/rewind', 'POST /api/conversations/:id/handoff', 'POST /api/workplans/:name/open', 'PATCH /api/conversations/:id/switches']) {
+    const r = writes.find((x) => nameOf(x) === needed);
+    ok(r && refusal(r, CHAT) === OPEN_REFUSED, `open chat: ${needed} is refused`, r ? String(refusal(r, CHAT)) : 'route not found');
+  }
+  const closed = writes.filter((r) => refusal(r, 'another-chat') === OPEN_REFUSED).map(nameOf);
+  ok(closed.length === 0, 'control: in a chat that asks none of them is refused for this', closed.join(', '));
+  ok(writes.every((r) => denies({ role: 'admin' }, r.method, r.url, body, () => true, params, question) === null), 'control: an admin passes all of them');
+
+  // The routes that count only in the direction that stops, and an item that is open under a main chat that asks.
+  const SUBROUTE = '/api/conversations/:id/workplan/sub/:sub/:action', ANSWER = '/api/conversations/:id/workplan/sub/:sub/answer';
+  for (const [url, p, b, allowed] of /** @type {[string, any, any, boolean][]} */ ([
+    [SUBROUTE, { action: 'stop' }, {}, true], [SUBROUTE, { action: 'pause' }, {}, true],
+    [SUBROUTE, { action: 'steer' }, { text: 'x' }, false], [SUBROUTE, { action: 'resume' }, {}, false], [SUBROUTE, { action: 'new-action' }, {}, false], [SUBROUTE, {}, { action: 'stop' }, false],
+    [ANSWER, {}, { action: 'deny' }, true], [ANSWER, {}, { action: 'deny', reason: '' }, true],
+    [ANSWER, {}, { action: 'deny', reason: 'do this instead' }, false], [ANSWER, {}, { action: 'allow' }, false], [ANSWER, {}, {}, false],
+    ['/api/permission/:id', {}, { allow: false }, true], ['/api/permission/:id', {}, { allow: false, answers: {} }, true],
+    ['/api/permission/:id', {}, { allow: false, reason: 'do this instead' }, false], ['/api/permission/:id', {}, { allow: true }, false], ['/api/permission/:id', {}, { allow: true, answers: { q: 'free text' } }, false],
+    ['/api/permission/:id', {}, { allow: 'false' }, false], ['/api/permission/:id', {}, null, false], ['/api/permission/:id', {}, { allow: true, via: 'notification' }, false],
+    ['/api/pending/act', {}, { conversation: CHAT, action: 'deny' }, true], ['/api/pending/act', {}, { conversation: CHAT, action: 'allow' }, false],
+    ...['handoff', 'compact', 'further', 'postpone', 'ignore'].map((action) => /** @type {[string, any, any, boolean]} */ (['/api/pending/act', {}, { conversation: CHAT, action }, false])),
+  ])) {
+    const own = { ...params, action: undefined, ...p };
+    const got = refusal({ method: 'POST', url }, CHAT, { p: own, b });
+    ok(allowed ? got === null : got === OPEN_REFUSED, `open chat: ${url} ${JSON.stringify(p)} ${JSON.stringify(b)} → ${allowed ? 'passes' : 'refused'}`, String(got));
+    if (url.includes(':sub')) ok((refusal({ method: 'POST', url }, SUB, { p: own, b }) === null) === allowed, `the same when only the item is open → ${allowed ? 'passes' : 'refused'}`);
+  }
+  ok(denies({ role: 'user' }, 'POST', '/api/conversations/:id/added-later', {}, () => true, params) === OPEN_REFUSED, 'open chat: a route that does not exist yet is refused');
+
+  // Through the real hook, for both ways a chat can be open; lowering the level opens the chat to its user again.
+  const ruled = mkChat(user.id);
+  agent.setAllRules(ruled, { [config.self.name]: 'free' }, null, admin.name);
+  const again = mkChat(user.id, 'all');
+  for (const [name, id] of [['Everything free', again], ['a free machine rule', ruled]]) {
+    ok(agent.isOpen(id), `${name}: the chat counts as open`);
+    for (const [method, url] of [['POST', 'workplan/plan/add'], ['POST', 'workplan/sub/x/steer'], ['POST', 'workplan/sub/x/answer'], ['POST', 'side-question'], ['POST', 'rewind'], ['POST', 'handoff'], ['POST', 'messages/1/check'], ['PATCH', 'switches']]) {
+      const r = await call(withHook, user, method, `/api/conversations/${id}/${url}`, { text: 'x' });
+      ok(r.statusCode === 403 && r.json().error === OPEN_REFUSED, `${name}: ${method} ${url} → 403`, `${r.statusCode} ${r.body.slice(0, 80)}`);
+    }
+    const r = await call(withHook, user, 'POST', '/api/pending/act', { conversation: id, action: 'compact' });
+    ok(r.statusCode === 403, `${name}: the bell takes no action that works in the chat`, String(r.statusCode));
+    ok((await call(withHook, user, 'POST', `/api/conversations/${id}/stop`, {})).statusCode === 200, `${name}: stopping works`);
+    ok((await call(withHook, user, 'PATCH', `/api/conversations/${id}`, { title: 'mine' })).statusCode === 200, `${name}: a new title works`);
+    const copy = (await call(withHook, user, 'POST', `/api/conversations/${id}/fork`, {})).json().id;
+    ok(copy && !agent.isOpen(copy), `${name}: a fork starts without that freedom`, String(copy));
+  }
+  ok((await call(withHook, user, 'PATCH', `/api/conversations/${again}`, { level: 'ask' })).statusCode === 200 && !agent.isOpen(again), 'a user may lower the level of an open chat');
+  ok((await call(withHook, user, 'PATCH', `/api/conversations/${again}/switches`, { watch: true })).statusCode === 200, 'and then works in it again');
+}
 
 console.log(`${good} OK, ${bad} FAIL`);
 process.exit(bad ? 1 : 0);

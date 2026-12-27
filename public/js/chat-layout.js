@@ -39,8 +39,13 @@ document.addEventListener('click', (e) => {
 // A guard entry on top of the history; back closes the sidebar or an open menu/window and stays here.
 if (!PANEL) {
   const current = () => `/${location.search}${st.conversation ? `#g=${st.conversation}` : location.hash}`;
+  history.replaceState({ stewardBase: true }, '', location.href);
   history.pushState({ stewardGuard: true }, '', location.href);
-  addEventListener('popstate', () => {
+  addEventListener('popstate', (e) => {
+    // Following a link to another chat (/#g=…) fires popstate too, without a state: that is not the back button, and
+    // putting the old address back would undo it before the hashchange listener sees it (#708).
+    // The new entry is marked, so that back from it counts as back button again (open() keeps the mark).
+    if (!e.state) { history.replaceState({ stewardGuard: true }, '', location.href); return; }
     if ($('sidebar').classList.contains('open')) $('sidebar').classList.remove('open');
     else if (!$('actions-list').classList.contains('hidden')) setActions(false);
     else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
@@ -75,7 +80,7 @@ export const openWindow = () => WINDOWS.find((id) => !$(id).classList.contains('
 // Keyboard shortcuts overview (the shortcuts themselves: chat-keys.js).
 // The registered shortcuts (commands.js, in the order they were registered) sit between the fixed ones.
 const SHORTCUTS_FIRST = [
-  ['Enter', 'Send (Shift+Enter = new line)'], ['Ctrl+C', 'Interrupt the running task'], ['Ctrl+K', 'Search all chats'],
+  ['Enter', 'Send (Shift+Enter = new line)'], ['Ctrl+C', 'Interrupt the running task'],
   ['Ctrl+O', 'Switch view (compact, normal, detailed)'],
 ];
 const SHORTCUTS_LAST = [

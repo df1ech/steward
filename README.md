@@ -85,6 +85,8 @@ explained in [Installation](docs/manual/chapters/13-installation.md).
 ### Afterwards
 
 - **By hand**, for another distribution or to do each step yourself: [Install by hand](docs/manual/chapters/13-installation.md#install-by-hand).
+  The example unit `deploy/steward.service` joins the group `ssl-cert` to read the certificate; the group comes with the
+  package `ssl-cert`, and without it the service does not start (install the package, or remove `SupplementaryGroups=`).
 - **Optional parts** (more machines, backup target, notifications, voice, local model, issue tracker):
   [Optional parts](docs/manual/chapters/13-installation.md#optional-parts).
 - **Update, back up, restore, recover, remove**: [Maintenance and recovery](docs/manual/chapters/15-maintenance-and-recovery.md). `steward`
@@ -124,7 +126,8 @@ Steward drives an agent that can run commands on your machines, so it is built t
   window and role before a byte reaches ttyd. Responses carry a strict Content-Security-Policy. A submitted HTML form
   never writes anything.
 - **API keys** (off by default) start a chat or a scheduled task as their owner, at Strict or Reading free. A key, and a
-  chat it opened, reaches only what that key opened, not the other chats of the owner.
+  chat it opened, reaches only what that key opened, not the other chats of the owner. Chats that come out of such a chat
+  keep that limit; only a fork, which its owner makes, does not.
 - **Git in a folder that is not trusted** runs with the options in `lib/git-safe.js`: nothing the repo's own config names
   (filters, hooks, pager, external diff, signature check) is started.
 - **Answers are untrusted text.** Markdown from the model, a plan or a review becomes HTML in one place
@@ -138,8 +141,9 @@ Steward drives an agent that can run commands on your machines, so it is built t
   target (an internet host, a variable, a script) never gets a rule. An interruption ("stop", "wait", …) during a turn
   is an emergency brake: it stops the running turn at once, and Claude is told to report and wait for a go.
 - **Secrets.** Secrets are never stored in the config or the database: they are systemd credentials referenced by
-  name. The file viewer only shows files below configured roots and never key files, credentials, transcripts or
-  the data folder. Exports, bug reports and notifications pass through secret masking (`lib/mask.js`). A local model can only read an allowlist of
+  name. The file viewer only shows files below configured roots and never key files, credentials, transcripts and other raw
+  output of Claude Code, or the data folder. Exports, bug reports, notifications, the event history and the server log
+  pass through secret masking (`lib/mask.js`): it knows the usual forms of a secret, not every one. A local model can only read an allowlist of
   folders, enforced twice (a hook in the CLI and the permission decision).
 
 Found a vulnerability? Please report it privately, as [SECURITY.md](SECURITY.md) describes, not in a public issue.

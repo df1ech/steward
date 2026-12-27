@@ -1,6 +1,6 @@
 // The Dutch dictionary (public/js/language-nl-*.js): no key twice (the last one would win unseen, #625), the same
-// {placeholders} on both sides, no key that nothing uses any more (#627), and every fixed text of httpError() is in it
-// (#615). Every check is proven on a small example that must fail. Usage: node bin/test-translations.mjs
+// {placeholders} on both sides, no key that nothing uses any more (#627, #872), and every fixed text of httpError() (#615),
+// of t(), tt(), tk() and of the error of a reply (#871) is in it. Every check is proven on a small example that must fail. Usage: node bin/test-translations.mjs
 import './fixtures/env.mjs';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -50,10 +50,20 @@ const flat = (s) => plain(s).replace(/&(amp|lt|gt|quot);/g, (e) => ENTITY[e]).re
 const below = (dir, ext) => fs.readdirSync(path.join(ROOT, dir), { recursive: true, encoding: 'utf8' }).filter((f) => ext.test(f)).map((f) => path.join(ROOT, dir, f));
 const code = [...below('public', /^(?!vendor).*\.(js|html)$/).filter((f) => !/language-nl-/.test(f)), ...below('lib', /\.m?js$/), ...below('bin', /^(?!test-|fixtures).*\.m?js$/), path.join(ROOT, 'server.js')];
 const corpus = flat(code.map(read).join('\n'));
-const unused = (keys, text) => keys.filter((k) => !text.includes(k.replace(/\s+/g, ' ')) && !COMPOSED.some((r) => r.test(k)));
+// A key counts only as a whole text: a literal ('…', "…", `…`, which covers an attribute too) or all that stands between
+// two tags. As a part of a longer text ("Up" in "Updates") it is not used (#627, #872).
+const unused = (keys, text) => {
+  const whole = `${text}\n${text.replace(/> /g, '>').replace(/ </g, '<')}`;
+  return keys.filter((key) => {
+    const k = key.replace(/\s+/g, ' ');
+    return !["'", '"', '`'].some((q) => whole.includes(q + k + q)) && !whole.includes(`>${k}<`) && !COMPOSED.some((r) => r.test(key));
+  });
+};
 const dead = unused([...NL.keys()], corpus);
 ok(!dead.length, 'every key occurs in the code or the pages', some(dead));
-ok(unused(['Save', 'No longer here'], "t('Save')").join() === 'No longer here', 'that check fails on an example');
+const sample = `t('Save'); t("It's on"); x = \`Back\`; <b title="Tip">Head line</b><i>\n Own row \n</i> 'Updates' 'go Back to it' // Down, then up`;
+const probeUnused = unused(['Save', "It's on", 'Back', 'Tip', 'Head line', 'Own row', 'No longer here', 'Up', 'Down', 'Back to', 'Head'], flat(sample));
+ok(probeUnused.join('|') === 'No longer here|Up|Down|Back to|Head', 'only a whole text counts: not a part of a word, of a sentence or a word in a comment', probeUnused.join('|'));
 
 // ---------- fixed error texts ----------
 // The literals with a space in the first argument of httpError(), also in a choice (a ? 'x y' : 'z y') or in a constant of
@@ -62,9 +72,9 @@ function firstArgument(source, from) {
   let depth = 0;
   for (let i = from; i < source.length; i++) {
     const c = source[i];
-    if (c === "'" || c === '"' || c === '`') { for (i++; source[i] !== c; i++) if (source[i] === '\\') i++; }
+    if (c === "'" || c === '"' || c === '`') { for (i++; i < source.length && source[i] !== c; i++) if (source[i] === '\\') i++; }
     else if ('([{'.includes(c)) depth++;
-    else if (depth === 0 && ',)'.includes(c)) return source.slice(from, i);
+    else if (depth === 0 && ',)}'.includes(c)) return source.slice(from, i);
     else if (')]}'.includes(c)) depth--;
   }
   return '';
@@ -84,6 +94,27 @@ const foreign = texts.filter((x) => !NL.has(x));
 ok(texts.length > 80 && !foreign.length, 'every fixed error text of the server has a translation', `${texts.length} texts; missing: ${some(foreign)}`);
 const probe = errorTexts("const NOT_IT = 'Not this one.';\nthrow httpError(NOT_IT, 403); throw httpError(a(1, 2) ? 'One (a, b).' : \"It's two.\", 409); httpError(`No \u0024{x} here`); httpError(list.join(' '));");
 ok(probe.join('|') === "Not this one.|One (a, b).|It's two.", 'found in a constant and in a choice, not in a template', probe.join('|'));
+
+// ---------- every fixed text the interface asks for ----------
+// t(), tt() and tk() with a literal, and the error of a reply ({ error: … }, also in a choice): api.js passes that one
+// through t() too (#871).
+const calls = (source) => [...source.replace(/^\s*\/\/.*$/gm, '').matchAll(new RegExp(`(?<![\\w.])(?:t|tt|tk)\\(\\s*(?:${SINGLE}|${DOUBLE})\\s*(?=[,)])`, 'g'))].map((m) => plain(m[1] ?? m[2]));
+function replyTexts(source) {
+  const out = [];
+  for (const m of source.matchAll(/(?:[{,]\s*|^\s*)error:\s*/gm)) {
+    const value = firstArgument(source, m.index + m[0].length).replace(new RegExp(TEMPLATE, 'g'), '');
+    out.push(...[...value.matchAll(new RegExp(`${SINGLE}|${DOUBLE}`, 'g'))].map((x) => plain(x[1] ?? x[2])).filter((x) => /\S \S/.test(x)));
+  }
+  return out;
+}
+const missing = (list) => [...new Set(list)].filter((x) => !NL.has(x));
+const asked = missing(code.flatMap((f) => calls(read(f))));
+ok(!asked.length, 'every fixed text of t(), tt() and tk() has a translation', some(asked));
+const replies = [...below('lib', /\.m?js$/), path.join(ROOT, 'server.js')].flatMap((f) => replyTexts(read(f)));
+ok(replies.length > 20 && !missing(replies).length, 'every fixed error text of a reply has a translation', `${replies.length} texts; missing: ${some(missing(replies))}`);
+const p1 = calls("t('One'); tt(\"Two {n}\", { n }); tk('Three'); at('no'); x.t('no'); t(name); t(`no \u0024{x}`)").join('|');
+const p2 = replyTexts("send({ error: 'Not there.' }); send({ ok: false, error: x ? 'A b' : \"C d\" }, 4); send({ error: e.message, hint: 'not this one' }); send({ error: `no \u0024{x} here` })").join('|');
+ok(p1 === 'One|Two {n}|Three' && p2 === 'Not there.|A b|C d', 'both checks find what they should on an example', `${p1} / ${p2}`);
 
 // ---------- where they are shown ----------
 Object.assign(globalThis, { localStorage: { getItem: () => 'nl', setItem() {} }, sessionStorage: { getItem: () => null, setItem() {} },

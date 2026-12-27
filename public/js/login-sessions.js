@@ -3,6 +3,7 @@
 import { api, notification } from './api.js';
 import { t } from './language.js';
 import { $, dateTime } from './util.js';
+import { later, siteReady, transient } from './page-start.js';
 
 function sessionNode(tag, text, className) {
   const e = document.createElement(tag);
@@ -34,7 +35,11 @@ function row(x, admin, reload) {
 async function load(section, admin) {
   const body = section.querySelector('tbody');
   let r;
-  try { r = await api('GET', admin ? '/api/sessions' : '/api/me/sessions'); } catch (e) { notification($('notification'), 'error', e.message); return; }
+  try { r = await api('GET', admin ? '/api/sessions' : '/api/me/sessions'); } catch (e) {
+    notification($('notification'), 'error', e.message);
+    if (transient(e)) later('sessions', () => load(section, admin));
+    return;
+  }
   body.replaceChildren(...(r.sessions || []).map((x) => row(x, admin, () => load(section, admin))));
   section.querySelector('.others').classList.toggle('hidden', !(r.sessions || []).some((x) => !x.current && (!admin || x.user === r.sessions.find((y) => y.current)?.user)));
 }
@@ -47,8 +52,10 @@ export function place(part) {
 }
 
 async function show() {
+  await siteReady();
   let me;
-  try { me = await api('GET', '/api/me'); } catch { return; } // not logged in: status.js sends the page to /login
+  // Not logged in: status.js sends the page to /login. A restart passes: ask again (#856).
+  try { me = await api('GET', '/api/me'); } catch (e) { if (transient(e)) later('sessions-me', show); return; }
   const admin = me.role === 'admin';
   const section = sessionNode('div');
   section.id = 'login-sessions';

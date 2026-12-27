@@ -2,6 +2,7 @@
 // The server holds a push only while this page is visible, shows that chat and had real input recently; so the page
 // reports how long ago the last input was (its own clock, no time comparison with the server) and which chat it shows.
 import { api } from './api.js';
+import { isAdmin } from './me.js';
 import { st } from './chat-core.js';
 
 const PRESENCE_MS = 45_000;
@@ -45,10 +46,10 @@ report();
 
 // #86: the service worker got a new subscription (pushsubscriptionchange) but could not register it itself (window
 // lock: only a page has the window key). It hands it to the page, which sends it with the normal login.
-navigator.serviceWorker?.addEventListener?.('message', (e) => {
+navigator.serviceWorker?.addEventListener?.('message', async (e) => {
   const d = e.data;
-  if (d?.type !== 'steward-push-renew' || !d.subscription) return;
-  api('POST', '/api/push/renew', { old: d.old || null, subscription: d.subscription }).catch(() => { /* not an admin, or offline: Settings shows the state */ });
+  if (d?.type !== 'steward-push-renew' || !d.subscription || !(await isAdmin())) return;
+  api('POST', '/api/push/renew', { old: d.old || null, subscription: d.subscription }).catch(() => { /* offline: Settings shows the state */ });
 });
 
 // #84: bind this device's push subscription to the current session, so its permission notifications can carry
@@ -56,5 +57,5 @@ navigator.serviceWorker?.addEventListener?.('message', (e) => {
 (async () => {
   const reg = await navigator.serviceWorker?.getRegistration?.().catch(() => null);
   const sub = reg?.pushManager ? await reg.pushManager.getSubscription().catch(() => null) : null;
-  if (sub?.endpoint) await api('POST', '/api/push/bind', { endpoint: sub.endpoint }).catch(() => { /* not an admin, or offline */ });
+  if (sub?.endpoint && await isAdmin()) await api('POST', '/api/push/bind', { endpoint: sub.endpoint }).catch(() => { /* offline */ });
 })();

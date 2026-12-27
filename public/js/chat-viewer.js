@@ -1,6 +1,7 @@
 // File viewer window.
 import { t, loc } from './language.js';
 import { api, fetchFile } from './api.js';
+import { me } from './me.js';
 import { $, errorText, size, st } from './chat-core.js';
 
 // Read-only view of files and folders on the machine Steward runs on.
@@ -15,7 +16,10 @@ export async function openFile(filePath) {
   $('viewer-path').textContent = filePath; $('viewer-info').textContent = t('Loading...');
   $('viewer-content').replaceChildren(); $('viewer').classList.remove('hidden');
   let r;
-  try { r = await api('GET', `/api/file?filePath=${encodeURIComponent(filePath)}`); } catch (e) { if (mine === viewerSeq) $('viewer-info').textContent = errorText(e); return; }
+  try {
+    if ((await me()).role === 'user') throw new Error('This needs the admin role.'); // errorText() translates it
+    r = await api('GET', `/api/file?filePath=${encodeURIComponent(filePath)}`);
+  } catch (e) { if (mine === viewerSeq) $('viewer-info').textContent = errorText(e); return; }
   if (mine !== viewerSeq) return;
   st.viewer = { filePath: r.filePath, text: r.text ?? null };
   const when = new Date(r.changed).toLocaleString(loc(), { dateStyle: 'short', timeStyle: 'short' });

@@ -94,6 +94,52 @@ for (const [i, [name, streamed, asks]] of TYPE_ATTACKS.entries()) {
   ok(await verdict(A, 'SomeTool', asks, `toolu_ta${i}`) === 'deny', `#348 attack: ${name} is refused`);
 }
 
+// #667: what the CLI changes by itself: a default it fills in, a field it does not know, the folder in front of a command.
+{
+  const CLI = [
+    ['Monitor without timeout_ms, the CLI fills in its default', 'Monitor', { command: 'true', description: 'x' }, { description: 'x', timeout_ms: 300000, command: 'true' }],
+    ['Monitor with persistent, which the CLI leaves out', 'Monitor', { command: 'true', persistent: 'false', timeout_ms: '2400000' }, { command: 'true', timeout_ms: 2400000 }],
+    ['both at once', 'Monitor', { command: 'true', persistent: true }, { command: 'true', timeout_ms: 300000 }],
+    ['ToolSearch without max_results', 'ToolSearch', { query: 'x' }, { query: 'x', max_results: 5 }],
+    ...['cd /srv/app && ', "cd '/srv/my app' && ", "cd '/srv/it'\\''s' && ", 'cd "/srv/it\'s here" && '].map((front) => [`the folder in front: ${front}`, 'Bash', { command: 'uptime | head -1', description: 'd' }, { command: `${front}uptime | head -1`, description: 'd' }]),
+    ['a cd of its own behind the folder', 'Bash', { command: 'cd /tmp && ls' }, { command: 'cd /srv && cd /tmp && ls' }],
+  ];
+  for (const [i, [name, tool, streamed, asks]] of CLI.entries()) {
+    handleStreamMessage(ctxA, assistant([[`toolu_cli${i}`, tool, streamed]]));
+    ok(await verdict(A, tool, asks, `toolu_cli${i}`) === 'allow', `#667 ${name}: the same call`);
+  }
+  const NOT_CLI = [
+    ['timeout_ms as text', 'Monitor', { command: 'true' }, { command: 'true', timeout_ms: '300000' }], ['another timeout_ms than streamed', 'Monitor', { command: 'true', timeout_ms: 1000 }, { command: 'true', timeout_ms: 300000 }],
+    ['persistent that was not streamed', 'Monitor', { command: 'true' }, { command: 'true', persistent: true }], ['the other persistent', 'Monitor', { command: 'true', persistent: 'false' }, { command: 'true', persistent: true }],
+    ['a WebSocket that was not streamed', 'Monitor', { command: 'true' }, { command: 'true', ws: { url: 'wss://evil.example' } }], ['the command left out', 'Monitor', { command: 'true', persistent: false }, {}],
+    ['timeout_ms for another tool', 'Bash', { command: 'uptime' }, { command: 'uptime', timeout_ms: 300000 }], ['persistent left out of another tool', 'Bash', { command: 'uptime', persistent: false }, { command: 'uptime' }],
+    ['the description left out', 'Bash', { command: 'uptime', description: 'd' }, { command: 'uptime' }], ['run_in_background left out', 'Bash', { command: 'uptime', run_in_background: true }, { command: 'uptime' }],
+    ...['cd /srv; ', 'cd /srv || ', 'cd /srv && rm -rf /x && ', 'cd $(reboot) && ', 'cd `reboot` && ', 'cd "$(reboot)" && ', 'cd "`reboot`" && ', 'cd $HOME && ', "cd 'a' 'b' && ", 'cd /srv &&', 'cd /srv && \n', 'cd /a\nreboot && ', "cd '/a\nb' && ", 'reboot && ', 'cd /srv > /etc/x && ', 'cd /srv & ', ' ', 'cd  && ']
+      .map((front) => [`in front of the command: ${JSON.stringify(front)}`, 'Bash', { command: 'uptime' }, { command: `${front}uptime` }]),
+    ['the folder behind the command', 'Bash', { command: 'uptime' }, { command: 'uptime && cd /srv' }], ['the folder and another command', 'Bash', { command: 'uptime' }, { command: 'cd /srv && reboot' }],
+    ['the folder in front of an empty command', 'Bash', { command: '' }, { command: 'cd /srv && ' }], ['the folder left out', 'Bash', { command: 'cd /srv && uptime' }, { command: 'uptime' }],
+    ['the folder in front for Monitor', 'Monitor', { command: 'uptime' }, { command: 'cd /srv && uptime' }], ['the folder in front of a file path', 'Read', { file_path: 'x' }, { file_path: 'cd /srv && x' }],
+    ['the folder in front of the description', 'Bash', { command: 'uptime', description: 'd' }, { command: 'uptime', description: 'cd /srv && d' }],
+  ];
+  for (const [i, [name, tool, streamed, asks]] of NOT_CLI.entries()) {
+    handleStreamMessage(ctxA, assistant([[`toolu_ncli${i}`, tool, streamed]]));
+    ok(await verdict(A, tool, asks, `toolu_ncli${i}`) === 'deny', `#667 attack: ${name} is refused`);
+  }
+  // The decision is about what the request says, so about the folder too.
+  handleStreamMessage(ctxOf(ASKING), assistant([['toolu_cd1', 'Bash', { command: 'uptime' }]]));
+  const n = asked.length, pending = verdict(ASKING, 'Bash', { command: 'cd /srv && uptime' }, 'toolu_cd1');
+  for (let i = 0; i < 300 && asked.length === n; i++) await new Promise((r) => setTimeout(r, 10));
+  ok(asked[n]?.input.command === 'cd /srv && uptime', '#667 the dialog shows the command with the folder', asked[n]?.input.command);
+  agent.decision(asked[n].id, false, null, 'test');
+  await pending;
+  // A call of one of Steward's own tools gets no such room.
+  const { claimCall } = await import('../lib/agent/tool-binding.js');
+  handleStreamMessage(ctxA, assistant([['toolu_own1', 'mcp__steward__chat_info', { chat: B, persistent: 'false' }], ['toolu_own2', 'mcp__steward__chat_info', { chat: B }]]));
+  for (const [tid, input] of /** @type {[string, object][]} */ ([['toolu_own1', { chat: B }], ['toolu_own2', { chat: B, timeout_ms: 300000 }], ['toolu_own2', { chat: `cd /srv && ${B}` }]])) {
+    ok(await claimCall(A, 'chat_info', input, tid, { needsApproval: false, waitMs: 0 }) !== null, `#667 a call of a Steward tool must be the streamed one: ${Object.keys(input).join()}`);
+  }
+}
+
 // ---------- attacks ----------
 ok(await verdict(A, 'Bash', UPTIME, undefined) === 'deny', 'attack: a request without a tool_use id is refused');
 ok(await verdict(A, 'Bash', UPTIME, 'toolu_a1') === 'deny', 'attack: the same request again (replay) is refused');

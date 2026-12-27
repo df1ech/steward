@@ -26,15 +26,21 @@ function result(title, below, conversation, message, archive = false) {
   return r;
 }
 let searchSeq = 0, searchTimer = null;
-export async function search() {
+let shownFor = '', pending = Promise.resolve(); // the term the list belongs to, and the request that fills it
+export function search() {
+  pending = fill();
+  return pending;
+}
+async function fill() {
   const q = $field('search').value.trim();
   st.searchTerm = q;
   const el = $('search-results');
   $('conversations').classList.toggle('hidden', q.length >= MIN_QUERY);
   el.classList.toggle('hidden', q.length < MIN_QUERY);
   $('search-filters').classList.toggle('hidden', q.length < MIN_QUERY);
-  if (q.length < MIN_QUERY) return;
-  const seq = ++searchSeq;
+  const seq = ++searchSeq; // also for a short term: a request still out must not fill the list
+  shownFor = q;
+  if (q.length < MIN_QUERY) { el.replaceChildren(); return; }
   el.replaceChildren(paragraph(t('Searching...')));
   let r;
   const f = `&who=${$field('search-who').value}&days=${$field('search-days').value}&archive=${/** @type {HTMLInputElement} */ ($('search-archive')).checked ? 1 : 0}`;
@@ -57,11 +63,19 @@ export async function search() {
     }
   }
 }
+// Enter opens the first result of what is in the field now, not of the term before it (#836).
+async function firstResult() {
+  clearTimeout(searchTimer);
+  const q = $field('search').value.trim();
+  if (q !== shownFor) search();
+  await pending;
+  if ($field('search').value.trim() === q) /** @type {HTMLElement} */ ($('search-results').querySelector('.result'))?.click();
+}
 $('search').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(search, TYPING_PAUSE_MS); });
 for (const id of ['search-who', 'search-days', 'search-archive']) $(id).addEventListener('change', search);
 $('search').addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { $field('search').value = ''; search(); $('text').focus(); }
-  if (e.key === 'Enter') { e.preventDefault(); /** @type {HTMLElement} */ ($('search-results').querySelector('.result'))?.click(); }
+  if (e.key === 'Enter') { e.preventDefault(); firstResult(); }
 });
 // Ctrl+K belongs to the command palette now; the sidebar search stays reachable as a palette action.
 register({ id: 'chat.search', title: 'Search all chats in the sidebar', group: 'Chat', pages: ['chat'], run: () => { $('sidebar').classList.add('open'); $('search').focus(); /** @type {HTMLInputElement} */ ($('search')).select(); } });

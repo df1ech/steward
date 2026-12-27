@@ -37,6 +37,7 @@ export function codeReviewFakes(tmp) {
   const mode = fs.existsSync(${JSON.stringify(S_MODE)}) ? fs.readFileSync(${JSON.stringify(S_MODE)}, 'utf8') : '';
   if (a[0] !== '--code') process.exit(2);
   const text = fs.readFileSync(input, 'utf8');
+  if (mode.startsWith('exit3:')) { process.stderr.write(mode.slice(6)); process.exit(text.includes('=== file: lib/a.js ===') ? 3 : (fs.writeFileSync(out, text), 0)); }
   const hit = mode ? mode.split(',').filter((m) => text.includes('=== file: ' + m + ' ===')) : [];
   if (hit.length) { for (const m of hit) process.stderr.write('refused: line 3 (file ' + m + ', line 2 in its block): token value\\n'); process.exit(3); }
   fs.writeFileSync(out, text);
@@ -58,7 +59,7 @@ export function codeReviewFakes(tmp) {
     fs.appendFileSync(${JSON.stringify(TIMES)}, JSON.stringify({ k: 'triage', s: s0, e: Date.now() }) + '\\n');
     const usage = { input_tokens: it.tokens ?? 500, output_tokens: 50 };
     if (it.fail) { out({ type: 'result', subtype: 'error_during_execution', is_error: true, usage }); return; }
-    const ids = [...prompt.matchAll(/<<<FINDING (\\d+)>>>/g)].map((m) => Number(m[1]));
+    const ids = [...prompt.matchAll(/<<<FINDING (\\d+) [0-9a-f]{16}>>>/g)].map((m) => Number(m[1]));
     const v = it.verdicts || {};
     out({ type: 'result', subtype: 'success', result: '{}', usage, structured_output: { decisions: ids.map((id) => ({ id, verdict: v[id] || 'confirmed', reason: 'looked at line ' + id })) } });
   });

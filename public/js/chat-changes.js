@@ -93,12 +93,18 @@ function actionRow(x, kept) {
   }
   return d;
 }
+let loadSeq = 0; // the newest request for the panel: a later answer to an older one is dropped (#837)
+// Another chat: its predecessor's rows (and their Restore buttons) go at once.
+document.addEventListener('steward:chat-open', (e) => {
+  const { id, prev } = /** @type {CustomEvent} */ (e).detail;
+  if (id !== prev) { loadSeq++; $('change-content').replaceChildren(); }
+});
 export async function loadChanges() {
-  const id = st.conversation, el = $('change-content');
+  const mine = ++loadSeq, id = st.conversation, el = $('change-content');
   if (!id) { el.replaceChildren(paragraph(t('Open a chat first.'))); return; }
   let r;
-  try { r = await api('GET', `/api/conversations/${id}/changes`); } catch (x) { el.replaceChildren(paragraph(errorText(x))); return; }
-  if (id !== st.conversation) return;
+  try { r = await api('GET', `/api/conversations/${id}/changes`); } catch (x) { if (mine === loadSeq) el.replaceChildren(paragraph(errorText(x))); return; }
+  if (mine !== loadSeq || id !== st.conversation) return;
   showChangeButton(r.count);
   const kept = new Map([...el.querySelectorAll('details[data-change]')].map((/** @type {HTMLElement} */ d) => [d.dataset.change, d]));
   const scroller = el.closest('#change-panel'), at = [el.scrollTop, scroller?.scrollTop];
@@ -119,9 +125,10 @@ async function restore(x, button) {
       ? t('Delete {p}? Claude created this file.', { p: plan.filePath })
       : t('Restore {p} to its state before this {t}?', { p: plan.filePath, t: x.tool });
     if (plan.changed) question += '\n\n' + t('Note: the file has changed again since. Those later changes will be lost too.');
+    if (plan.unsure) question += '\n\n' + t('Note: it is not known how often this text was replaced. Other places with the new text are changed back too.');
     question += '\n\n' + t('The current content is saved first; the restore is noted in the chat and in the change log.');
     if (!confirm(question)) { button.disabled = false; return; }
-    await api('POST', url, { force: !!plan.changed });
+    await api('POST', url, { force: !!(plan.changed || plan.unsure) });
     await loadChanges();
   } catch (e) { showError(e); button.disabled = false; }
 }

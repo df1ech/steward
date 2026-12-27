@@ -7,5 +7,9 @@
   "chat": {
     "claude_code_version": "2.1.357",
     "tools": ["Agent", "AskUserQuestion", "Bash", "CronCreate", "CronDelete", "CronList", "Edit", "EnterPlanMode", "EnterWorktree", "ExitPlanMode", "ExitWorktree", "ListAgents", "McpTaskCheck", "Monitor", "NotebookEdit", "PushNotification", "Read", "RemoteTrigger", "ReportFindings", "SavePlugin", "ScheduleWakeup", "SendMessage", "SendToProject", "SendToProjectContext", "Skill", "TaskCreate", "TaskGet", "TaskList", "TaskStop", "TaskUpdate", "ToolSearch", "WebFetch", "WebSearch", "Write", "mcp__steward__chat_info", "mcp__steward__offer_file"]
+  },
+  "mcp server with resources": {
+    "claude_code_version": "2.1.357",
+    "tools": ["Task", "AskUserQuestion", "Bash", "CronCreate", "CronDelete", "CronList", "Edit", "EnterPlanMode", "ExitPlanMode", "ExitWorktree", "ListAgents", "ListMcpResourcesTool", "McpTaskCheck", "Monitor", "NotebookEdit", "PushNotification", "Read", "ReadMcpResourceDirTool", "ReadMcpResourceTool", "RemoteTrigger", "ReportFindings", "SavePlugin", "ScheduleWakeup", "SendMessage", "SendToProject", "SendToProjectContext", "Skill", "TaskCreate", "TaskGet", "TaskList", "TaskStop", "TaskUpdate", "ToolSearch", "WebFetch", "WebSearch", "Write"]
   }
 }

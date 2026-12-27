@@ -1,6 +1,7 @@
 #!/bin/sh
 # /usr/local/sbin/steward-fix-owner (root:root 0755): gives files that root created in the data folders of the OS user
-# `steward` back to that user. Called as ExecStopPost= of timer services that must stay root (migrate-to-user.sh).
+# `steward` back to that user. For a timer service of your own that must stay root and writes there: set it as its
+# ExecStopPost=. Nothing in Steward installs or calls it.
 # Runs as root over a tree the unprivileged user can write to, so it must never follow a symlink: -P keeps find from
 # descending through links and -execdir chowns "./name" relative to the directory find itself holds open, so a
 # directory swapped for a symlink mid-run cannot redirect the chown outside the tree.

@@ -1,10 +1,11 @@
 // Memory page: view and edit Claude's notes.
 import { api, notification, notLoggedIn } from './api.js';
-import { t, translatePage, applySiteLanguage } from './language.js';
+import { t, translatePage } from './language.js';
 import { linkNavigation } from './back.js';
 import { linkMenu } from './menu.js';
 import { $, $field, dateTime, fillList, latest, listEntry, safeDecode } from './util.js';
 import { guardEdits } from './edit-guard.js';
+import { siteReady } from './page-start.js';
 
 const st = { notes: [], current: null, changed: null, fresh: false, dirty: false };
 const turn = latest(); // the note that is open now
@@ -105,5 +106,5 @@ addEventListener('hashchange', () => openNote(safeDecode(location.hash.slice(1))
 translatePage();
 linkNavigation();
 linkMenu();
-api('GET', '/api/settings').then((i) => applySiteLanguage(i)).catch(() => {})
+siteReady()
   .finally(() => openNote(safeDecode(location.hash.slice(1))));

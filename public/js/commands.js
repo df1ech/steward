@@ -51,7 +51,7 @@ export const SHORTCUTS_ALLOWED = {
 
 // Escape closes the top layer only, in this order (first = on top). 'windows' are the existing dialogs of the chat page.
 // 'popup' = small popovers (send later); 'dialogs' = windows that register themselves (fork tree, net diff, profiles, repo view).
-export const ESCAPE_ORDER = ['lightbox', 'palette', 'find', 'popup', 'big-editor', 'dialogs', 'windows'];
+export const ESCAPE_ORDER = ['lightbox', 'palette', 'find', 'popup', 'dialogs', 'windows', 'big-editor'];
 
 const commands = new Map(); // id → command
 const layers = new Map(); // layer → [{ isOpen, close }] (several windows may share one layer; the first open one closes)

@@ -17,6 +17,7 @@ CREATE TABLE sessions (token_hash TEXT PRIMARY KEY, network TEXT);
 CREATE TABLE events (id INTEGER PRIMARY KEY, time INTEGER, kind TEXT NOT NULL, text TEXT, details TEXT);
 CREATE TABLE messages (id INTEGER PRIMARY KEY, conversation TEXT, role TEXT NOT NULL, text TEXT NOT NULL);
 CREATE VIRTUAL TABLE messages_fts USING fts5(text, content='messages', content_rowid='id');
+CREATE TRIGGER messages_ai AFTER INSERT ON messages BEGIN INSERT INTO messages_fts(rowid, text) VALUES (new.id, new.text); END;
 CREATE TRIGGER messages_au AFTER UPDATE OF text ON messages BEGIN
   INSERT INTO messages_fts(messages_fts, rowid, text) VALUES ('delete', old.id, old.text);
   INSERT INTO messages_fts(rowid, text) VALUES (new.id, new.text); END;
@@ -60,7 +61,7 @@ ok(run.status === 'done' && run.open === '[{"number":2,"last":{"kind":"small","r
   && run.results === '[{"number":1,"outcome":"failed","last":{"kind":"medium"}},{"number":2,"outcome":"done"}]'
   && run.extra === '{"end":{"how":"stopped"},"slots":[{"wait":"full"},{"wait":"permission"}],"total":2}', 'work plan run', JSON.stringify(run));
 ok(Object.keys(first).length === 7, 'seven tables reported', JSON.stringify(first));
-ok(db.prepare("SELECT count(*) n FROM messages_fts WHERE messages_fts MATCH 'text'").get().n >= 0, 'the full-text index survives a role update (no re-index needed)');
+ok(db.prepare("SELECT count(*) n FROM messages_fts WHERE messages_fts MATCH 'text'").get().n > 0, 'the full-text index survives a role update (no re-index needed)');
 
 const snapshot = JSON.stringify([db.prepare('SELECT * FROM conversations').all(), db.prepare('SELECT * FROM messages').all(), db.prepare('SELECT * FROM workplan_runs').all()]);
 const second = migrateNames(db, ['settings', 'sessions', 'events', 'messages', 'conversations', 'plannings', 'workplan_runs'], { backupTo: backup });

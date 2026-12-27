@@ -75,7 +75,9 @@ const leftovers = (page, selector) => page.evaluate(([sel, own, tags]) => {
   const root = document.querySelector(sel);
   if (!root) return ['not shown'];
   const all = [...root.querySelectorAll('*')].filter((e) => !e.matches(own));
-  const names = all.flatMap((e) => [...e.attributes].map((a) => a.name)).filter((n) => /^(id|name|style|role|form|on.*|data-.*|aria-.*)$/.test(n));
+  // the name Steward itself gives a task box (#902) is not the answer's
+  const given = (e, a) => a.name === 'aria-label' && e.matches('input[type=checkbox][disabled]') && ['Task done', 'Task open'].includes(a.value);
+  const names = all.flatMap((e) => [...e.attributes].filter((a) => !given(e, a)).map((a) => a.name)).filter((n) => /^(id|name|style|role|form|on.*|data-.*|aria-.*)$/.test(n));
   const found = all.filter((e) => e.matches(tags)).map((e) => `<${e.nodeName.toLowerCase()} ${e.className}>`);
   const text = /Plain text\./.test(root.textContent) ? [] : ['the text itself is gone'];
   const script = /** @type {any} */ (window).pwned ? ['script ran'] : [];

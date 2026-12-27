@@ -80,5 +80,30 @@ ok(L.tokensPerUnit('five_hour', NOW) === null && L.tokensPerUnit('seven_day', NO
 add('five_hour', NOW - H, 0.10, NOW + 4 * H, 0); add('five_hour', NOW - 1000, 0.101, NOW + 4 * H, 1000);
 ok(L.tokensPerUnit('five_hour', NOW) === null, 'too little data: null');
 
+// #687: parallel processes report their own last answer, so the values arrive out of order. Truth: 1 M tokens per percent.
+// One window of 40 measurements that rises 1 point per step; the pattern says how far behind each answer is.
+for (const [name, lag, sources] of /** @type {[string, number[], string[]][]} */ ([['in order', [0], ['usage']], ['every other 3 points older', [0, 3], ['usage']], ['20 processes, up to 7 points', [0, 7, 1, 5, 2, 6, 3], ['event']],
+  ['both sources mixed', [0, 4, 2], ['usage', 'event']]])) {
+  clear();
+  const end = NOW + H;
+  for (let i = 0; i < 40; i++) for (const source of sources) {
+    db.prepare('INSERT INTO limit_measurements (time, win, util, reset, tokens, source) VALUES (?,?,?,?,?,?)').run(NOW - (40 - i) * 1000, 'five_hour', Math.max(0, i - lag[i % lag.length]) / 100, end, i * M, source);
+  }
+  const got = per(L.tokensPerUnit('five_hour', NOW));
+  ok(Math.abs(got - 1) < 0.15, `tokens per percent, ${name}: about 1 M`, String(got));
+}
+// The state: an older answer does not lower it, a real drop comes through after ten minutes.
+const at = (time, util, reset = NOW + H, source = 'event') => db.prepare('INSERT INTO limit_measurements (time, win, util, reset, tokens, source) VALUES (?,?,?,?,?,?)').run(time, 'five_hour', util, reset, 0, source);
+for (const [name, rows, want, kind] of /** @type {[string, number[][], number, string | null][]} */ ([
+  ['older answer after a full one', [[-60_000, 0.96], [-1000, 0.90]], 0.96, 'stop'],
+  ['several older answers', [[-5 * 60_000, 0.96], [-3 * 60_000, 0.7], [-1000, 0.5]], 0.96, 'stop'],
+  ['a real drop (upgrade) after ten minutes', [[-20 * 60_000, 0.96], [-1000, 0.3]], 0.3, null],
+  ['the reset: a new window starts low', [[-60_000, 0.99, NOW - 30_000], [-1000, 0.02, NOW + 5 * H]], 0.02, null],
+  ['an answer of the ended window after the new one', [[-60_000, 0.02, NOW + 5 * H], [-1000, 0.99, NOW - 90_000]], 0.02, null],
+])) {
+  clear();
+  for (const [dt, util, reset] of rows) at(NOW + dt, util, reset);
+  ok(L.state('five_hour', NOW).util === want && (L.sessionLimit(NOW)?.kind ?? null) === kind, `state, ${name}`, `${L.state('five_hour', NOW).util} ${L.sessionLimit(NOW)?.kind}`);
+}
 console.log(`${good} OK, ${bad} FAIL`);
 process.exit(bad ? 1 : 0);

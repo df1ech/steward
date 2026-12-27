@@ -3,7 +3,7 @@
 // Only a real mouse press or touch counts: the press must be trusted, primary and (for a mouse) the left button.
 // A click never confirms; only the timer completing does. The keyboard stays blocked by the caller (ignoreEnterAndSpace),
 // as for every permission button. Any sign that the user is doing something else cancels: release, cancel, leaving the
-// button, moving more than MOVE_PX, scrolling, the window losing focus or the tab being hidden.
+// button, moving more than MOVE_PX, scrolling what holds the button (not another list behind the dialog), the window losing focus or the tab being hidden.
 
 export const HOLD_MS = 1500;
 const MOVE_PX = 10;
@@ -37,9 +37,11 @@ export function holdButton(b, { ms = HOLD_MS, token = () => null, run, onShort =
     stop();
     const id = token();
     const cancel = () => stop();
-    // Scroll events do not bubble: catch them on document in the capture phase, from any scrolling element.
+    // Scroll events do not bubble: catch them on document in the capture phase. Only a scroll that can move the button
+    // cancels; the chat behind the dialog follows new output by itself.
+    const scrolled = (e) => { if (e.target === document || /** @type {Node} */ (e.target).contains?.(b)) stop(); };
     /** @type {Array<[EventTarget, string, () => void, any]>} */
-    const off = [[document, 'scroll', cancel, { capture: true }], [window, 'blur', cancel, undefined], [document, 'visibilitychange', cancel, undefined]];
+    const off = [[document, 'scroll', scrolled, { capture: true }], [window, 'blur', cancel, undefined], [document, 'visibilitychange', cancel, undefined]];
     for (const [target, type, fn, opt] of off) target.addEventListener(type, fn, opt);
     const timer = setTimeout(() => {
       const same = h && token() === h.id;

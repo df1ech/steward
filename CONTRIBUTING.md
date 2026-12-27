@@ -31,9 +31,11 @@ You need Node.js 24 or newer. The tests use neither your own Steward nor your Cl
 - `npm test` runs every `bin/test-*.mjs` in its own process with a throwaway data folder; it must be green.
 - Every fix comes with a test that fails without it; a new `lib/` module comes with `bin/test-<name>.mjs`
   (`bin/test-coverage-map.mjs` fails otherwise). Tests import `bin/fixtures/env.mjs` first, so they never read
-  `/etc/steward` or a live database, and they use no network beyond loopback.
+  `/etc/steward` or a live database, and they use no network beyond loopback (`STEWARD_TEST_INTERNET=1` adds the checks against real sites). No other
+  `STEWARD_*` variable of your shell reaches a test.
 - Browser tests need Playwright (`npm install --no-save playwright && npx playwright install chromium`); without it
-  they are reported as skipped. `STEWARD_REQUIRE_BROWSER=1` (the staging gate sets it) makes a skip fail.
+  they are reported as skipped. `STEWARD_REQUIRE_BROWSER=1` (the staging gate sets it) makes a skip fail. Screenshots
+  go to `STEWARD_SHOTS_DIR` (default: `steward-shots-<uid>` in the temporary folder), never into the source tree.
 - `npm run lint` (Biome) must not report errors or add warnings; the per-file overrides in `biome.json` may only shrink
   (`bin/test-lint.mjs` checks both). Lint and the type check need Biome and `tsc` with `@types/node` on the machine;
   without them their tests are reported as not run.

@@ -149,12 +149,15 @@ const chat = () => agent.fresh('all', '');
   const session = db.prepare('SELECT sdk_session FROM conversations WHERE id = ?').get(id).sdk_session;
   const parent = rows[0].details.uuid;
   fs.writeFileSync(path.join(PROJECT, `${session}.jsonl`), [{ sessionId: session, uuid: parent, parentUuid: null }, { sessionId: session, uuid, parentUuid: parent }].map((x) => `${JSON.stringify(x)}\n`).join(''));
+  // #710: the line about a file that was put back for this rewind is written after the chosen message and must stay.
+  db.prepare("INSERT INTO messages (conversation, time, role, text, details) VALUES (?, ?, 'system', 'put back', ?)").run(id, Date.now(), JSON.stringify({ checkpoint: { path: '/x', copy: '/y' } }));
   const rewinding = agent.rewind(id, rows[1].id);
   const sent = agent.send(id, 'stop, sent during the rewind');
   ok(sent.inQueue && !sent.braked, '4-13 a message during a rewind waits', JSON.stringify(sent));
   ok(/still working/.test(await fails(() => agent.rewind(id, rows[1].id))), '4-13 a second rewind is refused');
   ok(/still working/.test(await fails(() => agent.setModel(id, 'lokaal-qwen4'))), '5-7 no model switch during a rewind');
   await rewinding;
+  ok(msgs(id, 'system').some((m) => m.text === 'put back' && m.details.checkpoint.copy === '/y'), '#710 the restore line survives the rewind');
   ok(await until(() => answered(id, 'during the rewind') && idle(id)) && !msgs(id, 'user').some((m) => m.text === 'second'), '4-13 it runs after the rewind');
 
   agent.send(id, 'HANG');
@@ -272,6 +275,9 @@ const chat = () => agent.fresh('all', '');
   const { isStartAssignment } = await import('../lib/agent/turn-finish.js');
   for (const t of ['stop', 'halt!', 'wait', 'wait, not that one', 'wait a sec', 'halt nu', 'wacht even', 'kap ermee', 'kap', 'nee', 'nee, niet die', 'ho, wacht', 'STOP', 'STOP met alles', 'niet doen!']) ok(isInterruption(t), `4-19 brake: "${t}"`);
   for (const t of ['wait for the backup to finish, then restart', 'halt container 118 after the test', 'kap de regels af op 80 tekens', 'nee hoor, ga maar door', 'nee, ga verder', 'voeg een STOP-knop toe', 'add a STOP button']) ok(!isInterruption(t), `4-19 no brake: "${t}"`);
+  // #674: the stop phrases of the audit, and ordinary sentences that look like them.
+  for (const t of ['stop dat', 'stop met dat', 'stop it', 'stop that', 'stop that!', 'please stop', 'stop doing that', 'no, stop', 'no', 'No.', 'cancel', 'abort!', 'hold on', 'annuleer', 'wait, stop', 'please wait', 'halt it', 'wacht met dit', 'ok, stop that', 'kap met dat', 'stop doing this.', 'no!! stop', 'no, wait', 'please, hold on', 'Cancel!']) ok(isInterruption(t), `#674 brake: "${t}"`);
+  for (const t of ['stop that container', 'no problem, continue', 'cancel the timer of job 3', 'stop it from restarting every night', 'no, continue', 'no, go ahead', 'no, the other file', 'please continue', 'please stop the container', 'abort the rebase and start again', 'cancel, the order of yesterday', 'hold on to the old backup', 'no need to ask', 'annuleer de afspraak van dinsdag', 'stop dat script en start het opnieuw', 'now stop the service']) ok(!isInterruption(t), `#674 no brake: "${t}"`);
   for (const t of ['go', 'go!', 'ok go', 'ja, go ahead', 'je hebt mijn go', 'start het plan', 'voer uit']) ok(isStartAssignment(t), `4-19 start: "${t}"`);
   for (const t of ['maak een plan, maar nog geen start', 'start pas als ik het zeg', 'pas de go.mod aan', 'draai de go tests', 'start morgen', 'start only when I say so']) ok(!isStartAssignment(t), `4-19 no start: "${t}"`);
 }

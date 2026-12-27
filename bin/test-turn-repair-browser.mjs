@@ -5,6 +5,7 @@
 // requires: playwright
 import './fixtures/env.mjs';
 import { launch, VIEWPORTS, ok, finish, now, act, res, api, context, open } from './fixtures/turn-view.mjs';
+import { shotPath } from './fixtures/browser.mjs';
 
 const sys = (id, text, dt, details) => ({ id, role: 'system', text, time: now - dt, details });
 const allowed = (id, dt) => sys(id, 'Allowed without asking (everything free): x', dt, { automatic: 'all', permission: true });
@@ -40,7 +41,7 @@ for (const [name, viewport] of VIEWPORTS) {
     ok(/checking the disks first\./.test(rows[0]) && /thought for 9 s/.test(rows[0]), `${name}: thinking: title from the plain summary and the duration`, rows[0]);
     ok(/thought for 5 s/.test(rows[1]) && /thought for 5 s/.test(rows[1]), `${name}: thinking: an empty row still shows its duration`, rows[1]);
     ok(rows.length === 3 && !/thought for/.test(rows[2]), `${name}: thinking: no duration known → plain label`, rows[2]);
-    await page.screenshot({ path: `shots/turn-repair-${name}.png` });
+    await page.screenshot({ path: shotPath(`turn-repair-${name}.png`) });
     await ctx.close();
   }
   // ---- live: busy, every call has its result, the model thinks: the header still names the tool

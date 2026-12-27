@@ -14,7 +14,7 @@ export function showStatus(status, activity, activityV = null, turnAge = null) {
   st.activity = activity; st.activityV = activityV;
   // While waiting for approval only the description is shown, not the status word twice.
   $('activity-text').textContent = t(STATUSTEXT[status]) + (activityV ? `: ${tvs(activityV)}` : activity ? `: ${t(activity)}` : '');
-  $('log-activity').textContent = activity || '';
+  $('log-activity').textContent = activityV ? tvs(activityV) : activity ? t(activity) : '';
   trackTurn(status, turnAge); // before showShort: the phone bar shows the elapsed time
   showShort();
   $('messages').setAttribute('aria-busy', String(status === 'busy')); // a screen reader waits for the whole answer (#614)
@@ -92,7 +92,7 @@ $('log-head').addEventListener('click', () => setLog($('log').classList.contains
 try { setLog(localStorage.getItem('steward-log') === '1'); } catch { setLog(false); }
 
 // Permission level of the chat.
-export function showLevel(n) { st.level = n; $field('level').value = n; $('level').className = `level ${n}`; }
+export function showLevel(n) { $('level').removeAttribute('data-loading'); st.level = n; $field('level').value = n; $('level').className = `level ${n}`; }
 // → true when the chat now has this level.
 export async function changeLevel(n) {
   const conversation = st.conversation, before = st.level;

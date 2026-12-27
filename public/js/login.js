@@ -9,7 +9,7 @@ const { startAuthentication, startRegistration } = window.SimpleWebAuthnBrowser;
 // Unlocking a new window: already logged in, only the passkey. Then back to where you were (own paths only).
 const question = new URLSearchParams(location.search);
 const unlock = question.has('unlock');
-const back = /^\/(?!\/)[\w\-/#=.]*$/.test(question.get('back') || '') ? question.get('back') : '/';
+const back = /^\/(?!\/)[\w\-/#=.%]*$/.test(question.get('back') || '') ? question.get('back') : '/';
 // nosemgrep: js-open-redirect — back is checked where it is set: own path only, no // and no scheme
 const further = (r) => { setWindow(r?.win); location.replace(back); }; // replace, so back does not return to the login page
 

@@ -44,7 +44,7 @@ const planning = await import('../lib/planning.js');
   const now = Date.parse('2027-06-01T12:00:00Z');
   const { lastDue } = await import('../lib/time.js');
   const time = '00:00';
-  add.run('bad', 'broken days', time, 'not json', now);
+  add.run('bad', 'broken days', time, 'not json', now - 2 * 86_400_000);
   const at = lastDue(now, time) + 1000; // inside the due window, so days is read
   let thrown = null;
   try { planning.tick(at); planning.tick(at + 20000); } catch (e) { thrown = e; }

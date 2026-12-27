@@ -69,7 +69,7 @@ function scans(n, make, options = {}) {
   for (let i = 0; i < n; i++) { const s = make(i, Date.now() + i * 2 * MIN); out.push(evaluate(s, { roots, history: [], previous, ...options }).findings.map((f) => f.kind).join('+')); previous = s; }
   return out;
 }
-const loop = (text, interval = '5') => [proc(20, 10, ['/bin/bash', '-c', text]), proc(21, 20, ['sleep', interval], { ageMs: 2000 })];
+const loop = (text, interval = '5', ageMs = 2000) => [proc(20, 10, ['/bin/bash', '-c', text]), proc(21, 20, ['sleep', interval], { ageMs })];
 {
   const gone = '/nonexistent/x.lock', here = file('here.done', 7200);
   const quiet = (name, text, interval) => ok(scans(3, (_, at) => snap(loop(text, interval), { at })).every((k) => !k), `no finding: ${name}`, JSON.stringify(scans(3, (_, at) => snap(loop(text, interval), { at }))));
@@ -80,7 +80,7 @@ const loop = (text, interval = '5') => [proc(20, 10, ['/bin/bash', '-c', text]),
   quiet('two loops with the same sleep, the second still waits', `until [ -e ${here} ]; do sleep 5; done; until [ -e /nonexistent/y ]; do sleep 5; done`);
   const after = scans(3, (_, at) => snap([proc(20, 10, ['bash', '-c', `until [ -e ${here} ]; do sleep 5; done; make all`]), proc(22, 20, ['make', 'all'])], { at }));
   ok(after.every((k) => !k), 'no finding: the loop is over and the shell runs the next command', JSON.stringify(after));
-  ok(JSON.stringify(scans(3, (_, at) => snap(loop(`while [ -e ${gone} ]; do sleep 600; done`, '600'), { at }))) === '["long-sleep","poll-finished+long-sleep","poll-finished+long-sleep"]', 'a file that is gone counts from the second scan on (longer than grace)', JSON.stringify(scans(3, (_, at) => snap(loop(`while [ -e ${gone} ]; do sleep 600; done`, '600'), { at }))));
+  ok(JSON.stringify(scans(3, (_, at) => snap(loop(`while [ -e ${gone} ]; do sleep 600; done`, '600', 90_000), { at }))) === '["long-sleep","poll-finished+long-sleep","poll-finished+long-sleep"]', 'a file that is gone counts from the second scan on (longer than grace)', JSON.stringify(scans(3, (_, at) => snap(loop(`while [ -e ${gone} ]; do sleep 600; done`, '600', 90_000), { at }))));
   const long = `${': "padding padding padding padding";'.repeat(20)} until [ -e ${here} ]; do sleep 120; done`;
   ok(scans(2, (_, at) => snap(loop(long, '120'), { at }))[1] === 'poll-finished', '#487 a loop after 400 characters is seen');
   const helper = scans(2, (_, at) => snap([proc(20, 10, ['/bin/bash', '/usr/local/bin/wacht-tot', '600', `test -f ${here}`]), proc(21, 20, ['sleep', '5'])], { at }));
@@ -163,4 +163,41 @@ try {
   ok(r.findings.some((x) => x.kind === 'poll-finished' && x.chat === 'helper'), '#487 a real wait helper script is recognised', JSON.stringify(r.trees.map((t) => t.processes.map((p) => p.kind))));
   ok(DEFAULT_RULES.lock_min === 20, 'defaults unchanged');
 } finally { for (const c of children) { try { process.kill(-c.pid, 'SIGKILL'); } catch { /* gone */ } } }
+// ---- #905: a sleep is only a finding once it is as old as the grace period ----
+for (const [ageMs, found] of /** @type {[number, boolean][]} */ ([[0, false], [300, false], [59_000, false], [61_000, true], [30 * MIN, true]])) {
+  const got = evaluate(snap([proc(20, 10, ['bash', '-c', 'sleep 3600']), proc(21, 20, ['sleep', '3600'], { ageMs })]), { roots, history: [] }).findings.some((f) => f.kind === 'long-sleep');
+  ok(got === found, `#905 sleep 3600 of ${ageMs} ms old: ${found ? 'a finding' : 'no finding'}`);
+}
+// ---- #906: a file that may not be seen is not "gone" ----
+{
+  const closed = path.join(tmp, 'closed'), inside = path.join(closed, 'still-there'), plain = file('plain');
+  fs.mkdirSync(closed); fs.writeFileSync(inside, 'x'); fs.chmodSync(closed, 0);
+  for (const [name, target, found] of /** @type {[string, string, boolean][]} */ ([['no permission (EACCES)', inside, false], ['missing (ENOENT)', path.join(tmp, 'no-such'), true], ['below a file (ENOTDIR)', `${plain}/x`, true]])) {
+    if (name.startsWith('no permission') && process.getuid() === 0) continue;
+    const loop = (at) => snap([proc(20, 10, ['bash', '-c', `while [ -e ${target} ]; do sleep 5; done`]), proc(21, 20, ['sleep', '5'], { ageMs: 2000 })], { at });
+    const got = scans(3, (_, at) => loop(at));
+    ok(got.at(-1).includes('poll-finished') === found, `#906 awaited file: ${name} → ${found ? 'gone' : 'no judgement'}`, JSON.stringify(got));
+  }
+  fs.chmodSync(closed, 0o700);
+}
+// ---- #911: in a busy host a holder that does nothing between two scans is still reported ----
+{
+  const ino = 4242, lockFd = { dev: '08:01', ino, path: '/run/x.lock', fd: 9 };
+  const busy = { load: [9, 9, 9], locks: [{ dev: '08:01', ino, pid: 30, blocked: false }, { dev: '08:01', ino, pid: 20, blocked: true }] };
+  const world = (holder, child) => (i, at) => snap([proc(20, 10, ['flock', '/run/x.lock', 'true'], { wchan: 'locks_lock_inode_wait', ageMs: 30 * MIN }),
+    proc(30, 1, ['holder'], { fds: [lockFd], ...holder(i) }), ...(child ? [child(i)] : [])], { at, ...busy });
+  const still = () => ({ cpuMs: 500, io: { rchar: 10, wchar: 10 } });
+  for (const [name, make, found] of /** @type {[string, any, boolean][]} */ ([
+    ['holder does nothing', world(still), true],
+    ['holder and its child do nothing', world(still, () => proc(31, 30, ['child'])), true],
+    ['holder uses processor time', world((i) => ({ cpuMs: 500 + i * 40 })), false],
+    ['holder reads or writes', world((i) => ({ cpuMs: 500, io: { rchar: 10 + i, wchar: 10 } })), false],
+    ['its child works', world(still, (i) => proc(31, 30, ['child'], { cpuMs: i * 10 })), false],
+    ['a new child each round', world(still, (i) => proc(40 + i, 30, ['step'])), false],
+  ])) {
+    const got = scans(3, make);
+    ok(got[0] === '' && got.slice(1).every((k) => k.includes('lock-wait-idle') === found), `#911 busy host, ${name}: ${found ? 'reported from the second scan' : 'not reported'}`, JSON.stringify(got));
+  }
+}
+
 done();

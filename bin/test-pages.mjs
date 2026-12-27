@@ -29,6 +29,32 @@ const first = r.body.conversations;
 ok(first.length === 100 && r.body.more === true && first.every((g) => g.archived) && first[0].updated > first[99].updated, 'view=archive: first page of 100, newest first, more = true');
 r = await get(admin, `/api/conversations?view=archive&before=${first[99].updated}&limit=200`);
 ok(r.body.conversations.length === 153 && r.body.more === false && r.body.conversations[0].updated < first[99].updated, 'view=archive&before: the rest after the cursor, more = false');
+// #785: chats with the same time on the edge of a page.
+{
+  const all = first.concat(r.body.conversations).map((g) => g.id);
+  const times = db.prepare('SELECT id, updated FROM conversations').all();
+  const setTime = db.prepare('UPDATE conversations SET updated = ? WHERE id = ?');
+  const walk = async (who, limit) => {
+    const seen = [];
+    for (let last = null, n = 0; n < 400; n++) {
+      const { conversations, more } = (await get(who, `/api/conversations?view=archive&limit=${limit}${last ? `&before=${last.updated}&beforeId=${last.id}` : ''}`)).body;
+      seen.push(...conversations.map((g) => g.id));
+      last = conversations.at(-1);
+      if (!more) break;
+    }
+    return seen;
+  };
+  for (const [name, time] of /** @type {[string, (i: number) => number][]} */ ([['all the same time', () => 5000], ['pairs', (i) => 5000 + Math.floor(i / 2)], ['groups of seven', (i) => 5000 + Math.floor(i / 7)]])) {
+    all.forEach((id, i) => { setTime.run(time(i), id); });
+    for (const limit of [2, 50]) {
+      const seen = await walk(admin, limit);
+      ok(seen.length === all.length && new Set(seen).size === all.length, `#785 ${name}, pages of ${limit}: every archived chat once`, `${seen.length} of ${all.length}`);
+    }
+    const own = await walk(alice, 1), wanted = (await get(alice, '/api/conversations?view=archive&limit=500')).body.conversations;
+    ok(own.length === wanted.length && new Set(own).size === own.length, `#785 ${name}: the same for the chats of one user`, `${own.length} of ${wanted.length}`);
+  }
+  for (const t of times) setTime.run(t.updated, t.id);
+}
 r = await get(admin, '/api/conversations?view=archive&limit=99999');
 ok(r.body.conversations.length === 253, 'limit is capped (500) and still returns everything there is');
 r = await get(admin, '/api/conversations?view=archive&limit=x&before=-5');

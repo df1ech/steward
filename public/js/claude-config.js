@@ -1,11 +1,12 @@
 // Claude configuration page (admin): MCP servers add/import/remove, editor for commands/skills/agents and CLAUDE.md,
 // read-only view of the effective hooks. The server checks everything again; this page only shows and asks.
 import { api, notification, notLoggedIn } from './api.js';
-import { t, translatePage, applySiteLanguage } from './language.js';
+import { t, translatePage } from './language.js';
 import { linkNavigation } from './back.js';
 import { linkMenu } from './menu.js';
 import { $, dateTime, latest } from './util.js';
 import { leaveOk } from './edit-guard.js';
+import { siteReady } from './page-start.js';
 
 const st = { tab: 'mcp', edit: null, dirty: false };
 const turn = latest(); // the file in the editor now
@@ -99,10 +100,12 @@ async function importServers() {
 // ---------- commands, skills, agents and CLAUDE.md: one editor ----------
 const TEMPLATE = { command: '---\ndescription: \n---\n\n', skill: '---\nname: \ndescription: \n---\n\n', agent: '---\nname: \ndescription: \n---\n\n' };
 
+const listingFiles = latest(), listingMd = latest(); // the list of the kind chosen last, not of the slowest answer (#861)
 async function loadFiles() {
-  const kind = inputEl('cc-kind').value;
+  const kind = inputEl('cc-kind').value, current = listingFiles();
   let r;
-  try { r = await api('GET', `/api/claude-config/files/${kind}`); } catch (e) { fail(e); return; }
+  try { r = await api('GET', `/api/claude-config/files/${kind}`); } catch (e) { if (current()) fail(e); return; }
+  if (!current()) return;
   const ul = $('cc-file-list'); ul.replaceChildren();
   for (const x of r.entries) {
     const detail = [x.readOnly ? t('link, read only') : '', x.deleted ? t('deleted') : '', dateTime(x.changed)].filter(Boolean).join(' · ');
@@ -112,8 +115,10 @@ async function loadFiles() {
 }
 
 async function loadMd() {
+  const current = listingMd();
   let r;
-  try { r = await api('GET', '/api/claude-config/claude-md'); } catch (e) { fail(e); return; }
+  try { r = await api('GET', '/api/claude-config/claude-md'); } catch (e) { if (current()) fail(e); return; }
+  if (!current()) return;
   const ul = $('cc-md-list'); ul.replaceChildren();
   for (const f of r.files) {
     const detail = [f.order ? `#${f.order}` : '', SCOPES()[f.scope] || f.scope, f.exists ? dateTime(f.changed) : t('does not exist yet'), f.editable ? '' : f.reason].filter(Boolean).join(' · ');
@@ -121,6 +126,7 @@ async function loadMd() {
     li.append(elem('span', { className: 'explanation', textContent: ` ${detail}` }));
     ul.append(li);
   }
+  if (r.truncated) ul.append(elem('li', { className: 'explanation', textContent: t('The folder is large: not every subfolder was searched.') }));
   if (!ul.children.length) ul.append(empty());
 }
 
@@ -188,14 +194,20 @@ async function saveEdit() {
 
 async function removeEdit() {
   const e = st.edit;
-  if (!e || !confirm(t("Delete '{n}'? Steward keeps the last version.", { n: e.name }))) return;
+  if (!e || !leaveOk(st.dirty) || !confirm(t("Delete '{n}'? Steward keeps the last version.", { n: e.name }))) return;
   try { await api('POST', `${editUrl(e)}/remove`, { version: e.version }); note('ok', t('Deleted.')); showTab('files'); } catch (x) { fail(x); }
 }
 
 async function restoreEdit() {
   const e = st.edit, id = inputEl('cc-edit-versions').value;
-  if (!e || !id || !confirm(t('Put this version back? The current content is kept as a version too.'))) return;
-  try { await api('POST', `${editUrl(e)}/restore`, { id, version: e.version }); note('ok', t('Version restored.')); openEdit(e); } catch (x) { fail(x); }
+  // Typed text is in no version: ask for it first (#709).
+  if (!e || !id || !leaveOk(st.dirty) || !confirm(t('Put this version back? The current content is kept as a version too.'))) return;
+  const current = turn.peek(), sent = inputEl('cc-edit-text').value;
+  try {
+    await api('POST', `${editUrl(e)}/restore`, { id, version: e.version });
+    note('ok', t('Version restored.'));
+    if (current() && inputEl('cc-edit-text').value === sent) openEdit(e); // typed on meanwhile: that stays, saving then reports the change
+  } catch (x) { fail(x); }
 }
 
 // ---------- hooks (read only) ----------
@@ -236,4 +248,4 @@ addEventListener('beforeunload', (e) => { if (st.dirty) e.preventDefault(); });
 translatePage();
 linkNavigation();
 linkMenu();
-api('GET', '/api/settings').then((i) => applySiteLanguage(i)).catch(() => {}).finally(() => showTab('mcp'));
+siteReady().finally(() => showTab('mcp'));

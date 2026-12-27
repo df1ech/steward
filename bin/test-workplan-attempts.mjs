@@ -144,7 +144,7 @@ for (const [name, answer, model, label] of [['ok-before', DONE, 'sonnet', 'a suc
 // ---- #519: ahead of the weekly schedule Haiku still moves up to Sonnet ----
 {
   note('seven_day', 0.5, Date.now() + 6 * 86_400_000, 'event');
-  writePlan('week', [item('zoek en lees de logregels')]);
+  writePlan('week', [item('zoek en lees de logregels, niets wijzigen')]);
   const parent = start('week');
   const sub = subOf(parent, 1);
   ok(/haiku/.test(choice(sub).model), '#519 the reading item starts on Haiku', JSON.stringify(choice(sub)));

@@ -73,11 +73,32 @@ for (const [body, why] of [['exit 255', 'an unreachable host'], ['exit 0', 'an e
   ok(r.status === 1 && fs.readFileSync(OUT, 'utf8') === before, `${why}: error, the old list stays`, r.stderr.trim());
 }
 fakeSsh(GUESTS);
-for (const [text, why] of [['[proxmox]\nssh = "-oProxyCommand=x"\n', 'an option as host'], ['[[machine]]\nname = "a"\nip = ["192.0.2.5"]\n[[machine]]\nname = "b"\nip = ["192.0.2.5"]\n', 'one address for two machines'],
+for (const [text, why] of [['[proxmox]\nssh = "-oProxyCommand=x"\n', 'an option as host'],
   ['[[machine]]\nip = ["192.0.2.5"]\n', 'a machine without a name'], ['[[machine]]\nname = "a"\nuser = "x"\n', 'an unknown key'], ['not toml', 'a broken config']]) {
   fs.writeFileSync(CONF, text);
   r = run();
   ok(r.status === 1 && fs.readFileSync(OUT, 'utf8') === before && !/Traceback/.test(r.stderr), `refused: ${why}`, r.stderr.trim());
+}
+// One odd entry costs only itself: the rest of the list is written, and what is left out is named (#724).
+const toml = (list) => list.map(([name, ip = [], hostnames = []]) => `[[machine]]\nname = ${JSON.stringify(name)}\nip = ${JSON.stringify(ip)}\nhostnames = ${JSON.stringify(hostnames)}\n`).join('');
+const good = ['good', ['192.0.2.1'], ['good']];
+const long = 'windows-server-2025-build-agent1 (VM 130)';
+for (const [what, list, expect, named] of /** @type {[string, any[][], string, RegExp][]} */ ([
+  ['a name of over 40 characters', [good, [long, ['192.0.2.30']]], 'good:192.0.2.1:good', /not a usable machine name: 'windows-server/],
+  ['a name with a slash', [good, ['a/b', ['192.0.2.30']]], 'good:192.0.2.1:good', /not a usable machine name: 'a\/b'/],
+  ['an empty name after a space', [[' x', ['192.0.2.30']], good], 'good:192.0.2.1:good', /not a usable machine name/],
+  ['a clone with the same host name', [good, ['dns', ['192.0.2.10'], ['dns']], ['dns2', ['192.0.2.11'], ['dns']]], 'good:192.0.2.1:good dns:192.0.2.10: dns2:192.0.2.11:', /hostnames 'dns' left out, belongs to dns and dns2/],
+  ['a stopped guest with the same address', [good, ['dns', ['192.0.2.5'], ['dns']], ['old', ['192.0.2.5'], ['old']]], 'good:192.0.2.1:good dns::dns old::old', /ip '192\.0\.2\.5' left out, belongs to dns and old/],
+  ['three with one address', [good, ['a', ['192.0.2.5']], ['b', ['192.0.2.5']], ['c', ['192.0.2.5']]], 'good:192.0.2.1:good a:: b:: c::', /belongs to a and b and c/],
+  ['two with one name and address', [good, ['twin', ['192.0.2.5']], ['twin', ['192.0.2.5']]], 'good:192.0.2.1:good twin:: twin::', /belongs to twin and twin/],
+  ['an address that a left-out machine also claims', [good, ['a', ['192.0.2.5']], [long, ['192.0.2.5']]], 'good:192.0.2.1:good a::', /belongs to a and windows/],
+  ['the same address twice in one machine', [['a', ['192.0.2.5', '192.0.2.5'], ['A', 'a']]], 'a:192.0.2.5:a', /^$/],
+  ['a host name and an address that are none', [['a', ['999.0.0.1'], ['a b']], good], 'a:: good:192.0.2.1:good', /a: ip '999\.0\.0\.1' left out/],
+])) {
+  fs.writeFileSync(CONF, toml(list));
+  r = run();
+  const got = r.status === 0 ? machines().map((x) => `${x.name}:${(x.ip ?? []).join()}:${(x.hostnames ?? []).join()}`).join(' ') : `exit ${r.status}`;
+  ok(got === expect && named.test(r.stderr.trim()), `left out on its own: ${what}`, `${got} | ${r.stderr.trim().slice(0, 160)}`);
 }
 fs.writeFileSync(CONF, '[[machine]]\nname = "nas"\nip = ["192.0.2.10"]\n');
 ok(run().status === 0 && machines().length === 1, 'without [proxmox] only the machines of the config');

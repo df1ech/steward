@@ -1,6 +1,6 @@
 // Header overflow (steward 1.28): when the chat header gets too narrow, the lowest-priority buttons move (the real DOM
 // nodes, never clones) into the ⋯ menu and move back when there is room again. Priority: data-overflow="n", higher stays longer.
-import { t } from './language.js';
+import { fixedText, t } from './language.js';
 
 const MIN_TITLE = 60; // px the title may shrink to before buttons have to go
 const MARGIN = 8;     // hysteresis: moving back needs this much extra room
@@ -20,7 +20,7 @@ export function initHeadOverflow({ head, list, close = () => {}, title = head.qu
   section.className = 'overflow-section hidden';
   const label = document.createElement('div');
   label.className = 'overflow-label';
-  label.textContent = t('Bar');
+  fixedText(label, 'Bar');
   section.append(label);
   list.prepend(section);
 

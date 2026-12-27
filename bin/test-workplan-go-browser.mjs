@@ -5,13 +5,13 @@
 // requires: playwright
 import './fixtures/env.mjs';
 import { launch, ok, finish, now, api, open, VIEWPORTS } from './fixtures/turn-view.mjs';
-import { stubbedContext } from './fixtures/browser.mjs';
+import { stubbedContext, shotPath } from './fixtures/browser.mjs';
 
 const GO = [
   { id: 'p1', sub: 's1', point: 2, tool: 'Bash', machine: 'pve', caption: 'run command on pve: systemctl restart x', digest: 'd1', since: now },
   { id: 'p2', sub: 's2', point: 3, tool: 'Edit', machine: 'local', caption: 'edit file: /etc/very/long/path/that/goes/on/and/on/and/on/and/on/and/on/file.conf', digest: 'd2', since: now },
 ];
-const WAITING = { ok: true, waiting: GO.map((g) => ({ ...g, input: JSON.stringify({ command: 'systemctl restart x', description: 'restart' }, null, 1) })) };
+const WAITING = { ok: true, waiting: GO.map((g) => ({ ...g, whole: true, input: JSON.stringify({ command: 'systemctl restart x', description: 'restart' }, null, 1) })) };
 const STATE = { name: 'plan-x', current: '2, 3', total: 4, sub: 's1', active: [{ point: 2, sub: 's1' }, { point: 3, sub: 's2' }], stopped: false, status: 'waiting_permission', go: GO, ready: 1, done: [1], failed: [] };
 
 const browser = await launch();
@@ -30,7 +30,7 @@ for (const [name, view] of VIEWPORTS) {
   const over = await page.evaluate(() => { const e = document.getElementById('workplan-go'); const r = e.getBoundingClientRect(); return { sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, right: r.right, vw: innerWidth, cards: [...e.querySelectorAll('button')].map((b) => { const q = b.getBoundingClientRect(); return [Math.round(q.width), Math.round(q.height)]; }) }; });
   ok(over.sw <= over.cw && over.right <= over.vw + 1, `${name}: no horizontal overflow`, JSON.stringify(over).slice(0, 200));
   ok(over.cards.every(([w, h]) => w >= 40 && h >= 20 && w < over.vw * 0.8), `${name}: the buttons are real buttons (not squeezed, not full width)`, JSON.stringify(over.cards));
-  await page.screenshot({ path: `shots/workplan-go-${name}.png` });
+  await page.screenshot({ path: shotPath(`workplan-go-${name}.png`) });
   // Escape (#259) never answers a waiting question of a sub-chat: no answer and no permission post, the list stays
   await page.locator('#workplan-go .go-card').first().locator('.go-allow').focus();
   await page.keyboard.press('Escape');

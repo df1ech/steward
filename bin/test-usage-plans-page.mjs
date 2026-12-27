@@ -5,8 +5,7 @@
 // requires: playwright
 // Needs playwright + a Chromium (skipped with exit 77 if not installed). Uses a stub API, no running Steward needed.
 import './fixtures/env.mjs';
-import fs from 'node:fs';
-import { loadChromium, reporter, stubbedContext, stubConversation } from './fixtures/browser.mjs';
+import { loadChromium, reporter, stubbedContext, stubConversation, shotPath } from './fixtures/browser.mjs';
 import { parallelPlan } from './fixtures/plan-parallel.mjs';
 
 const chromium = await loadChromium();
@@ -27,7 +26,6 @@ const chatApi = {
   '/api/usage': { limits: { unifiedWindows: { five_hour: { utilization: 0.7, resetsAt: Math.round((now + 2.5 * H) / 1000) }, seven_day: { utilization: 0.1, resetsAt: Math.round((now + 6 * 24 * H) / 1000) } } } },
   '/api/commands': [], '/api/search': { conversations: [], messages: [] },
 };
-fs.mkdirSync('shots', { recursive: true });
 const browser = await chromium.launch();
 const quiet = (page, problems) => {
   page.on('pageerror', (e) => problems.push(`script: ${e.message}`));
@@ -78,7 +76,7 @@ for (const width of [360, 1000]) {
     ok(size[0] >= 44 && size[1] >= 44, `${w}: step circles are at least 44x44 on the phone`, size.join('x'));
   }
   ok(problems.length === 0, `${w}: no script or CSP errors (chat)`, problems.join(' | ').slice(0, 200));
-  await page.screenshot({ path: `shots/usage-chat-${width}.png` }).catch(() => {});
+  await page.screenshot({ path: shotPath(`usage-chat-${width}.png`) }).catch(() => {});
   await ctx.close();
 
   // ---- status page meters
@@ -124,7 +122,7 @@ for (const width of [360, 1000]) {
     ok(h >= 44, `${w}: cards are at least 44 px high on the phone`, String(h));
     ok(await bp.evaluate(() => { const r = document.querySelector('#board-toggle').getBoundingClientRect(); return r.width >= 44 && r.height >= 44; }), `${w}: the board toggle is at least 44x44`);
   }
-  await bp.screenshot({ path: `shots/usage-board-${width}.png` }).catch(() => {});
+  await bp.screenshot({ path: shotPath(`usage-board-${width}.png`) }).catch(() => {});
   // the plan moves on: item 2 done. The event arrives; the board reads the plan again, with no reload.
   stage = 2; release();
   await bp.waitForFunction(() => document.querySelectorAll('#board .wp-col.done .wp-card').length === 2, null, { timeout: 8000 }).catch(() => {});

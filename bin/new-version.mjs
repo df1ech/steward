@@ -18,19 +18,25 @@ else if (/^\d+\.\d{2}$/.test(old)) { const [h, d] = old.split('.').map(Number); 
 else { console.error(`VERSION has an unexpected form: ${old}`); process.exit(1); }
 const fresh = `${n.h}.${String(n.d).padStart(2, '0')}`;
 
-fs.writeFileSync(path.join(HERE, 'VERSION'), fresh + '\n');
-const pj = JSON.parse(fs.readFileSync(path.join(HERE, 'package.json'), 'utf8'));
+// Everything is read and checked before the first write: an error never leaves a half-raised version.
+const fail = (why) => { console.error(`${why}; nothing was changed.`); process.exit(1); };
+const readSource = (name) => { try { return fs.readFileSync(path.join(HERE, name), 'utf8'); } catch (e) { return fail(`cannot read ${name} (${e.code})`); } };
+const pj = JSON.parse(readSource('package.json'));
 pj.version = `${n.h}.${n.d}.0`; // semver form of the same version (0.10 = 0.10.0)
-fs.writeFileSync(path.join(HERE, 'package.json'), JSON.stringify(pj, null, 2) + '\n');
+const writes = { VERSION: `${fresh}\n`, 'package.json': `${JSON.stringify(pj, null, 2)}\n` };
 
 // The offline page's cache is renamed with every version, so its files are fetched again (#452).
-const sw = path.join(HERE, 'public/sw.js');
-if (fs.existsSync(sw)) fs.writeFileSync(sw, fs.readFileSync(sw, 'utf8').replace(/(const CACHE = 'steward-offline-)[^']*'/, `$1${fresh}'`));
+if (fs.existsSync(path.join(HERE, 'public/sw.js'))) {
+  const CACHE_NAME = /(const CACHE = 'steward-offline-)[^']*'/;
+  const sw = readSource('public/sw.js');
+  if (!CACHE_NAME.test(sw)) fail('public/sw.js has no cache name to rename');
+  writes['public/sw.js'] = sw.replace(CACHE_NAME, `$1${fresh}'`);
+}
 
-const cl = path.join(HERE, 'CHANGELOG.md');
-const text = fs.readFileSync(cl, 'utf8');
+const text = readSource('CHANGELOG.md');
 const date = new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
 const block = `## ${fresh} (${date})\n\n${points.map((p) => `- ${p}`).join('\n')}\n\n`;
 const i = text.indexOf('\n## ');
-fs.writeFileSync(cl, i < 0 ? text + '\n' + block : text.slice(0, i + 1) + block + text.slice(i + 1));
+writes['CHANGELOG.md'] = i < 0 ? text + '\n' + block : text.slice(0, i + 1) + block + text.slice(i + 1);
+for (const [name, content] of Object.entries(writes)) fs.writeFileSync(path.join(HERE, name), content);
 console.log(`${old} -> ${fresh}`);

@@ -5,6 +5,7 @@ BACKUP_DIR=/srv/backup/steward
 BACKUP_OWNER=backup              # owner of the archives
 BACKUP_MOUNT=/srv/backup         # must be a mount point, otherwise nothing is written (empty = no check)
 BACKUP_KEEP=21
+BACKUP_KEEP_MIN=7                # never pruned below this, whatever Steward asks
 # Local model host (lib/local.js, config [local_llm]; LLM_DIR = local_llm.models_dir, LLM_USER = local_llm.run_user):
 LLM_DIR=/srv/llm
 LLM_USER=llm

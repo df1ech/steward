@@ -2,7 +2,8 @@
 import { t } from './language.js';
 import { api } from './api.js';
 import { readNotification } from './notification.js';
-import { $, $field, PANEL, growth } from './chat-core.js';
+import { PANEL, st } from './chat-core.js';
+import { saveDraft, setComposer } from './chat-draft.js';
 import { open } from './chat-open.js';
 
 // /nieuw?melding=… (the alert link of the monitoring) redirects to /#m=<base64url>. Remove it from the address bar right away and keep it in sessionStorage
@@ -24,8 +25,9 @@ export async function notificationChat() {
   await api('PATCH', `/api/conversations/${id}`, { title: `${t('Alert:')} ${m.host} ${m.service}`.trim() });
   await open(id);
   const what = m.service ? `${m.host} / ${m.service}` : m.host;
-  $field('text').value = m.output
+  // As a draft (#844), and only into the box of this new chat: the user may have moved on meanwhile.
+  const text = m.output
     ? t('Alert from {bron}: {wat} is {toestand}: {uitvoer}. Do the read-only checks yourself (logs, status) and tell me what is going on.', { bron: m.source, wat: what, toestand: m.state, uitvoer: m.output })
     : t('Alert from {bron}: {wat} is {toestand}. Do the read-only checks yourself (logs, status) and tell me what is going on.', { bron: m.source, wat: what, toestand: m.state });
-  growth(); $('text').focus();
+  if (st.conversation === id) setComposer(text); else saveDraft(id, text);
 }

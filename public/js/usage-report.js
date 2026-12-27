@@ -3,6 +3,7 @@
 import { api } from './api.js';
 import { t, loc } from './language.js';
 import { $, makeEl, latest } from './util.js';
+import { later, siteReady, transient } from './page-start.js';
 
 const DAY_MS = 86400000;
 const GROUP_LABEL = { day: 'per day', model: 'per model', chat: 'per chat', kind: 'per kind', workplan: 'per work plan' };
@@ -29,6 +30,12 @@ function select(id, options, value) {
   return s;
 }
 
+// The line above the bars: the totals, and from when on they can be trusted.
+const dayOf = (time) => new Date(time).toLocaleDateString(loc());
+const totalLine = (r, total) => t('{c} in {n} turns, {k} tokens', { c: money(total.cost), n: count(total.turns), k: count(total.tokens) })
+  + (r?.since ? ` · ${t('tokens counted since {d}', { d: dayOf(r.since) })}` : '')
+  + (r?.tooHighBefore ? ` · ${t('costs before {d} can be too high', { d: dayOf(r.tooHighBefore) })}` : '');
+
 // Builds the section inside `host` and loads it; a failing request shows a line instead of breaking the page.
 export function mountUsage(host) {
   const group = select('usage-group', Object.entries(GROUP_LABEL).map(([k, v]) => [k, t(v)]), 'day');
@@ -45,13 +52,12 @@ export function mountUsage(host) {
     let r;
     try { r = await api('GET', `/api/usage/stats?group=${encodeURIComponent(group.value)}&from=${to - days * DAY_MS}&to=${to}`); } catch (e) {
       if (!current()) return;
-      sum.textContent = t('Usage could not be loaded: {f}', { f: e.message }); body.replaceChildren(); return;
+      sum.textContent = t('Usage could not be loaded: {f}', { f: e.message }); body.replaceChildren(); if (transient(e)) later('usage', load); return;
     }
     if (!current()) return;
     // An older server or an error page gives no report: show nothing rather than break the status page.
     const total = r?.total || { cost: 0, turns: 0, tokens: 0 }, rows = Array.isArray(r?.rows) ? r.rows : [];
-    sum.textContent = t('{c} in {n} turns, {k} tokens', { c: money(total.cost), n: count(total.turns), k: count(total.tokens) })
-      + (r?.since ? ` · ${t('tokens counted since {d}', { d: new Date(r.since).toLocaleDateString(loc()) })}` : '');
+    sum.textContent = totalLine(r, total);
     const shown = GROUP_LABEL[r?.group] ? r.group : group.value;
     body.replaceChildren(shown === 'day' ? bars(rows) : table(shown, rows));
   };
@@ -96,4 +102,4 @@ function table(group, rows) {
 }
 
 const host = $('usage-part');
-if (host) mountUsage(host);
+if (host) siteReady().then(() => mountUsage(host));

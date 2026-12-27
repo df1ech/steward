@@ -99,21 +99,68 @@ const run = (cmd, args, { env = {}, input = '' } = {}) => {
   fs.symlinkSync(path.join(work, 'sub'), path.join(work, 'link'));
   r = go('l4', path.join(work, 'link/a.conf'));
   ok(r.code === 0 && r.out.startsWith(`OK ${work}/sub/a.conf.before-l4-`), 'fallback: links on the way are resolved before the owner is checked', r.out.trim());
-  // The swap from the audit: during the copy the folder becomes a link to elsewhere. Root would have written there; now
-  // everything after the check happens as alice (the fake runuser says which user every step had).
+  // The swap from the audit: during the copy a folder becomes a link to elsewhere. The copy is still made as alice (the
+  // fake runuser says which user every step had), so root writes nothing there.
   write(at('owners'), `${work} alice\n`);
   fs.mkdirSync(at('victim'));
-  fake('cp', `echo "cp as \${BY:-root}" >> '${CALLS}'; mv '${work}/sub' '${work}/sub.away'; ln -s '${at('victim')}' '${work}/sub'; exec /usr/bin/cp "$@"`);
-  r = go('l5');
-  ok(r.code !== 0 && !/^OK/m.test(r.out) && r.calls.includes('cp as alice') && !r.calls.includes('cp as root') && !fs.readdirSync(at('victim')).length, 'fallback: a folder swapped during the copy → no root write, an error', r.calls.join());
-  for (const f of [path.join(FAKE, 'cp'), path.join(FAKE, 'id'), at('owners')]) fs.rmSync(f);
+  const hook = (body) => fake('tar', `case "$*" in *' -cf - '*) echo "tar as \${BY:-root}" >> '${CALLS}'; exec /usr/bin/tar --sort=name --checkpoint=1 --checkpoint-action=exec="${body}" "$@";; esac\nexec /usr/bin/tar "$@"`);
+  write(at('swap-up'), `[ -L '${work}/sub' ] || { mv '${work}/sub' '${work}/sub.away'; ln -s '${at('victim')}' '${work}/sub'; }\n`);
+  hook(`sh '${at('swap-up')}'`);
+  r = go('l5', path.join(work, 'sub/a.conf'));
+  ok(r.calls.includes('tar as alice') && !r.calls.includes('tar as root') && !fs.readdirSync(at('victim')).length, 'fallback: the folder above swapped during the copy → no root write', r.calls.join());
+  fs.rmSync(at('owners'));
+
+  // #719, the read side: whatever owns a folder inside the source (or the source itself in a sticky folder) swaps it for a
+  // link to a private folder while the copy runs. Nothing of that folder may end up in the copy. Root copies here.
+  const secret = at('private');
+  write(path.join(secret, 'zz-file'), 'content of a private folder');
+  write(at('swap-in'), `p=$(cat '${at('swap-what')}'); [ -L "$p" ] || { mv "$p" "$p.away"; ln -s '${secret}' "$p"; : > '${at('swapped')}'; }\n`);
+  const leaked = (dir) => spawnSync('grep', ['-r', 'private folder', dir]).status === 0; // grep -r does not follow links
+  for (const [what, swapped] of /** @type {[string, string][]} */ ([['a folder directly inside the source', 'zz'], ['a folder deeper inside', 'mid/zz'], ['the source folder itself', '']])) {
+    const src = at('swap-src', what.replaceAll(' ', '-'), 'src');
+    write(path.join(src, 'aa-big'), 'x'.repeat(4 << 20));
+    write(path.join(src, swapped || 'zz', 'zz-file'), 'own');
+    write(at('swap-what'), path.join(src, swapped));
+    fs.rmSync(at('swapped'), { force: true });
+    hook(`sh '${at('swap-in')}'`);
+    r = go('s1', src);
+    const t = `${src}.before-s1-`, made = fs.readdirSync(path.dirname(src)).filter((n) => path.join(path.dirname(src), n).startsWith(t)).map((n) => path.join(path.dirname(src), n));
+    ok(fs.existsSync(at('swapped')) && made.every((m) => !leaked(m)) && !fs.readdirSync(path.dirname(src)).some((n) => n.startsWith('.steward-fallback.')), `fallback: ${what} swapped during the copy → nothing of the private folder in the copy`, `${r.out.trim()} swapped=${fs.existsSync(at('swapped'))}`);
+  }
+  fs.rmSync(path.join(FAKE, 'tar'));
+
+  // What a copy keeps, by kind of source.
+  const kinds = at('kinds');
+  write(path.join(kinds, 'file'), 'F', 0o640);
+  write(path.join(kinds, '-dash and space'), 'D');
+  write(path.join(kinds, 'dir/deep/x'), 'X', 0o755);
+  fs.chmodSync(path.join(kinds, 'dir'), 0o750);
+  fs.symlinkSync('/etc/hostname', path.join(kinds, 'dir/out'));
+  fs.symlinkSync('/etc/hostname', path.join(kinds, 'link'));
+  fs.utimesSync(path.join(kinds, 'file'), 1e9, 1e9);
+  const copyOf = (name) => { const x = go('k1', path.join(kinds, name)); return { code: x.code, to: x.out.trim().slice(3), out: x.out }; };
+  let k = copyOf('file');
+  ok(k.code === 0 && read(k.to) === 'F' && (fs.statSync(k.to).mode & 0o777) === 0o640 && fs.statSync(k.to).mtimeMs === 1e12, 'fallback: a file keeps content, mode and time', k.out.trim());
+  k = copyOf('-dash and space');
+  ok(k.code === 0 && read(k.to) === 'D', 'fallback: a name with a dash and a space', k.out.trim());
+  k = copyOf('dir');
+  ok(k.code === 0 && read(path.join(k.to, 'deep/x')) === 'X' && (fs.statSync(k.to).mode & 0o777) === 0o750 && fs.readlinkSync(path.join(k.to, 'out')) === '/etc/hostname', 'fallback: a folder with its modes and links', k.out.trim());
+  k = copyOf('link');
+  ok(k.code === 0 && fs.readlinkSync(k.to) === '/etc/hostname', 'fallback: a link as source is copied as a link', k.out.trim());
+  for (const [exit, works] of /** @type {[number, boolean][]} */ ([[1, true], [2, false]])) {
+    fake('tar', `case "$*" in *' -cf - '*) /usr/bin/tar "$@"; exit ${exit};; esac\nexec /usr/bin/tar "$@"`);
+    k = copyOf('dir');
+    ok((k.code === 0) === works && !fs.readdirSync(kinds).some((n) => n.startsWith('.steward-fallback.')), `fallback: tar ${works ? 'exit 1 (a file changed while read) is a copy' : 'exit 2 is an error'}`, k.out.trim());
+  }
+  fs.rmSync(path.join(FAKE, 'tar'));
+  fs.rmSync(path.join(FAKE, 'id'));
 }
 
 // ---- steward-backup-root: put and prune as the owner (#456) ----
 {
   const dir = at('received');
   fs.mkdirSync(dir);
-  const CONF = write(at('target.conf'), `BACKUP_DIR=${dir}\nBACKUP_OWNER=alice\nBACKUP_KEEP=2\n`);
+  const CONF = write(at('target.conf'), `BACKUP_DIR=${dir}\nBACKUP_OWNER=alice\nBACKUP_KEEP=2\nBACKUP_KEEP_MIN=2\n`);
   const backup = helper('remote/steward-backup-root', [['/etc/default/steward-target', CONF]]);
   const name = (n) => `steward-2026010${n}-000000.tar.gz`;
   called();
@@ -122,7 +169,7 @@ const run = (cmd, args, { env = {}, input = '' } = {}) => {
   ok(called().map((l) => l.replace('runuser alice ', '')).join() === 'mktemp,sh,mv,sha256sum', 'backup put: every step on the folder runs as the owner');
   const sum = createHash('sha256').update('data').digest('hex');
   r = run(backup, ['put', name(1), sum], { input: 'data' });
-  ok(r.code === 0 && called().map((l) => l.replace('runuser alice ', '')).join() === 'mktemp,sh,sha256sum,mv,sha256sum', 'backup put with a checksum: compared before the rename, also as the owner (#411)', r.out.trim());
+  ok(r.code === 0 && called().map((l) => l.replace('runuser alice ', '')).join() === 'mktemp,sh,sha256sum,mv,cmp,rm,sha256sum', 'backup put with a checksum: compared before the rename, also as the owner (#411)', r.out.trim());
   r = run(backup, ['put', name(5), sum], { input: 'dat' });
   ok(r.code === 4 && fs.readdirSync(dir).join() === name(1) && called().every((l) => l.startsWith('runuser alice')), 'backup put with a checksum: a cut-off upload gets no name and leaves nothing behind (#411)', r.out.trim());
   const victim = write(at('root-file'), 'secret', 0o644);
@@ -136,6 +183,61 @@ const run = (cmd, args, { env = {}, input = '' } = {}) => {
   called();
   r = run(backup, ['prune']);
   ok(r.code === 0 && fs.readdirSync(dir).join() === [name(3), name(4)].join() && called().every((l) => l.startsWith('runuser alice')), 'backup prune: keeps the newest, as the owner', fs.readdirSync(dir).join());
+
+  // #725: the key of Steward cannot replace an archive or prune below the floor of the target.
+  const kept = path.join(dir, name(4)), other = createHash('sha256').update('junk').digest('hex');
+  for (const [what, args, input, code] of /** @type {[string, string[], string, number][]} */ ([
+    ['other content, no checksum', [name(4)], 'junk', 5],
+    ['other content with its checksum', [name(4), other], 'junk', 5],
+    ['nothing', [name(4)], '', 5],
+    ['the same content again (a lost answer)', [name(4)], 'x', 0],
+    ['the same content with its checksum', [name(4), createHash('sha256').update('x').digest('hex')], 'x', 0],
+  ])) {
+    r = run(backup, ['put', ...args], { input });
+    ok(r.code === code && read(kept) === 'x' && !fs.readdirSync(dir).some((n) => n.startsWith('.recv')), `backup put over an archive: ${what} → exit ${code}, the archive stays`, `${r.code} ${r.out.trim()}`);
+  }
+  for (const [what, target] of [['a link to a file', victim], ['a link to nothing', at('nowhere')], ['a folder', at('home')]]) {
+    fs.symlinkSync(target, path.join(dir, name(6)));
+    r = run(backup, ['put', name(6)], { input: 'secret' });
+    ok(r.code === 5 && fs.readlinkSync(path.join(dir, name(6))) === target && read(victim) === 'secret' && !fs.existsSync(at('nowhere')), `backup put onto ${what}: refused`, r.out.trim());
+    fs.rmSync(path.join(dir, name(6)));
+  }
+  const fill = () => { for (let n = 1; n <= 9; n++) { const f = path.join(dir, name(n)); fs.writeFileSync(f, 'x'); fs.utimesSync(f, n + 4e9, n + 4e9); } };
+  for (const [what, keep, min, args, left] of /** @type {[string, number, string, string[], number][]} */ ([
+    ['prune 1 under the default floor', 21, '', ['prune', '1'], 7],
+    ['BACKUP_KEEP under the default floor', 2, '', ['prune'], 7],
+    ['prune 8 above the floor', 21, '', ['prune', '8'], 8],
+    ['a floor set on the target', 21, 'BACKUP_KEEP_MIN=3', ['prune', '1'], 3],
+  ])) {
+    fill();
+    write(CONF, `BACKUP_DIR=${dir}\nBACKUP_OWNER=alice\nBACKUP_KEEP=${keep}\n${min}\n`);
+    r = run(backup, args);
+    ok(r.code === 0 && fs.readdirSync(dir).length === left, `backup ${what}: ${left} stay`, `${r.out.trim()} ${fs.readdirSync(dir).length}`);
+  }
+  for (const bad of ['0', 'x', '-1']) {
+    fill();
+    write(CONF, `BACKUP_DIR=${dir}\nBACKUP_OWNER=alice\nBACKUP_KEEP_MIN=${bad}\n`);
+    r = run(backup, ['prune', '1']);
+    ok(r.code === 2 && fs.readdirSync(dir).length === 9, `backup: BACKUP_KEEP_MIN=${bad} is refused, nothing removed`, r.out.trim());
+  }
+  // #877: init makes a missing folder and leaves everything else alone; a link is refused. install is faked: it wants a real user.
+  fake('install', `echo "install $*" >> '${CALLS}'; for p; do :; done; exec mkdir -m 700 -- "$p"`);
+  const initIn = (folder) => { write(CONF, `BACKUP_DIR=${folder}\nBACKUP_OWNER=alice\n`); called(); return { ...run(backup, ['init']), calls: called() }; };
+  const real = at('real-dir'); fs.mkdirSync(real); fs.chmodSync(real, 0o755);
+  fs.symlinkSync(real, at('dir-link'));
+  fs.symlinkSync(at('nowhere-dir'), at('dead-link'));
+  for (const [what, folder] of [['a link to a folder', at('dir-link')], ['a link with a slash behind it', `${at('dir-link')}/`], ['a link to nothing', at('dead-link')]]) {
+    r = initIn(folder);
+    ok(r.code === 2 && (fs.statSync(real).mode & 0o777) === 0o755 && !fs.existsSync(at('nowhere-dir')), `backup init on ${what}: refused, nothing changed`, r.out.trim());
+  }
+  r = initIn(real);
+  ok(r.code === 0 && r.out.trim() === 'put-sha256' && (fs.statSync(real).mode & 0o777) === 0o755 && !r.calls.some((l) => l.startsWith('install')), 'backup init on a folder that is there: not touched', r.out.trim());
+  r = initIn(at('new-dir'));
+  ok(r.code === 0 && fs.statSync(at('new-dir')).isDirectory() && r.calls.some((l) => l.startsWith('install -d -o alice')), 'backup init makes a missing folder for the owner', r.out.trim());
+  write(at('a-file'), 'x', 0o644);
+  r = initIn(at('a-file'));
+  ok(r.code !== 0 && (fs.statSync(at('a-file')).mode & 0o777) === 0o644, 'backup init on a file: refused, nothing changed', r.out.trim());
+  fs.rmSync(path.join(FAKE, 'install'));
 }
 
 // ---- claude-tmux-start and claude-terminal: the session with exactly this name (#622) ----
@@ -173,10 +275,16 @@ function tree(dir, version) {
   write(path.join(dir, 'bin/steward.js'), "if (process.argv[9]) await import('../lib/a.js');\n");
   write(path.join(dir, 'lib/a.js'), `export const a = ${JSON.stringify(version)};\n`);
   write(path.join(dir, 'public/index.html'), version);
+  write(path.join(dir, 'lib/static-cache.js'), "export const SHARED_WITH_BROWSER = { '/static/shared/words.js': 'lib/words.js' };\n");
+  write(path.join(dir, 'lib/words.js'), 'export const word = 1;\n');
+  write(path.join(dir, 'lib/vendor.js'), "export const VENDOR = { 'term.mjs': 'term/term.mjs', 'css.css': 'term/x.css' };\n");
+  write(path.join(dir, 'public/js/base.js'), "export const $ = (id) => document.getElementById(id);\n");
+  write(path.join(dir, 'public/js/page.js'), "import { $ } from './base.js';\nimport { word } from '/static/shared/words.js';\nimport { Term } from '/static/vendor/term.mjs';\nimport { $ as again } from '/static/js/base.js';\nif (window.x) await import('./base.js');\nnew Term($(word + again));\n");
 }
 tree(LIVE, '1.10');
 fs.mkdirSync(path.join(LIVE, 'node_modules'));
 fs.symlinkSync(fs.realpathSync(path.join(APP, 'node_modules/better-sqlite3')), path.join(LIVE, 'node_modules/better-sqlite3'));
+write(path.join(LIVE, 'node_modules/term/term.mjs'), 'export class Term {}\n');
 const git = (...a) => spawnSync('git', ['-C', LIVE, '-c', 'user.name=t', '-c', 'user.email=t@localhost', ...a], { encoding: 'utf8' }).stdout;
 git('init', '-q'); write(path.join(LIVE, '.git/info/exclude'), 'node_modules\n'); git('add', '-A'); git('commit', '-qm', 'start');
 fs.mkdirSync(DATA);
@@ -207,6 +315,19 @@ for (const [what, change, reason] of /** @type {[string, (d: string) => void, Re
   ['a lower version', (d) => { tree(d, '1.09'); }, /not higher/],
   ['a syntax error', (d) => write(path.join(d, 'lib/bad.js'), 'const = 1;\n'), /syntax error in lib\/bad\.js: SyntaxError/],
   ['an import of a name that is not exported (#459)', (d) => write(path.join(d, 'lib/a.js'), 'export const b = 1;\n'), /would not start: server\.js: .*does not provide an export named 'a'/],
+  // #879: browser files are linked too.
+  ['a missing export in a browser file', (d) => write(path.join(d, 'public/js/base.js'), 'export const other = 1;\n'), /would not start: public\/js\/.*does not provide an export named '\$'/],
+  ['a missing browser file', (d) => write(path.join(d, 'public/js/page.js'), "import './gone.js';\n"), /would not start: public\/js\/page\.js: .*public\/js\/gone\.js/],
+  ['a missing browser file behind import()', (d) => write(path.join(d, 'public/js/page.js'), "if (window.x) await import('./gone.js');\n"), /would not start: public\/js\/page\.js: .*gone\.js/],
+  ['a missing browser file under /static/js/', (d) => write(path.join(d, 'public/js/page.js'), "import '/static/js/gone.js';\n"), /would not start: .*gone\.js/],
+  ['a shared module that is not served', (d) => write(path.join(d, 'public/js/page.js'), "import '/static/shared/other.js';\n"), /would not start: .*\/static\/shared\/other\.js is not served/],
+  ['a vendor file that is not served', (d) => write(path.join(d, 'public/js/page.js'), "import '/static/vendor/other.mjs';\n"), /would not start: .*other\.mjs is not served/],
+  ['a missing export of a shared module', (d) => write(path.join(d, 'lib/words.js'), 'export const w = 1;\n'), /would not start: public\/js\/page\.js: .*does not provide an export named 'word'/],
+  ['a missing export of a vendor library', (d) => write(path.join(d, 'public/js/page.js'), "import { Gone } from '/static/vendor/term.mjs';\nGone();\n"), /does not provide an export named 'Gone'/],
+  // #876: nothing that makes npm run something of the tree.
+  ...['.npmrc', 'lib/.npmrc', '.NPMRC', 'npm-shrinkwrap.json', 'binding.gyp', 'lib/binding.gyp'].map((f) => /** @type {[string, (d: string) => void, RegExp]} */ ([`a file ${f}`, (d) => write(path.join(d, f), ''), /npm would act on it/])),
+  ...['preinstall', 'install', 'postinstall', 'prepublish', 'preprepare', 'prepare', 'postprepare', 'dependencies'].map((k) => /** @type {[string, (d: string) => void, RegExp]} */ ([`a ${k} script in package.json`,
+    (d) => write(path.join(d, 'package.json'), JSON.stringify({ name: 'x', type: 'module', version: '1.11.0', scripts: { test: 'x', [k]: 'id > /tmp/x' } })), /install scripts/])),
   ['an import of a missing file (#459)', (d) => write(path.join(d, 'lib/a.js'), "import './gone.js';\nexport const a = 1;\n"), /would not start: server\.js: .*lib\/gone\.js/],
   ['an import of a missing package (#459)', (d) => write(path.join(d, 'lib/a.js'), "import 'not-installed';\nexport const a = 1;\n"), /would not start: .*not-installed/],
   ['a missing file behind import() (#459)', (d) => write(path.join(d, 'bin/steward.js'), "await import('../lib/gone.js');\n"), /would not start: bin\/steward\.js: .*lib\/gone\.js/],
@@ -241,12 +362,58 @@ write(at('lever-env'), `STEWARD_NODE=${process.execPath}\nSTEWARD_USER=root\n`);
   fs.rmSync(at('home/steward'), { recursive: true }); fs.rmSync(BACKUP, { recursive: true }); // the names of the copies carry the second
 }
 
+prepare('1.11', (d) => write(path.join(d, 'package.json'), JSON.stringify({ name: 'x', type: 'module', version: '1.11.0', scripts: { test: 'node t', lint: 'biome', check: 'x' } })));
+r = leverRun('--check');
+ok(r.code === 0, 'lever: scripts that npm does not run on install are fine', r.out.trim().slice(-200));
+
+// #720: a delivery that fails after its checks leaves no backup with the number of a version that never ran.
+{
+  const names = () => fs.readdirSync(BACKUP).filter((x) => !x.includes('teruggezet')).sort().join();
+  prepare('1.11');
+  r = leverRun();
+  ok(r.code === 0 && names() === 'voor-1.11', 'lever: delivered, one backup', r.out.trim().slice(-200));
+  const dbFile = path.join(DATA, 'steward.db'), good = fs.readFileSync(dbFile);
+  for (const [what, breakIt, mend] of /** @type {[string, () => void, () => void][]} */ ([
+    ['a broken database', () => fs.writeFileSync(dbFile, 'not a database, not a database'), () => fs.writeFileSync(dbFile, good)],
+    ['a copy of the app that fails', () => fake('tar', `case "$PWD $*" in '${LIVE} --exclude=./node_modules -cf - .') exit 2;; esac\nexec /usr/bin/tar "$@"`), () => fs.rmSync(path.join(FAKE, 'tar'))],
+    ['a history that cannot be copied', () => fake('cp', 'case "$*" in *"/.git "*) exit 1;; esac\nexec /usr/bin/cp "$@"'), () => fs.rmSync(path.join(FAKE, 'cp'))],
+    ['a swap that fails', () => fake('mv', `case "$*" in *' ${LIVE}'|*'-T ${LIVE} '*) exit 1;; esac\nexec /usr/bin/mv "$@"`), () => fs.rmSync(path.join(FAKE, 'mv'))],
+  ])) {
+    prepare('1.12');
+    breakIt();
+    r = leverRun();
+    mend();
+    ok(r.code !== 0 && read(path.join(LIVE, 'VERSION')) === '1.11\n' && names() === 'voor-1.11' && !leftovers().length, `lever: ${what} → no backup voor-1.12 stays`, `${r.code} ${names()} ${r.out.trim().slice(-200)}`);
+  }
+  prepare('1.12');
+  r = leverRun('--rollback');
+  ok(r.code === 0 && read(path.join(LIVE, 'VERSION')) === '1.10\n', 'lever: after failed deliveries --rollback still works', r.out.trim().slice(-200));
+  fs.rmSync(at('home/steward'), { recursive: true, force: true }); fs.rmSync(BACKUP, { recursive: true });
+}
+
+// #878: the code copy is made anew; its history and packages stay, and the copy before it stays as app.previous.
+{
+  const BA = at('home/backups/steward/app');
+  write(path.join(BA, 'deploy/migrate-to-user.sh'), 'old');
+  write(path.join(BA, 'gone-folder/x'), 'old');
+  write(path.join(BA, '.git/HEAD'), 'ref');
+  write(path.join(BA, 'node_modules/p/index.js'), 'p');
+  prepare('1.11');
+  r = leverRun();
+  ok(r.code === 0 && /code copy refreshed/.test(r.out) && !fs.existsSync(path.join(BA, 'deploy/migrate-to-user.sh')) && !fs.existsSync(path.join(BA, 'gone-folder')) && read(path.join(BA, 'VERSION')) === '1.11\n',
+    'lever: the code copy holds the new version and nothing of files that are gone', r.out.trim().slice(-250));
+  ok(read(path.join(BA, '.git/HEAD')) === 'ref' && read(path.join(BA, 'node_modules/p/index.js')) === 'p' && read(`${BA}.previous/deploy/migrate-to-user.sh`) === 'old' && !fs.existsSync(`${BA}.new`),
+    'lever: history and packages of the copy stay, the one before is app.previous');
+  r = leverRun('--rollback');
+  fs.rmSync(at('home/backups'), { recursive: true }); fs.rmSync(at('home/steward'), { recursive: true, force: true }); fs.rmSync(BACKUP, { recursive: true });
+}
+
 const ID = '12345678-1234-1234-1234-123456789abc', EXCEPT = path.join(DATA, 'lever.except');
 prepare('1.11');
 write(EXCEPT, ID);
 r = leverRun();
 ok(r.code === 0 && read(path.join(LIVE, 'VERSION')) === '1.11\n' && /1\.11: delivered by steward-lever/.test(git('log', '--oneline', '-1')), 'lever: delivers and commits', r.out.trim().slice(-300));
-ok(r.calls.includes(`watcher 1800 ${ID} -`) && r.calls.includes('runuser root head') && !fs.existsSync(EXCEPT), 'lever: lever.except is read as the Steward user and removed (#620)', r.calls.join(' | '));
+ok(r.calls.includes(`watcher 43200 ${ID} -`) && r.calls.includes('runuser root head') && !fs.existsSync(EXCEPT), 'lever: lever.except is read as the Steward user and removed (#620)', r.calls.join(' | '));
 ok(fs.existsSync(at('home/steward/voor-1.11/VERSION')) && new Database(path.join(BACKUP, 'voor-1.11/steward.db'), { readonly: true }).prepare('SELECT x FROM t').get().x === 1, 'lever: copy for the user and copy of the database made');
 fs.symlinkSync(write(at('other-file'), 'deadbeef'), EXCEPT);
 

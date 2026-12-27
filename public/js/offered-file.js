@@ -15,7 +15,7 @@ async function fetchInPlace(button, url, name) {
   try { await download(url, name); } catch (e) { showError(e); } finally { button.disabled = false; }
 }
 
-/** @param {{ name: string, file: string, size: number, sha256?: string, conversation?: string }} f
+/** @param {{ name: string, file: string, size: number, sha256?: string, conversation?: string, checked?: boolean, source?: string }} f
  *  @param {(text: string, inline?: boolean) => HTMLElement} copyButton passed in (chat-markdown.js imports this module) */
 export function offeredFileCard(f, copyButton) {
   const card = document.createElement('div'); card.className = 'offered-file';
@@ -24,6 +24,10 @@ export function offeredFileCard(f, copyButton) {
   const amount = document.createElement('span'); amount.className = 'offered-file-size'; amount.textContent = size(f.size);
   head.append(name, amount);
   card.append(head);
+  // The name is chosen by the model: the real one beside it when they differ, and whether the content could be checked.
+  const line = (cls, text) => { const d = document.createElement('div'); d.className = cls; d.textContent = text; card.append(d); };
+  if (f.source) line('offered-file-note', t('Name on the server: {name}', { name: f.source }));
+  if (f.checked === false) line('offered-file-note offered-file-unchecked', t('⚠️ Content not checked for passwords and keys (archive or binary file)'));
   if (f.sha256) {
     const sum = document.createElement('div'); sum.className = 'offered-file-sum';
     const code = document.createElement('code'); code.textContent = f.sha256; code.title = t('SHA-256 checksum of the file');

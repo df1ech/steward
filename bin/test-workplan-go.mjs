@@ -32,7 +32,7 @@ W.init();
 const server = await agent.startPermission({ socket: SOCKET });
 
 const writePlan = (name, header) => fs.writeFileSync(path.join(plans, `${name}.md`), `# Werkplan: ${name}\n\n${header}\n\n- [ ] one\n  Na: geen\n  Last: klein (~0,1 M) · subchat\n  Machines: ${SELF}\n`);
-const start = (name, owner) => { const parent = agent.fresh('all', 'main', '', { owner }); W.start(parent, name); return parent; };
+const start = (name, owner) => { const parent = agent.fresh('ask', 'main', '', { owner }); W.start(parent, name); return parent; };
 const subOf = (parent) => (W.state(parent)?.active || [])[0]?.sub;
 const textsOf = (id) => db.prepare('SELECT text FROM messages WHERE conversation = ?').all(id).map((r) => r.text).join('\n');
 // One frame over the permission socket (as bin/permission-mcp.mjs sends it) → promise of the verdict.
@@ -187,5 +187,49 @@ await settle();
 ok(verdictU?.behavior === 'deny' && /unattended/.test(verdictU.message), 'unattended plan: the permission is still denied automatically');
 ok(go(parentU).length === 0 && /denied automatically \(nobody to answer in an unattended run\)/.test(textsOf(parentU)), 'unattended plan: nothing waits for a go and the main chat is told about the denial');
 await W.stop(parentU); await W.stop(parentB);
+// ---- the whole action or no "Allow" (#703): the list says so, and the server refuses all the same ----
+{
+  writePlan('go-w', 'Onbewaakt: nee');
+  const main = start('go-w', alice.id), item = subOf(main);
+  db.prepare("UPDATE conversations SET level = 'ask' WHERE id = ?").run(item);
+  const RLO = '\u202e';
+  const CASES = [
+    ['a short command', 'Bash', { command: 'rm /tmp/x' }, true],
+    ['a command cut off behind 8000 characters', 'Bash', { command: `echo ${'a'.repeat(9000)}; rm -rf /srv/data` }, false],
+    ['a right-to-left override', 'Bash', { command: `ls ${RLO}x` }, false],
+    ['a zero-width space', TOOL, { note: 'a\u200bb' }, false],
+    ['a tag character', TOOL, { note: 'a\u{e0041}b' }, false],
+    ['a C1 control character', TOOL, { note: 'a\u0085b' }, false],
+    ['a masked secret: the value is left out on purpose', 'Bash', { command: 'sshpass -p Sup3rSecretPw9 ssh host true' }, true],
+    ['a masked secret in quotes', 'Bash', { command: 'sshpass -p "Sup3rSecretPw9" ssh host true' }, true],
+    ['a second command inside the masked value', 'Bash', { command: 'TOKEN="Sup3rSecretPw9 $(rm -rf /srv/data)" true' }, false],
+    ['a second command behind a quote that is none', 'Bash', { command: 'TOKEN=\\"Sup3rSecretPw9 rm -rf /srv/data\\"' }, false],
+    ['a masked value without a blank that runs something', 'Bash', { command: `TOKEN=Sup3rSecretPw9$(rm\${IFS}-rf\${IFS}/srv/data) true` }, false],
+    ['a private key that is never closed', 'Bash', { command: 'echo "-----BEGIN PRIVATE KEY-----"\nrm -rf /srv/data' }, false],
+    ['a plan longer than the input limit but shown whole', 'ExitPlanMode', { plan: 'step\n'.repeat(2500) }, true],
+    ['a plan cut off behind 20000 characters', 'ExitPlanMode', { plan: 'x'.repeat(21000) }, false],
+    ['a plan with a hidden character', 'ExitPlanMode', { plan: `step ${RLO}one` }, false],
+  ];
+  for (const [name, tool, input, whole] of CASES) {
+    let verdict = /** @type {any} */ (null);
+    db.prepare('UPDATE conversations SET level = ? WHERE id = ?').run(tool === 'ExitPlanMode' ? 'plan' : 'ask', item);
+    askOverSocket(item, tool, input).then((v) => { verdict = v; });
+    await settle();
+    const id = openOf(item)[0];
+    const w = (await req(plain, alice, 'GET', `/api/conversations/${main}/workplan/waiting`)).json().waiting?.find((x) => x.id === id);
+    ok(!!w && w.whole === whole, `${name}: the list says ${whole ? 'whole' : 'not whole'}`, JSON.stringify(w ?? {}).slice(0, 160));
+    const shown = `${w?.input}${w?.plan ?? ''}${w?.caption}`;
+    ok(!/[\u202e\u200b\u0085\u{e0041}]/u.test(shown) && !shown.includes('Sup3rSecretPw9'), `${name}: no hidden character or secret in the list`);
+    const a = await req(plain, alice, 'POST', answerUrl(item, main), { id, action: 'allow', expect: w?.digest });
+    ok(a.statusCode === (whole ? 200 : 409) && (whole || (openOf(item).includes(id) && verdict === null)), `${name}: allowing from the main chat is ${whole ? 'accepted' : 'refused and the question stays'}`, a.body.slice(0, 160));
+    if (!whole) {
+      const d = await req(plain, alice, 'POST', answerUrl(item, main), { id, action: 'deny', expect: w?.digest });
+      await settle();
+      ok(d.statusCode === 200 && verdict?.behavior === 'deny', `${name}: denying works`, d.body.slice(0, 160));
+    }
+    await settle();
+  }
+}
+
 server.close?.();
 done();

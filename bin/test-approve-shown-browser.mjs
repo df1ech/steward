@@ -10,7 +10,7 @@
 // the page stands still and only arm() moves it, so "too early" does not depend on the speed of this machine.
 // requires: playwright
 import './fixtures/env.mjs';
-import { listingReporter, loadChromium, stubbedContext, stubConversation } from './fixtures/browser.mjs';
+import { listingReporter, loadChromium, stubbedContext, stubConversation, shotPath } from './fixtures/browser.mjs';
 import { iconContrast, lowContrast } from './fixtures/contrast.mjs';
 
 const chromium = await loadChromium();
@@ -182,7 +182,7 @@ async function bigEditor(c, w) {
     return document.body.classList.contains('composer-big') && spots.every(([x, y]) => document.elementFromPoint(x, y)?.closest('#permission'));
   });
   ok(onTop, `${w}: the window lies above the large editor`);
-  await c.page.screenshot({ path: `shots/approve-big-editor-${w}.png` }).catch(() => {});
+  await c.page.screenshot({ path: shotPath(`approve-big-editor-${w}.png`) }).catch(() => {});
   await c.tap('#allow'); await c.wait(SHORT);
   ok(c.answered() === 'g1:allow', `${w}: and its buttons can be used there`, c.answered());
   // Escape closes the editor and never answers the request (#435)
@@ -227,7 +227,7 @@ async function theBell(c, w) {
   ok(await lines.count() === 3 && first.command === 'rm -rf /srv/data' && /Claude says: Show free disk space/.test(first.all), `${w}: the bell shows the command itself and labels the description`);
   ok(await lines.nth(0).locator('[data-act="allow"]').count() === 1 && await lines.nth(2).locator('[data-act="allow"]').count() === 0 && await lines.nth(2).locator('[data-act="deny"]').count() === 1, `${w}: Allow only for a command that is shown completely`);
   await c.arm();
-  await c.page.screenshot({ path: `shots/approve-bell-${w}.png` }).catch(() => {});
+  await c.page.screenshot({ path: shotPath(`approve-bell-${w}.png`) }).catch(() => {});
   const p = await c.at('#bell-panel .bell-item [data-act="allow"]');
   await c.tapAt(p);
   await c.sse(['pending', { items: [item('k2', 'rm k2')] }]); // the first one is handled: the list moves up
@@ -244,7 +244,7 @@ async function everything(device, viewport, touch, theme) {
   const w = `${device}-${theme}`;
   const c = await openPage(viewport, touch, theme, [bash('a1', 'rm -rf /srv/data', { input: { command: 'rm -rf /srv/data', description: 'Show free disk space' } }), bash('a2', 'rm a2')]);
   await c.arm();
-  await c.page.screenshot({ path: `shots/approve-window-${w}.png` }).catch(() => {});
+  await c.page.screenshot({ path: shotPath(`approve-window-${w}.png`) }).catch(() => {});
   const deny = await c.page.evaluate(lowContrast, ['#deny', '#permission-input', '#permission-description']);
   ok(deny.checked === 3 && !deny.low.length, `${w}: Deny, the command and the description are readable`, deny.low.join(' | '));
   const icon = await c.page.evaluate(iconContrast, '#big-button');

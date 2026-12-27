@@ -73,11 +73,31 @@ else {
   ok(lines.length === Math.min(st.writable.length, 21) && lines.every((l) => l.startsWith('warning: trust: ')), 'config check lines: one warning per anchor');
   ok((fs.statSync(ro).mode & 0o777) === 0o444, 'the check changed no mode');
 }
+// conf.d decides the settings too, credentials do not; a folder above an anchor that can be replaced counts (#801).
+fs.mkdirSync(path.join(etc, 'conf.d'), { recursive: true });
+fs.mkdirSync(path.join(etc, 'credentials'), { recursive: true });
+for (const f of ['conf.d/a.toml', 'credentials/token']) fs.writeFileSync(path.join(etc, f), '');
+const conf = sc.trustAnchors({ appDir: app, configDir: etc, user: 'svc', helpers: {}, node: process.execPath, unit: null });
+ok(['conf.d', 'conf.d/a.toml', 'steward.toml'].every((f) => conf.includes(path.join(etc, f))) && !conf.some((p) => p.includes(`${path.sep}credentials`)), '#801 conf.d is checked, credentials are not');
+if (!asRoot) {
+  for (const depth of [1, 2, 3]) {
+    const top = fs.mkdtempSync(path.join(tmp, 'above-')), parts = ['x', 'y', 'z'].slice(0, depth), dir = path.join(top, ...parts);
+    fs.mkdirSync(dir, { recursive: true });
+    const file = path.join(dir, 'helper');
+    fs.writeFileSync(file, '');
+    fs.chmodSync(file, 0o444);
+    for (let d = dir; d !== top; d = path.dirname(d)) fs.chmodSync(d, 0o555);
+    const found = sc.trustState([file], uid).writable.map((w) => w.path);
+    ok(found.includes(top), `#801 a writable folder ${depth + 1} levels above the file is reported`, found.join(', '));
+    for (let d = dir; d !== top; d = path.dirname(d)) fs.chmodSync(d, 0o755);
+  }
+  ok(!sc.trustState(['/etc/passwd'], uid).writable.length, '#801 nothing above a root file (a sticky /tmp is not a way in)');
+}
 // One changeable file deep in lib/ is enough for the alarm.
 if (!asRoot) {
   const sys = ['/etc/passwd'];
   const deep = sc.trustCheck({ state: sc.trustState([...sys, path.join(app, 'lib/a/b/deep.js')], uid) });
-  ok(deep.state === 'error' && deep.w.n === 1 && deep.w.l.includes('deep.js'), 'one changeable file deep in lib/ gives an error', deep.w.l);
+  ok(deep.state === 'error' && deep.w.n >= 1 && deep.w.l.includes('deep.js'), 'one changeable file deep in lib/ gives an error', deep.w.l);
   const many = { root: false, user: 'svc', checked: 50, writable: Array.from({ length: 50 }, (_, i) => ({ path: `/x/${i}`, why: ['owned'] })) };
   ok(sc.trustLines(many).length === 21 && sc.trustLines(many).at(-1).endsWith('and 30 more'), 'config check does not print thousands of lines');
   // The CLI program: a warning of its own, not one of the anchors.
@@ -118,6 +138,29 @@ ok(db.prepare("SELECT COUNT(*) n FROM events WHERE kind = 'security' AND text LI
   ok(ut && (ut.state === 'ok' || ut.w.l === '-'), 'status for role user: the trust line carries no paths', JSON.stringify(ut).slice(0, 200));
   ok(u.checks.every((c) => !c.action), 'status for role user: no fix buttons');
   ok((await web.inject({ method: 'GET', url: '/api/status' })).statusCode === 401, 'status without login → 401');
+
+  // #873: only a session with exactly this name is the session "claude" (tmux takes a prefix for a match without "=").
+  const { spawnSync } = await import('node:child_process');
+  const fs = await import('node:fs');
+  const os = await import('node:os');
+  if (spawnSync('tmux', ['-V']).status === 0) {
+    const sock = fs.mkdtempSync(`${os.tmpdir()}/status-tmux-`);
+    const before = { TMUX_TMPDIR: process.env.TMUX_TMPDIR, TMUX: process.env.TMUX };
+    process.env.TMUX_TMPDIR = sock;
+    delete process.env.TMUX;
+    try {
+      for (const [sessions, state] of [[[], 'error'], [['claude-old'], 'error'], [['claudex', 'xclaude'], 'error'], [['claude-old', 'claude'], 'ok'], [['claude'], 'ok']]) {
+        spawnSync('tmux', ['kill-server']);
+        for (const name of sessions) spawnSync('tmux', ['new-session', '-d', '-s', name, 'sleep 60']);
+        const line = (await get(admin.cookie)).checks.find((c) => c.id === 'tmux');
+        ok(line?.state === state, `status: tmux sessions ${String(sessions) || 'none'} → ${state}`, line?.state);
+      }
+    } finally {
+      spawnSync('tmux', ['kill-server']);
+      for (const [k, v] of Object.entries(before)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+      fs.rmSync(sock, { recursive: true, force: true });
+    }
+  } else console.log('SKIP tmux is not installed');
   await web.close();
 }
 

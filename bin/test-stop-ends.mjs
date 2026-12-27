@@ -6,32 +6,17 @@
 import './fixtures/env.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { planData, counter, until } from './fixtures/harness.mjs';
+import { chatEngine } from './fixtures/chat-engine.mjs';
 
 const { tmp, plans } = planData('stop-ends', { parallel: 12 });
-Object.assign(process.env, { STEWARD_CLAUDE_BIN: path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'fake-claude-control.mjs'),
-  FAKE_LATE_GAP_MS: '2500', FAKE_LOOSE_MS: '20000', FAKE_BG_MS: '2000' });
-for (const name of ['projects', 'handoff', 'memory']) { const d = path.join(tmp, name); fs.mkdirSync(d); process.env[`STEWARD_${name.toUpperCase()}`] = d; }
 const { ok, done } = counter();
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-const { db } = await import('../lib/db.js');
-const cli = await import('../lib/cli.js');
-const agent = await import('../lib/agent.js');
-const W = await import('../lib/workplan.js');
+const { db, cli, agent, W, state, msgs, has, idle, row, sleep, server } = await chatEngine(tmp, { FAKE_LATE_GAP_MS: '2500', FAKE_LOOSE_MS: '20000', FAKE_BG_MS: '2000' });
 const Sup = await import('../lib/workplan/supervise-sub.js');
 const { config } = await import('../lib/config.js');
-const { state } = await import('../lib/agent/state.js');
-W.inject({ notifyHA: () => {} });
-W.init(); W.recover();
-const server = await agent.startPermission({ socket: process.env.STEWARD_PERMISSION });
+W.recover();
 
-const msgs = (id, role) => agent.retrieve(id).messages.filter((m) => !role || m.role === role);
-const has = (id, re) => msgs(id).some((m) => re.test(m.text));
 const actions = (id) => msgs(id, 'action').length;
-const idle = (id) => agent.statusOf(id) === 'done' && !state(id).turn && !state(id).loose;
-const row = (id) => db.prepare('SELECT * FROM conversations WHERE id = ?').get(id);
 
 // ---------- #660: what waits in the CLI when the stop comes ----------
 const hanging = (id) => until(() => state(id).p?.busy && state(id).tasks?.get('task1')?.status === 'busy');
@@ -67,6 +52,10 @@ for (const [name, old] of [['current CLI', ''], ['CLI without cancel_queued', '1
   await Promise.all(cases.flatMap(([kind, c]) => Object.keys(STOPS).map((how) => stopCase(kind, c, how, name))));
 }
 delete process.env.FAKE_OLD_INTERRUPT;
+// #921: the result of the interrupted turn of the CLI can come after the user's turn has been released.
+process.env.FAKE_INTERRUPT_DELAY = '300';
+await Promise.all(Object.entries(WAITING).filter(([kind]) => /turn of the CLI/.test(kind)).flatMap(([kind, c]) => Object.keys(STOPS).map((how) => stopCase(kind, c, how, 'current CLI'))));
+delete process.env.FAKE_INTERRUPT_DELAY;
 
 // ---------- #661: an item that ends without ✓ ----------
 const subsOf = (parent) => db.prepare('SELECT id FROM conversations WHERE parent = ? ORDER BY rowid').all(parent).map((r) => r.id);

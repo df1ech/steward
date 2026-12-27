@@ -87,5 +87,77 @@ ok(strict.code === 1, 'STEWARD_REQUIRE_BROWSER=1 turns a skip into a failure', `
 const none = run(['no-such-name']);
 ok(none.code === 1, 'no matching file is an error, not a silent pass');
 
+// ---------- the gate stamp, in a throwaway copy of the runner (#726, #729, #887) ----------
+const BIN = path.dirname(fileURLToPath(import.meta.url));
+const tree = path.join(dir, 'tree'), gate = path.join(dir, 'gate'), shots = path.join(dir, 'shots');
+fs.mkdirSync(path.join(tree, 'bin'), { recursive: true });
+fs.cpSync(path.join(BIN, 'fixtures'), path.join(tree, 'bin', 'fixtures'), { recursive: true });
+fs.copyFileSync(RUNNER, path.join(tree, 'bin', 'run-tests.mjs'));
+fs.writeFileSync(path.join(tree, 'package.json'), '{"type":"module"}\n');
+const inTree = (files) => {
+  for (const f of fs.readdirSync(path.join(tree, 'bin'))) if (/^test-/.test(f)) fs.rmSync(path.join(tree, 'bin', f));
+  for (const [name, body] of Object.entries(files)) fs.writeFileSync(path.join(tree, 'bin', name), body);
+  fs.rmSync(gate, { recursive: true, force: true });
+};
+const gated = (args = []) => {
+  fs.rmSync(gate, { recursive: true, force: true });
+  const r = spawnSync(process.execPath, [path.join(tree, 'bin', 'run-tests.mjs'), ...args], { encoding: 'utf8', env: { ...process.env, STEWARD_REQUIRE_BROWSER: '', STEWARD_GATE_DIR: gate, STEWARD_SHOTS_DIR: shots } });
+  const stamps = fs.existsSync(gate) ? fs.readdirSync(gate) : [];
+  return { code: r.status, out: r.stdout, note: stamps.length ? fs.readFileSync(path.join(gate, stamps[0]), 'utf8') : null };
+};
+const BROWSER_FIXTURE = JSON.stringify(path.join(BIN, 'fixtures', 'browser.mjs'));
+const green = 'console.log("1 OK, 0 FAIL");\n';
+inTree({ 'test-green.mjs': green, 'test-shot.mjs': `import fs from 'node:fs';\nimport { shotPath } from ${BROWSER_FIXTURE};\nfs.writeFileSync(shotPath('a.png'), 'x');\n${green}` });
+let g = gated();
+ok(g.code === 0 && /browser tests run/.test(g.note || '') && fs.existsSync(path.join(shots, 'a.png')), 'a green run with a screenshot leaves a stamp, the screenshot is outside the tree', g.out.slice(-200));
+ok(gated(['green']).note === null, 'a run of single files leaves no stamp');
+inTree({ 'test-green.mjs': green, 'test-red.mjs': 'console.log("0 OK, 1 FAIL");\nprocess.exit(1);\n' });
+g = gated();
+ok(g.code === 1 && g.note === null, 'a red run leaves no stamp');
+inTree({ 'test-writes.mjs': `import fs from 'node:fs';\nfs.writeFileSync('left.txt', String(Date.now()));\n${green}` });
+g = gated();
+ok(g.code === 0 && g.note === null && /tree changed/.test(g.out), 'no stamp when the tree changed during the run', g.out.slice(-200));
+fs.rmSync(path.join(tree, 'left.txt'));
+inTree({ 'test-green.mjs': green, 'test-away.mjs': 'console.log("SKIP no tool");\nprocess.exit(77);\n', 'test-half.mjs': `console.log("SKIP one part");\n${green}`, 'test-screen.mjs': `// requires: playwright\n${green}` });
+g = gated(['--fast']);
+ok(/browser tests NOT RUN; NOT RUN: test-away\.mjs; partly: test-half\.mjs/.test(g.note || ''), 'the stamp names what did not run, in whole files and in part', g.note || g.out.slice(-300));
+ok(/PARTLY[^\n]*test-half\.mjs/.test(g.out), 'the summary names a partly skipped file');
+const inBin = fs.readdirSync(BIN).filter((f) => /^test-.*\.mjs$/.test(f) && f !== 'test-run-tests.mjs');
+const intoTree = inBin.filter((f) => /(path:\s*|(writeFileSync|appendFileSync|mkdirSync)\()['`]shots\b/.test(fs.readFileSync(path.join(BIN, f), 'utf8')));
+ok(!intoTree.length, 'no test writes screenshots into the tree', intoTree.join(', '));
+
+// ---------- a closed environment (#888) ----------
+const LEAKS = { STEWARD_WORKPLANS: '/nonexistent/plans', STEWARD_MEMORY: '/nonexistent/memory', STEWARD_HOME: '/nonexistent/home', STEWARD_CONVERSATION: 'c' };
+const report = `console.log(JSON.stringify({ leaked: ${JSON.stringify(Object.keys(LEAKS))}.filter((n) => process.env[n] !== undefined), home: (await import('node:os')).homedir() }));\n`;
+write('test-env.mjs', `${report}process.exit(1);\n`);
+const inside = run(['env'], LEAKS);
+ok(/"leaked":\[\]/.test(inside.out), 'no STEWARD_* setting of the caller reaches a test', inside.out.slice(-300));
+const alone = path.join(dir, 'alone.mjs');
+fs.writeFileSync(alone, `import ${JSON.stringify(path.join(BIN, 'fixtures', 'env.mjs'))};\n${report}`);
+const own = /** @type {NodeJS.ProcessEnv} */ ({ ...process.env, ...LEAKS, HOME: os.userInfo().homedir });
+delete own.TEST_ENV_READY;
+const single = JSON.parse(spawnSync(process.execPath, [alone], { encoding: 'utf8', env: own }).stdout || '{}');
+ok(single.leaked?.length === 0 && single.home !== os.userInfo().homedir, 'a test started on its own drops them too and has a throwaway home', JSON.stringify(single));
+ok(!fs.existsSync(single.home || dir), 'that home folder is removed afterwards');
+
+// ---------- leftovers, long output, limits, empty runs (#886, #889, #731) ----------
+// A folder that cannot be emptied stands for a process that keeps writing there.
+write('test-locked.mjs', `import fs from 'node:fs';\nimport os from 'node:os';\nconst d = os.tmpdir() + '/locked';\nfs.mkdirSync(d);\nfs.writeFileSync(d + '/x', 'x');\nfs.chmodSync(d, 0o500);\nfs.writeFileSync(${JSON.stringify(path.join(seen, 'locked'))}, d);\n${green}`);
+const locked = run(['locked', 'pass']);
+ok(locked.status['test-locked.mjs'] === 'PASS' && locked.status['test-pass.mjs'] === 'PASS' && /2 passed/.test(locked.out), 'a folder that cannot be removed does not end the run', locked.out.slice(-300));
+if (fs.existsSync(path.join(seen, 'locked'))) {
+  const d = fs.readFileSync(path.join(seen, 'locked'), 'utf8');
+  if (fs.existsSync(d)) { fs.chmodSync(d, 0o700); fs.rmSync(path.dirname(path.dirname(d)), { recursive: true, force: true }); }
+}
+write('test-late-fail.mjs', 'process.stdout.write("x".repeat(1100000) + "\\n");\nconsole.log("FAIL after one megabyte");\n');
+ok(run(['late-fail']).status['test-late-fail.mjs'] === 'FAIL', 'a FAIL line after the first megabyte counts');
+write('test-near.mjs', 'setTimeout(() => console.log("done"), 1700);\n');
+ok(/test-near\.mjs.*near its limit of 2 s/.test(run(['near']).out), 'a file close to its limit is marked');
+const HARNESS = (f) => JSON.stringify(path.join(BIN, 'fixtures', f));
+write('test-none.mjs', `import { counter } from ${HARNESS('harness.mjs')};\ncounter().done();\n`);
+write('test-none-ui.mjs', `import { reporter } from ${HARNESS('browser.mjs')};\nreporter().finish();\n`);
+const none0 = run(['none']);
+ok(none0.status['test-none.mjs'] === 'FAIL' && none0.status['test-none-ui.mjs'] === 'FAIL', 'zero checks is not a pass', JSON.stringify(none0.status));
+
 fs.rmSync(dir, { recursive: true, force: true });
 done();

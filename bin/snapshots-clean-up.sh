@@ -1,6 +1,6 @@
 #!/bin/sh
-# Runs on the Proxmox host (the target with fallback.kind = "proxmox-snapshot") via `ssh <host> sh -s [nu-YYYYMMDD] < this-script`
-# (systemd steward-snapshots-opruimen.timer, daily). Only touches snapshots named
+# Runs on the Proxmox host (the target with fallback.kind = "proxmox-snapshot") via `ssh <host> sh -s [YYYYMMDD] < this-script`,
+# daily (units to copy: deploy/examples/snapshot-clean-up/). Only touches snapshots named
 # steward-YYYYMMDD-HHMM[SS[-xxxx]]: removed if older than 7 days, and per guest never more than the newest 3.
 # Optional argument: the date that counts as "today" (for the test). Exit 1 when a removal or the date fails, so that
 # systemd sees it (#634).

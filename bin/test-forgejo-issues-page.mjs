@@ -39,6 +39,8 @@ function answer(r, role, calls, broken) {
     '/api/forgejo-issues/5': { repo: 'projecten/steward', issue },
     '/api/forgejo-issues/5/chat': { id: 'new-chat', text: '> quoted draft' },
   };
+  // #825: the comment went out, closing did not.
+  if (p.endsWith('/close') && calls.halfClose) return json({ repo: 'projecten/steward', number: 5, comment: {}, closeError: 'HTTP 500' });
   if (p.endsWith('/check')) return json({ verdict: 'partly', text: 'Half right.\nVERDICT: partly', time: 1 });
   return json(Object.hasOwn(api, p) ? api[p] : {});
 }
@@ -62,6 +64,12 @@ async function checkDetail(page, role, label, calls) {
   ok(st.admin === (role === 'admin'), `${label}: comment/close ${role === 'admin' ? 'shown to admin' : 'hidden for a user'}`);
   ok(st.docSW <= st.vw + 1 && st.card, `${label}: dialog fits the screen`, `${st.docSW} vs ${st.vw}`);
   if (role !== 'admin') return;
+  calls.halfClose = true;
+  await page.fill('#fi-comment-text', 'half');
+  await page.click('#fi-shut');
+  await page.waitForFunction(() => /not closed|niet gesloten/.test(document.getElementById('fi-status').textContent));
+  ok(await page.inputValue('#fi-comment-text') === '' && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${label}: a half failure is said and the comment box is empty`);
+  calls.halfClose = false;
   await page.fill('#fi-comment-text', 'done');
   await page.click('#fi-shut');
   await page.waitForFunction(() => /closed|gesloten/i.test(document.getElementById('fi-status').textContent));

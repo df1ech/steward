@@ -10,6 +10,7 @@ import { LINE_MAX, onJsonLines, serveMcpStdio } from '../lib/util.js';
 const CONVERSATION = runtime.conversation || '';
 const SOCKET = runtime.permissionSocket || config.paths.permission_socket;
 const DENY = runtime.deny;
+const LOCAL = runtime.local; // the local model: only the permission tool (#668)
 const send = (m) => process.stdout.write(JSON.stringify(m) + '\n');
 const text = (id, a) => send({ jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: JSON.stringify(a) }] } });
 
@@ -53,12 +54,13 @@ const SCHEDULE_TOOL = { name: 'schedule_task', description: 'Propose a scheduled
 const CHAT_TOOL = { name: 'chat_info', description: 'Read-only look at another chat of this user: title, level, machine rules and the last messages (capped, secrets masked). chat = the id from a [title](steward:chat/<id>) link in the message, or an exact chat title. last = number of messages (default 6, max 20).', inputSchema: { type: 'object', properties: { chat: { type: 'string' }, last: { type: 'integer' } }, required: ['chat'] } };
 // #225: hand a file to the user as a download card in this chat (lib/offered-files.js).
 const OFFER_TOOL = { name: 'offer_file', description: 'Offer a file to the user for download: Steward copies it into this chat and shows a download card (name, size, SHA-256) that works on the computer and on the phone. path = the file (absolute, or relative to the working folder); name = optional download name. Only regular files from the allowed folders (by default the working folder), no symlinks, no secret-looking files, size-limited. Never copy files into Steward\'s data folder or link to /api/attachments yourself.', inputSchema: { type: 'object', properties: { path: { type: 'string' }, name: { type: 'string' } }, required: ['path'] } };
-const QUESTION_TOOL = [STATUS_TOOL, SUBREPORT_TOOL, CONTROL_TOOL, EDIT_TOOL, SCHEDULE_TOOL, CHAT_TOOL, OFFER_TOOL, { name: 'question', description: 'Ask the user for permission in Steward', inputSchema: { type: 'object', properties: { tool_name: { type: 'string' }, input: { type: 'object' }, tool_use_id: { type: 'string' } }, required: ['tool_name', 'input'] } }];
-serveMcpStdio({ name: 'steward', tools: QUESTION_TOOL, call: (m) => {
+const QUESTION_TOOL = { name: 'question', description: 'Ask the user for permission in Steward', inputSchema: { type: 'object', properties: { tool_name: { type: 'string' }, input: { type: 'object' }, tool_use_id: { type: 'string' } }, required: ['tool_name', 'input'] } };
+const TOOLS = LOCAL ? [QUESTION_TOOL] : [STATUS_TOOL, SUBREPORT_TOOL, CONTROL_TOOL, EDIT_TOOL, SCHEDULE_TOOL, CHAT_TOOL, OFFER_TOOL, QUESTION_TOOL];
+serveMcpStdio({ name: 'steward', tools: TOOLS, call: (m) => {
   const a = m.params?.arguments || {};
   const op = m.params?.name;
   if (INFO_TOOLS.has(op)) {
-    if (DENY || !CONVERSATION) { send({ jsonrpc: '2.0', id: m.id, result: { content: [{ type: 'text', text: op === 'workplan_status' ? 'No work plan status in this mode.' : 'Not available in this mode.' }] } }); return; }
+    if (DENY || LOCAL || !CONVERSATION) { send({ jsonrpc: '2.0', id: m.id, result: { content: [{ type: 'text', text: op === 'workplan_status' ? 'No work plan status in this mode.' : 'Not available in this mode.' }] } }); return; }
     const rid = randomUUID();
     wait.set(rid, m.id); INFO.add(m.id);
     // tool_use_id: the CLI sends the id of the tool call along in _meta; Steward binds the call to it (#76).

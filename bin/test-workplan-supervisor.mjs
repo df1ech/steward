@@ -38,7 +38,7 @@ W.init(); W.recover();
 
 const item = (t, extra = '') => `- [ ] ${t}\n  Na: geen\n  Last: klein (~0,1 M) · subchat\n  Machines: ${SELF}\n${extra}`;
 const writePlan = (name, items, header = 'Onbewaakt: ja') => fs.writeFileSync(path.join(plans, `${name}.md`), `# Werkplan: ${name}\n\n${header}\n\n${items.join('')}`);
-const start = (name, owner = null) => { const parent = agent.fresh('all', 'auto', '', owner ? { owner } : undefined); W.start(parent, name); return parent; };
+const start = (name, owner = null) => { const parent = agent.fresh(owner ? 'ask' : 'all', 'auto', '', owner ? { owner } : undefined); W.start(parent, name); return parent; };
 const subOf = (parent, n) => (W.state(parent)?.active || []).find((a) => a.point === n)?.sub;
 const results = (parent) => JSON.parse(db.prepare('SELECT results FROM workplan_runs WHERE parent = ?').get(parent)?.results || '[]');
 const finish = (sub, text) => { keep(sub, 'assistant', text); call(turnListeners, sub, { status: 'done', stopped: false, intern: false, full: null }); };

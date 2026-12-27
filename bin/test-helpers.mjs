@@ -81,7 +81,7 @@ fs.writeFileSync(target, 'C');
 const k = { share: [{ kind: 'local', machine: config.self.name, paths: [target] }] };
 const made = await F.make(k, { caption: 'edit c.conf' });
 const part = made.share?.[0] || {};
-ok(made.ok && part.copy && fs.readFileSync(part.copy, 'utf8') === 'C' && part.back === `cp -a ${part.copy} ${target}`, 'a local fallback is made through the helper, copy and way back reported', JSON.stringify(made).slice(0, 200));
+ok(made.ok && part.copy && fs.readFileSync(part.copy, 'utf8') === 'C' && part.back === `cp -a '${part.copy}' '${target}'`, 'a local fallback is made through the helper, copy and way back reported', JSON.stringify(made).slice(0, 200));
 ok(fs.readFileSync(log, 'utf8').includes(`Steward fallback (${config.self.name})`) && fs.readFileSync(log, 'utf8').includes(part.copy || '?'), 'the fallback is written to the change log');
 const dry = await F.make(k, { dry: true });
 ok(dry.ok && /^fallback-wrapper file steward-/.test(dry.share[0].command), 'dry run names the helper and its arguments', dry.share[0].command);

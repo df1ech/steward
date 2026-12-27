@@ -1,6 +1,6 @@
 // Header ⋯ menu: export, print, report, sessions.
 import { api, download } from './api.js';
-import { language as uiLanguage, t, loc } from './language.js';
+import { language as uiLanguage, t, loc, shownTitle } from './language.js';
 import { initHeadOverflow } from './head-overflow.js';
 import { setComposer } from './chat-draft.js';
 import { $, PANEL, act, errorText, ofMe, showError, size, st } from './chat-core.js';
@@ -63,7 +63,7 @@ export async function showSessions() {
   if (!list.length) { el.append(Object.assign(document.createElement('p'), { className: 'sub', textContent: t('No Claude Code terminal sessions found.') })); return; }
   for (const s of list) {
     const r = document.createElement('div'); r.className = 'session';
-    const head = document.createElement('div'); head.className = 'name'; head.textContent = s.title;
+    const head = document.createElement('div'); head.className = 'name'; head.textContent = shownTitle(s.title);
     const info = document.createElement('div'); info.className = 'sub';
     info.textContent = [new Date(s.changed).toLocaleString(loc(), { dateStyle: 'short', timeStyle: 'short' }), s.size ? size(s.size) : '', s.runs ? t('still running or just used') : ''].filter(Boolean).join(' · ');
     r.append(head, info);

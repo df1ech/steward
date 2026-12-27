@@ -1,6 +1,7 @@
 // lib/static-cache.js and its use in server.js: a file is read once, served with an ETag, If-None-Match gives 304,
 // and no route in server.js reads a file per request. Usage: node bin/test-static-cache.mjs
 import './fixtures/env.mjs';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -8,7 +9,7 @@ import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { counter } from './fixtures/harness.mjs';
 const { ok, done } = counter();
-const { cached, sendCached, loadPublic, sendPublic } = await import('../lib/static-cache.js');
+const { cached, sendCached, loadPublic, sendPublic, packed } = await import('../lib/static-cache.js');
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'static-cache-'));
 const page = path.join(dir, 'page.html');
@@ -59,5 +60,25 @@ const lines = server.split('\n').filter((l) => /readFileSync\(/.test(l));
 ok(lines.length === 1 && /privkey\.pem/.test(lines[0]), 'server.js reads no file per request', lines.map((l) => l.trim().slice(0, 60)).join(' | '));
 ok(!/fastifyStatic|createReadStream|sendFile/.test(server) && /loadPublic\(path\.join\(HERE, 'public'\)\)/.test(server), 'server.js loads public/ at startup and has no route that reads it from disk');
 ok((server.match(/sendCached\(/g) || []).length >= 6, 'pages, login, app, manifest, sw.js and vendor files use sendCached');
+// #868: compressing a large file must not hold up the server: it goes out plain until the packed copy is ready.
+const large = fs.mkdtempSync(path.join(os.tmpdir(), 'static-large-'));
+const text = Array.from({ length: 60_000 }, (_, i) => `export const v${i} = '${crypto.randomBytes(8).toString('hex')}';`).join('\n');
+fs.writeFileSync(path.join(large, 'huge.js'), text);
+const big = loadPublic(large);
+const ask = (accept) => { const headers = {}; const out = { type() { return out; }, header(k, v) { headers[k] = v; return out; }, code() { return out; }, send(body) { out.body = body; return out; } }; sendPublic({ headers: { 'accept-encoding': accept } }, out, big, 'huge.js'); return { headers, body: out.body }; };
+for (const accept of ['br', 'gzip']) {
+  const t0 = performance.now();
+  const first = ask(accept);
+  const took = performance.now() - t0;
+  ok(!first.headers['Content-Encoding'] && String(first.body) === text && took < 100, `${accept}: the first request of a large file is answered plain at once`, `${took.toFixed(0)} ms ${first.headers['Content-Encoding']}`);
+  let ticks = 0;
+  const timer = setInterval(() => { ticks++; }, 5);
+  await packed();
+  clearInterval(timer);
+  const then = ask(accept);
+  ok(then.headers['Content-Encoding'] === accept && String(accept === 'br' ? zlib.brotliDecompressSync(then.body) : zlib.gunzipSync(then.body)) === text, `${accept}: then the packed copy`, `${ticks} ticks`);
+}
+fs.rmSync(large, { recursive: true, force: true });
+
 fs.rmSync(dir, { recursive: true, force: true });
 done();

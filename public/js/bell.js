@@ -1,15 +1,18 @@
 // the bell. One list of everything that waits for the user (When-full questions, permission requests), pushed by the
 // server (SSE event 'pending'). A global bell stays in view on every page; the chat page also has a bell per chat.
-import { api, notLoggedIn, ticketUrl } from './api.js';
-import { t, tv } from './language.js';
+import { api, notLoggedIn, ticketUrl, toLogin } from './api.js';
+import { watchSilence } from './stream-watch.js';
+import { loc, t, tv, shownTitle } from './language.js';
 import { setBadgeCount } from './app-badge.js';
 import { arming } from './arming.js';
 import { parkWhenHidden } from './stream-park.js';
+import { registerEscape } from './commands.js';
 
 let items = [];
 const listeners = new Set();
 const views = new Set();
 let panel = null, panelFilter = null;
+let opener = null, drawn = null; // the button that opened the panel; what the panel shows now
 const arm = arming(); // the list moves up when an item is handled: a second tap must not hit the next one (#334)
 
 export const pendingFor = (id) => items.filter((x) => id && (x.conversation === id || x.parent === id));
@@ -24,7 +27,9 @@ export function bellFeed(list) {
   setBadgeCount('pending', items.length); // #88 app badge and title count
   for (const fn of listeners) { try { fn(items); } catch { /* a view must not stop the others */ } }
   for (const f of views) f();
-  if (panel && !panel.classList.contains('hidden')) drawPanel();
+  // An update that changes nothing (every reconnect fetches the list again) leaves the panel and its focus alone (#867).
+  // Buttons that are off after an answer come back with a redraw.
+  if (panel && !panel.classList.contains('hidden') && (JSON.stringify(shownItems()) !== drawn || [...panel.querySelectorAll('button')].some((b) => b.disabled))) redraw();
 }
 export async function bellLoad() { try { bellFeed((await api('GET', '/api/pending')).items); } catch { /* not logged in or server restarting */ } }
 
@@ -39,7 +44,7 @@ function ownStream() {
     opening = true;
     let url;
     try { url = await ticketUrl('/api/stream'); wait = BELL_RETRY_MS; } catch (e) {
-      if (notLoggedIn(e)) { top.location.href = '/login'; return; } // #609
+      if (notLoggedIn(e)) { toLogin(); return; } // #609
       setTimeout(open, wait); wait = Math.min(wait * 2, BELL_RETRY_MAX_MS); return;
     } finally { opening = false; }
     if (es || park.parked()) return; // hidden while the ticket was fetched
@@ -50,8 +55,10 @@ function ownStream() {
     // After a pause the followers look again: what happened meanwhile is not replayed here.
     source.addEventListener('hello', () => { bellLoad(); if (again) tell('conversations'); again = true; });
     source.addEventListener('reload', bellLoad);
-    source.addEventListener('logged-out', () => { top.location.href = '/login'; });
-    source.onerror = () => { source.close(); es = null; setTimeout(open, BELL_RETRY_MS); };
+    source.addEventListener('logged-out', toLogin);
+    const lost = () => { source.close(); es = null; setTimeout(open, BELL_RETRY_MS); };
+    source.onerror = lost;
+    watchSilence(source, ['pending', 'workplan', 'workplan-item', 'conversations', 'reload'], lost);
   };
   let again = false;
   const tell = (name) => { for (const fn of streamListeners) { try { fn(name); } catch { /* a view must not stop the others */ } } };
@@ -59,10 +66,10 @@ function ownStream() {
   open();
 }
 
-const place = (item) => (item.plan ? t('📋 {plan} · item {n}', { plan: item.plan, n: item.point }) : item.title);
+const place = (item) => (item.plan ? t('📋 {plan} · item {n}', { plan: item.plan, n: item.point }) : shownTitle(item.title));
 export const label = (item) => {
   const what = item.kind === 'full'
-    ? t('The context is full ({n} tokens)', { n: Math.round(item.context || 0).toLocaleString() })
+    ? t('The context is full ({n} tokens)', { n: Math.round(item.context || 0).toLocaleString(loc()) })
     : item.planReady ? t('Plan ready: waiting for your approval') : t('Permission: {a}', { a: tv(item.text) });
   return `${place(item)} — ${what}`;
 };
@@ -119,8 +126,20 @@ function itemButtons(item, line) {
     return b;
   });
 }
+const shownItems = () => items.filter(panelFilter || (() => true));
+// A redraw puts the focus back on the same button of the same item, else on the panel itself.
+function redraw() {
+  const at = panel.contains?.(document.activeElement) ? document.activeElement : null;
+  const key = at?.closest('.bell-item')?.getAttribute('data-key'), act = at?.getAttribute('data-act');
+  drawPanel();
+  if (!at) return;
+  const line = [...panel.querySelectorAll('.bell-item')].find((x) => x.getAttribute('data-key') === key);
+  const same = line?.querySelector(act ? `[data-act="${act}"]` : '.bell-link');
+  (same && !same.disabled ? same : panel).focus({ preventScroll: true });
+}
 function drawPanel() {
-  const shown = items.filter(panelFilter || (() => true));
+  const shown = shownItems();
+  drawn = JSON.stringify(shown);
   const buttons = [];
   // Any change in what is listed moves the buttons, so all of them wait again.
   const settle = () => arm.show(JSON.stringify(shown.map((x) => [x.key, label(x), x.detail])), buttons);
@@ -132,7 +151,7 @@ function drawPanel() {
   head.append(h, x); panel.append(head);
   if (!shown.length) { const e = document.createElement('p'); e.className = 'bell-none'; e.textContent = t('Nothing is waiting for you.'); panel.append(e); settle(); return; }
   for (const item of shown) {
-    const line = document.createElement('div'); line.className = `bell-item ${item.kind}`;
+    const line = document.createElement('div'); line.className = `bell-item ${item.kind}`; line.dataset.key = String(item.key);
     const text = document.createElement('div'); text.className = 'bell-text'; text.textContent = label(item);
     const link = document.createElement('a'); link.href = `/#g=${item.conversation}`; link.className = 'bell-link'; link.textContent = t('Open sub-chat →');
     if (!item.plan) link.textContent = t('Open chat →');
@@ -144,16 +163,22 @@ function drawPanel() {
   }
   settle();
 }
-function closePanel() { panel?.classList.add('hidden'); arm.show(null, []); }
-function openPanel(filter) {
+function closePanel() {
+  const held = !!panel?.contains?.(document.activeElement);
+  panel?.classList.add('hidden'); arm.show(null, []);
+  if (held && opener?.isConnected) opener.focus({ preventScroll: true });
+}
+function openPanel(filter, button) {
   if (!panel) {
     panel = document.createElement('div'); panel.id = 'bell-panel'; panel.className = 'bell-panel hidden'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', t('Waiting for you')); panel.tabIndex = -1;
     document.body.append(panel);
     document.addEventListener('click', (e) => { if (!/** @type {Element} */ (e.target).closest('#bell-panel, .bell-button')) closePanel(); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented) closePanel(); });
+    // A layer like every popup: Escape closes the bell and nothing else, so the page does not go back (#716).
+    registerEscape('popup', () => !panel.classList.contains('hidden'), closePanel);
   }
   const same = panelFilter === filter;
   panelFilter = filter;
+  opener = button;
   if (same && !panel.classList.contains('hidden')) return closePanel();
   drawPanel(); panel.classList.remove('hidden'); panel.focus?.({ preventScroll: true });
 }
@@ -171,9 +196,11 @@ function bellButton(className, filter) {
     if (className === 'chat') b.classList.toggle('hidden', !c);
   };
   views.add(draw); draw();
-  b.addEventListener('click', (e) => { e.stopPropagation(); openPanel(filter); });
+  b.addEventListener('click', (e) => { e.stopPropagation(); openPanel(filter, b); });
   return b;
 }
+
+globalThis.addEventListener?.('steward:translated', () => { for (const draw of views) draw(); });
 
 // Global bell: fixed at the right edge of every page, also when scrolling.
 let started = false;

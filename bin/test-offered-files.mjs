@@ -120,6 +120,40 @@ ok(!/NOT checked/.test(await offered.offerFile(chat, { path: path.join(work, 'pl
 write(path.join(work, 'src.tar.gz'), Buffer.concat([Buffer.from('1f8b0800', 'hex'), crypto.randomBytes(5000)]));
 write(path.join(work, 'tool.bin'), crypto.randomBytes(5000));
 ok(/NOT checked/.test(await offered.offerFile(chat, { path: path.join(work, 'src.tar.gz') })) && /NOT checked/.test(await offered.offerFile(chat, { path: path.join(work, 'tool.bin') })), 'an archive or binary file is offered with the remark that its content was not checked');
+// #761: bytes in front of a text are no way around the check, and the card says what the user cannot see.
+const offer = async (file, data, input = {}) => { write(path.join(work, file), data); const n = cards().length, r = await offered.offerFile(chat, { path: path.join(work, file), ...input }); return { said: r, card: cards().length > n ? cards().at(-1) : null }; };
+ok(cards().at(-1).checked === false && (await offer('ok.txt', 'harmless\n')).card.checked === true, 'the card carries whether the content was checked');
+const FIRST = { pdf: '%PDF', gzip: '\x1f\x8b', zip: 'PK\x03\x04', png: '\x89PNG', jpeg: '\xff\xd8\xff', elf: '\x7fELF', bzip2: 'BZh', zstd: '\x28\xb5\x2f\xfd', '7z': '7z\xbc\xaf\x27\x1c', xz: '\xfd7zXZ\0' };
+for (const [kind, magic] of Object.entries(FIRST)) {
+  const r = await offer(`magic-${kind}.txt`, Buffer.concat([Buffer.from(magic, 'latin1'), Buffer.from(`\n${KEY}`)]));
+  ok(/looks like a secret/.test(r.said) && !r.card, `a text with a key behind the first bytes of ${kind} is refused`, r.said.slice(0, 120));
+  ok((await offer(`magic-${kind}.bin`, Buffer.concat([Buffer.from(magic, 'latin1'), crypto.randomBytes(5000), Buffer.from(KEY)]))).card?.checked === false, `a real ${kind} file is offered, marked as not checked`);
+}
+config.offer_file.max_mb = 4;
+const junk = crypto.randomBytes(1024 * 1024);
+ok(/looks like a secret/.test((await offer('late.dat', Buffer.concat([junk, Buffer.from(filler + KEY)]))).said), 'a text behind a binary block is still checked');
+ok((await offer('mixed.dat', Buffer.concat([Buffer.from(filler), junk]))).card?.checked === false, 'a text with a binary block behind it is marked as not checked');
+ok((await offer('odd.txt', 'line of text\n\x01\x02'.repeat(500))).card?.checked === false, 'a text with many control characters is marked as not checked');
+ok(/looks like a secret/.test((await offer('src.tar', Buffer.concat([Buffer.alloc(257, 'a'), Buffer.from('ustar'), Buffer.from(`\n${KEY}`)]))).said), 'a tar with readable files is searched as well');
+config.offer_file.max_mb = 1;
+// #762: the name on the card is the model's. [name given, name on the card]; the real name stands beside it.
+const RLO = '\u202e';
+for (const [given, shown] of [[`invoice${RLO}fdp.sh`, 'invoicefdp.sh'], ['a\u200bb.txt', 'ab.txt'], ['x\u2028y\u0085z.txt', 'xyz.txt'], ['tag\u{e0041}\u{e0042}.txt', 'tag.txt'], ['wide\u00a0space.txt', 'wide space.txt'], ['../../etc/x.txt', '....etcx.txt'], ['\u2066\u2069', 'evil.sh'], ['⚠️ read me.txt', '⚠️ read me.txt'], ['Überzicht naïef.txt', 'Überzicht naïef.txt'], ['q'.repeat(400), 'q'.repeat(200)]]) {
+  const r = await offer('evil.sh', 'echo hi\n', { name: given });
+  ok(r.card?.name === shown && r.card.source === (shown === 'evil.sh' ? undefined : 'evil.sh') && !/[\u202e\u200b\u2028\u0085\u2066\u{e0041}]/u.test(r.said + JSON.stringify(r.card)), `name on the card: ${JSON.stringify(shown.slice(0, 40))}`, JSON.stringify(r.card));
+}
+const odd = await offer(`photo${RLO}gnp.sh`, 'echo hi\n');
+ok(odd.card?.name === 'photognp.sh' && odd.card.source === 'photo⟨U+202E⟩gnp.sh', 'a hidden character in the name on disk is left out of the name and written out beside it', JSON.stringify(odd.card));
+{ // What the browser shows itself: only when the bytes are of the type the name says.
+  const attachments = await import('../lib/attachments.js');
+  const served = async (name, data) => { const r = await offer('typed.bin', data, { name }); const a = attachments.open(chat, r.card.file); const parts = []; for await (const p of a.stream) parts.push(p); return { type: a.type, inline: a.inline, same: Buffer.concat(parts).equals(Buffer.from(data)) }; };
+  const hex = (h) => Buffer.concat([Buffer.from(h, 'hex'), crypto.randomBytes(300)]);
+  /** @type {[string, any, string, boolean][]} */
+  const TYPES = [['report.pdf', 'echo hi\n', 'application/octet-stream', false], ['photo.png', '#!/bin/sh\n', 'application/octet-stream', false], ['empty.pdf', '', 'application/octet-stream', false], ['photo.jpg', '<svg onload=x>', 'application/octet-stream', false], ['real.sh', hex('25504446'), 'application/octet-stream', false],
+    ['report.pdf', hex('25504446'), 'application/pdf', true], ['a.png', hex('89504e470d0a1a0a'), 'image/png', true], ['a.jpg', hex('ffd8ff'), 'image/jpeg', true], ['a.jpeg', hex('ffd8ff'), 'image/jpeg', true], ['a.gif', hex('474946383961'), 'image/gif', true], ['a.webp', hex('524946460000000057454250'), 'image/webp', true],
+    ['wrong-image.jpg', hex('89504e470d0a1a0a'), 'image/png', true], ['image.pdf', hex('89504e470d0a1a0a'), 'application/octet-stream', false], ['page.png', hex('25504446'), 'application/octet-stream', false]];
+  for (const [name, data, type, inline] of TYPES) { const s = await served(name, data); ok(s.type === type && s.inline === inline && s.same, `${name} is served as ${type}${inline ? ', shown' : ', a download'}`, JSON.stringify(s)); }
+}
 const unknownChat = await offered.offerFile('not-a-chat', { path: path.join(extra, 'report.md') });
 ok(/^Not offered: Invalid chat/.test(unknownChat), 'an invalid chat id is refused', unknownChat);
 
@@ -137,6 +171,26 @@ ok(r.statusCode === 200 && r.rawPayload.equals(archive), 'the owner downloads th
 ok(/^attachment; filename="steward-src\.tar\.gz"; filename\*=UTF-8''steward-src\.tar\.gz$/.test(r.headers['content-disposition']), 'Content-Disposition: attachment with filename and filename*', r.headers['content-disposition']);
 ok(r.headers['x-content-type-options'] === 'nosniff' && r.headers['content-type'] === 'application/octet-stream', 'nosniff and octet-stream on the download', `${r.headers['x-content-type-options']} ${r.headers['content-type']}`);
 ok((await get(admin, url)).statusCode === 200, 'an admin may download it too');
+// #766: nothing of a chat is served from the browser cache without asking the server, which checks the session first.
+{
+  const png = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
+  const put = (name, data) => { fs.writeFileSync(path.join(chatFolder, name), data); return `/api/attachments/${chat}/${name}`; };
+  for (const [name, data] of /** @type {[string, Buffer][]} */ ([['1-1-a.pdf', Buffer.from('%PDF-1.7 x')], ['1-1-a.txt', Buffer.from('text')], ['1-1-a.html', Buffer.from('<p>')], ['1-1-fake.png', Buffer.from('no image')]])) {
+    const x = await get(alice, put(name, data));
+    ok(x.statusCode === 200 && x.headers['cache-control'] === 'private, no-store' && !x.headers.etag, `#766 ${name}: not kept by the browser`, String(x.headers['cache-control']));
+  }
+  ok(r.headers['cache-control'] === 'private, no-store', '#766 an offered file: not kept by the browser');
+  const img = put('1-1-a.png', png);
+  const x = await get(alice, img), tag = String(x.headers.etag);
+  const again = (who, etag) => app.inject({ method: 'GET', url: img, headers: { ...(who ? { cookie: who.cookie } : {}), 'if-none-match': etag } });
+  ok(x.headers['cache-control'] === 'private, no-cache' && /^"[\w-]+"$/.test(tag) && x.rawPayload.equals(png), '#766 an image may be kept, but is asked for every time', JSON.stringify(x.headers));
+  const same = await again(alice, tag);
+  ok(same.statusCode === 304 && same.rawPayload.length === 0 && same.headers.etag === tag && same.headers['cache-control'] === 'private, no-cache', '#766 unchanged: 304 without the image', String(same.statusCode));
+  ok((await again(null, tag)).statusCode === 401 && (await again(bob, tag)).statusCode === 404, '#766 after a logout, or as somebody else, the known tag gives nothing');
+  put('1-1-a.png', Buffer.concat([png, Buffer.from('more')]));
+  ok((await again(alice, tag)).statusCode === 200, '#766 a changed image is sent again');
+  for (const f of ['1-1-a.pdf', '1-1-a.txt', '1-1-a.html', '1-1-fake.png', '1-1-a.png']) fs.rmSync(path.join(chatFolder, f));
+}
 ok((await get(bob, url)).statusCode === 404, 'another user gets 404 for the file of alice\'s chat');
 ok((await get(null, url)).statusCode === 401, 'without a session: 401');
 for (const bad of ['..%2F..%2Fetc%2Fpasswd', '%2E%2E', '..', `${encodeURIComponent('../' + first.file)}`]) {

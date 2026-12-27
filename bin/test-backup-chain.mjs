@@ -31,6 +31,10 @@ mode=$(cat ${tmp}/mode); echo "$last" >> ${tmp}/calls
 set -- $last
 case "$mode" in
   down) echo "No route to host" >&2; exit 255;;
+  noprune) [ "$1" = prune ] && { echo "rm: cannot remove: Permission denied" >&2; exit 1; };;
+  full) [ "$1" = put ] && { echo "No space left on device" >&2; exit 1; };;
+  half) [ "$1" = put ] && { head -c 1000 >/dev/null; echo "Connection reset" >&2; exit 255; };;
+  refused) [ "$1" = put ] && { cat >/dev/null; echo "exists already" >&2; exit 5; };;
   cut) [ "$1" = put ] && { head -c 100 | ${tmp}/helper "$@"; exit $?; };;
   old) [ "$1" = init ] && { ${tmp}/helper init >/dev/null; exit; }; [ $# -eq 3 ] && { echo "bad name" >&2; exit 2; };;
   sudo) [ $# -eq 3 ] && { cat >/dev/null; echo "sudo: a password is required" >&2; exit 1; };;
@@ -185,4 +189,46 @@ config.backup.keep = 14;
   const stop = src.slice(src.indexOf('const stop = async'), src.indexOf("process.on('SIGTERM'"));
   ok(stop.indexOf('db.close()') > 0 && stop.indexOf('db.close()') < stop.lastIndexOf('process.exit(0)'), 'stop() closes the database before it exits');
 }
+// --- #813: a clean-up on the target that fails is no failed backup ---
+{
+  const { configSources } = await import('../lib/config.js');
+  for (const keep of [undefined, 'test']) {
+    reset();
+    if (keep) configSources['backup.keep'] = keep; else delete configSources['backup.keep'];
+    const a = archive(2), b = archive(1);
+    mode('noprune');
+    const r = await send();
+    ok(r.sent === 2 && r.error === null && remote().join() === [a, b].join() && rows().every((x) => x.sent && !x.error), `failed prune${keep ? ' with backup.keep set' : ''}: both count as sent`, JSON.stringify(r));
+    ok(events('%old backups not removed%Permission denied%') === 1 && events('%failed, stays in the queue%') === 0, 'one line about the clean-up, none about a queue');
+  }
+  delete configSources['backup.keep'];
+}
+
+// --- #814: an upload that fails leaves no open archive behind ---
+{
+  const open = () => fs.readdirSync('/proc/self/fd').filter((fd) => { try { return fs.readlinkSync(`/proc/self/fd/${fd}`).startsWith(MAP); } catch { return false; } }).length;
+  for (const m of ['full', 'half', 'refused', 'down-after-init']) {
+    reset();
+    const names = [archive(3), archive(2), archive(1)];
+    for (const n of names) { const data = crypto.randomBytes(3e6); fs.writeFileSync(path.join(MAP, n), data); db.prepare('UPDATE backups SET size = ?, sha256 = ? WHERE name = ?').run(data.length, crypto.createHash('sha256').update(data).digest('hex'), n); }
+    mode(m === 'down-after-init' ? names[0] : m);
+    for (let i = 0; i < 3; i++) await send();
+    await new Promise((r) => setTimeout(r, 200));
+    ok(open() === 0, `uploads that fail (${m}): no archive stays open`, String(open()));
+  }
+}
+
+// --- #821: a damaged setting does not stop the backup ---
+for (const [what, key, value] of [['broken JSON', 'language', '{'], ['an empty value', 'language', ''], ['plain text', 'default_model', 'sonnet'], ['a broken note about lapsed backups', 'backup_lapsed', '{']]) {
+  reset();
+  db.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)').run(key, value);
+  TARGET.active = false;
+  let name = null, error = '';
+  try { name = await make('test'); } catch (e) { error = e.message; }
+  TARGET.active = true;
+  const settings = name && JSON.parse(execFileSync('tar', ['xzOf', path.join(MAP, name), 'settings.json'], { encoding: 'utf8' }));
+  ok(Boolean(name) && (key === 'backup_lapsed' || settings[key] === value), `${what} in the settings: the backup is made`, error || JSON.stringify(settings?.[key]));
+  db.prepare('DELETE FROM settings WHERE key = ?').run(key);
+}
+
 done();

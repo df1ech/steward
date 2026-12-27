@@ -1,5 +1,5 @@
 // Work plan and fork subchat head, watching along.
-import { t } from './language.js';
+import { loc, t } from './language.js';
 import { api } from './api.js';
 import { $, $field, PANEL, act, showError, st, titleOf } from './chat-core.js';
 import { optionsDot, setSwitch } from './chat-options.js';
@@ -42,7 +42,7 @@ export function showSubHead(g) {
   if (f) {
     const a = backLink(g, 'fork-back');
     const share = [t('🔀 Fork of {t} — send follow-ups via the main chat', { t: parentTitle }), t(FORK_STATUS[f.status] || f.status || 'busy')];
-    if (f.tokens) share.push(t('{n} tokens', { n: Number(f.tokens).toLocaleString() }));
+    if (f.tokens) share.push(t('{n} tokens', { n: Number(f.tokens).toLocaleString(loc()) }));
     if (f.actions) share.push(t('{n} actions', { n: f.actions }));
     head.append(document.createTextNode(`${share.join(' · ')} · `), a);
     return;

@@ -8,8 +8,8 @@ import path from 'node:path';
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'steward-memory-'));
 const dir = path.join(root, 'memory'), outside = path.join(root, 'outside');
 fs.mkdirSync(dir); fs.mkdirSync(outside);
-process.env.STEWARD_MEMORY = dir;
 await import('./fixtures/env.mjs');
+process.env.STEWARD_MEMORY = dir;
 const memory = await import('../lib/memory.js');
 
 let good = 0, bad = 0;
@@ -23,6 +23,9 @@ fs.symlinkSync(path.join(outside, 'not-there.md'), path.join(dir, 'dangling.md')
 fs.mkdirSync(path.join(dir, 'x.md'));
 fs.writeFileSync(path.join(dir, 'big.md'), 'a'.repeat(200 * 1024 + 1));
 
+fs.writeFileSync(path.join(dir, 'titled.md'), '---\ndescription: "router, password: FAKEpw123"\ntype: token=FAKEpw123\n---\nbody');
+const titled = memory.list().find((n) => n.name === 'titled.md');
+ok(titled?.title === 'router, password: ***' && !JSON.stringify(titled).includes('FAKEpw') && memory.read('titled.md').masked, 'list: a secret in the description is masked there too (#822)', JSON.stringify(titled));
 const names = memory.list().map((n) => n.name);
 ok(names.includes('good.md'), 'list: the normal note is still listed', names.join(','));
 ok(!names.includes('link.md') && !names.includes('dangling.md') && !names.includes('x.md'), 'list: link, dangling link and folder x.md are skipped, no error');
@@ -86,6 +89,29 @@ ok(!fs.existsSync(path.join(dir, 'link.md')) && fs.existsSync(path.join(outside,
 // #446: an empty note (Ctrl+S after a failed reload) is refused; the file stays.
 const empty = throws(() => memory.write('good.md', '  \n', memory.read('good.md').changed, 'test'));
 ok(empty?.statusCode === 400 && fs.readFileSync(path.join(dir, 'good.md'), 'utf8').includes('body'), 'write: empty text is refused', String(empty?.message));
+
+// #810: a write by someone else while the new text is being synced is not overwritten; a time that is no number is refused
+{
+  const p = path.join(dir, 'race.md');
+  fs.writeFileSync(p, 'first');
+  const seen = memory.read('race.md').changed;
+  for (const changed of ['not-a-number', {}, Number.NaN, '', 0]) {
+    ok(throws(() => memory.write('race.md', 'mine', changed, 'test'))?.statusCode === 409 && fs.readFileSync(p, 'utf8') === 'first', `#810: changed = ${JSON.stringify(changed)} is refused`);
+  }
+  const sync = fs.fsyncSync;
+  fs.fsyncSync = (fd) => { sync(fd); fs.writeFileSync(p, 'by Claude'); fs.utimesSync(p, new Date(), new Date(seen + 5000)); };
+  const e = throws(() => memory.write('race.md', 'mine', seen, 'test'));
+  fs.fsyncSync = sync;
+  ok(e?.statusCode === 409 && fs.readFileSync(p, 'utf8') === 'by Claude', '#810: the text written in between stays', e?.message);
+}
+// #811: bytes that are not UTF-8 are never read for editing or written over
+{
+  const p = path.join(dir, 'latin1.md');
+  const bytes = Buffer.from('caf\xe9', 'latin1');
+  fs.writeFileSync(p, bytes);
+  ok(throws(() => memory.read('latin1.md'))?.statusCode === 415, '#811: reading is refused');
+  ok(throws(() => memory.write('latin1.md', 'new', fs.statSync(p).mtimeMs, 'test'))?.statusCode === 415 && fs.readFileSync(p).equals(bytes), '#811: the file keeps its bytes');
+}
 
 console.log(`\n${good} OK, ${bad} FAIL`);
 process.exit(bad ? 1 : 0);

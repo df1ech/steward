@@ -24,6 +24,7 @@ const { call, turnListeners } = await import('../lib/agent/state.js');
 const { keep } = await import('../lib/agent/messages.js');
 const Sup = await import('../lib/workplan/supervise-sub.js');
 const { parseAfter } = await import('../lib/workplan/edit.js');
+const { tickOff } = await import('../lib/workplan/plan.js');
 const { default: Fastify } = await import('fastify');
 const SELF = config.self.name;
 
@@ -49,7 +50,7 @@ ok(JSON.stringify(parseAfter([3, 2, 3])) === '[2,3]' && JSON.stringify(parseAfte
 
 const alice = makeUser(db, 'alice', 'user'), bob = makeUser(db, 'bob', 'user');
 writePlan('ed', [item('1. first'), item('2. second', '1'), item('3. third', '2')]);
-const parent = agent.fresh('all', 'auto', '', { owner: alice.id });
+const parent = agent.fresh('ask', 'auto', '', { owner: alice.id });
 W.start(parent, 'ed');
 addNotes('ed');
 const sub1 = subOf(parent, 1);
@@ -161,7 +162,7 @@ ok(/1\. \[running\] first/.test(view) && /2\. \[not started\] second · after 1/
 // ---- a stop ends the chain: the plan can no longer be changed ----
 {
   writePlan('st', [item('1. alpha'), item('2. beta')]);
-  const p2 = agent.fresh('all', 'auto', '', { owner: alice.id });
+  const p2 = agent.fresh('ask', 'auto', '', { owner: alice.id });
   W.start(p2, 'st');
   const s1 = subOf(p2, 1);
   ok(/^Refused: Item 1 is running/.test(await tool(p2, { op: 'rewrite', point: 1, text: 'alpha v2' })), 'running: refused');
@@ -171,6 +172,24 @@ ok(/1\. \[running\] first/.test(view) && /2\. \[not started\] second · after 1/
   const r = await tool(p2, { op: 'rewrite', point: 2, text: 'beta v2' });
   ok(/^Refused: The plan is stopping or ending/.test(r) && planText('st') === before, 'after a stop the chain ends: no more changes (item 2 still finishing)', r);
   await W.stop(p2);
+}
+
+// ---- #811: a plan that is not UTF-8 is never written back, by an edit or by ticking off ----
+{
+  writePlan('enc', [item('1. alpha'), item('2. beta')]);
+  const p3 = agent.fresh('ask', 'auto', '', { owner: alice.id });
+  W.start(p3, 'enc');
+  const good = fs.readFileSync(fileOf('enc'));
+  for (const [what, extra] of [['latin1', [0x63, 0x61, 0x66, 0xe9]], ['a lone continuation byte', [0x80]], ['a cut off character', [0xe2, 0x82]], ['UTF-16', [0xff, 0xfe, 0x61, 0]]]) {
+    const bytes = Buffer.concat([good, Buffer.from(extra), Buffer.from('\n')]);
+    fs.writeFileSync(fileOf('enc'), bytes);
+    const r = await tool(p3, { op: 'rewrite', point: 2, text: 'beta v2' });
+    ok(/^Refused: .*not valid UTF-8/.test(r) && fs.readFileSync(fileOf('enc')).equals(bytes), `#811: edit refused and file whole (${what})`, r);
+    let error = '';
+    try { tickOff(fileOf('enc'), 1); } catch (e) { error = e.message; }
+    ok(/not valid UTF-8/.test(error) && fs.readFileSync(fileOf('enc')).equals(bytes), `#811: tick off refused and file whole (${what})`, error);
+  }
+  await W.stop(p3);
 }
 
 done();

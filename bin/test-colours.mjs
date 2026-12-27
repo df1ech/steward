@@ -73,7 +73,7 @@ const surface = (theme, s) => {
 const tint = (rgb, alpha, over) => ({ rgb, alpha, over });
 const PAIRS = [
   ['text', 'background'], ['text', 'area'], ['text', 'area2'], ['soft', 'background'], ['soft', 'area'], ['soft', 'area2'],
-  ['accent', 'background'], ['accent', 'area'], ['on-accent', 'accent'], ['on-accent', 'accent2'], ['on-accent', 'error'], ['on-accent', 'stop-bg'], ['on-accent', 'stop-hover'],
+  ['accent', 'background'], ['accent', 'area'], ['on-accent', 'accent'], ['accent-text', 'area2'], ['accent-text', 'area'], ['accent-text', 'background'], ['good-text', 'area2'], ['on-accent', 'error'], ['on-accent', 'stop-bg'], ['on-accent', 'stop-hover'],
   ['good', 'area'], ['error', 'area'], ['warning', 'area'], ['info', 'area'], ['info', 'background'], ['info-text', 'area'],
   ['text', tint('error-rgb', 0.25, 'area')], ['text', tint('good-rgb', 0.25, 'area')], ['text', tint('warning-rgb', 0.35, 'background')], ['text', tint('info-rgb', 0.25, 'area')],
   ['error-text', tint('error-rgb', 0.2, 'area')], ['error-text', 'area2'], ['error-soft', 'background'], ['warning', tint('warning-rgb', 0.18, 'area')],
@@ -98,7 +98,8 @@ ok(failing.length === 0, `light theme: ${PAIRS.length} text/background pairs rea
 ok(ratio(colour(light, 'ansi-7'), colour(light, 'code-bg')) >= 4.5 && ratio(colour(light, 'ansi-15'), colour(light, 'terminal-bg')) >= 4.5, 'light ANSI white and bright white are dark grey and readable');
 // The dark theme (the default): what the audit found below the norm (#453).
 const DARK_PAIRS = [...['accent-fill', 'accent-fill-hover', 'good-fill', 'good-fill-hover', 'error-fill'].map((f) => ['on-accent', f]),
-  ['error-text', 'area'], ['error-text', 'area2'], ['code-muted', 'code-bg'], ['soft', 'area'], ['soft', 'area2']];
+  ['error-text', 'area'], ['error-text', 'area2'], ['error-text', 'background'],
+  ['accent-text', 'area'], ['accent-text', 'area2'], ['accent-text', 'background'], ['good-text', 'area2'], ['hljs-section', 'code-bg'], ['diff-same', 'code-bg'], ['code-muted', 'code-bg'], ['soft', 'area'], ['soft', 'area2']];
 const low = DARK_PAIRS.filter(([fg, bg]) => ratio(colour(dark, fg), colour(dark, bg)) < 4.5).map((p) => p.join(' on '));
 ok(low.length === 0, `dark theme: ${DARK_PAIRS.length} pairs reach 4.5:1`, low.join('; '));
 // The checker itself: it must reject a low-contrast pair and composite alpha.

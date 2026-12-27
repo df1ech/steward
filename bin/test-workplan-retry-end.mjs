@@ -47,7 +47,12 @@ const plan3 = [['one', 'geen'], ['two', '1'], ['three', 'geen']];
 {
   ok(typeof createRetry === 'function', '(a) lib/workplan/retry.js exports createRetry');
   const base = '- [ ] a\n  Na: geen\n  Last: klein (~1 M)\n  Machines: geen\n';
-  ok(W.lintText(`# W\n\nOpnieuw bij einde: ja\n\n${base}`).length === 0, '(a) ja accepted');
+  ok(W.lintText(`# W\n\nOnbewaakt: ja\nOpnieuw bij einde: ja\n\n${base}`).length === 0, '(a) ja accepted');
+  // #787: without an unattended run "yes" does nothing, so it is refused; table of header combinations.
+  for (const [head, errors] of /** @type {[string, number][]} */ ([['Retry at end: yes', 1], ['Unattended: no\nRetry at end: yes', 1], ['Onbewaakt: nee\nOpnieuw bij einde: ja', 1], ['Unattended: yes\nRetry at end: yes', 0], ['Retry at end: no', 0], ['Unattended: yes', 0]])) {
+    const got = W.lintText(`# W\n\n${head}\n\n${base}`);
+    ok(got.length === errors && got.every((x) => /only works with "Unattended: yes"/.test(x.message)), `#787 ${head.replace('\n', ' + ')}: ${errors ? 'refused' : 'accepted'}`, JSON.stringify(got));
+  }
   ok(W.lintText(`# W\n\nRetry at end: no\n\n${base}`).length === 0, '(a) English no accepted');
   const e = W.lintText(`# W\n\nOpnieuw bij einde: misschien\n\n${base}`);
   ok(e.length === 1 && /Retry at end/.test(e[0].message), '(a) another value is a lint error', JSON.stringify(e));

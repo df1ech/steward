@@ -1,8 +1,9 @@
 // Status page: checks with ticks and crosses, manual backup and the history.
 import { api, notification, notLoggedIn } from './api.js';
-import { t, loc, translatePage, applySiteLanguage } from './language.js';
+import { t, loc, translatePage } from './language.js';
 import { linkNavigation } from './back.js';
-import { site, setSite } from './site.js';
+import { site } from './site.js';
+import { siteReady } from './page-start.js';
 import { LK_TEXT, linkMenu, localDetail, localLabel } from './menu.js';
 import { $, $field, dateTime, latest } from './util.js';
 import { WINDOW_MS, limitWindows, meter } from './meter.js';
@@ -14,6 +15,7 @@ const CHAR = { ok: '✓', warn: '!', error: '✗' };
 const STATE_LABEL = { ok: 'good', warn: 'attention', error: 'error' }; // tooltip of the tick, translated with t()
 let oldest = null;
 let admin = false; // the history is admin only (the server refuses it to role user)
+let roleKnown = false;
 let statusError = ''; // the message of a failed refresh: gone again after one that works
 const reading = latest();
 
@@ -47,7 +49,17 @@ function actionButton(a) {
   return b;
 }
 
+// The role decides which parts are asked for; asked again with every refresh until the server has said it (#856).
+async function askRole() {
+  try { admin = (await api('GET', '/api/me')).role === 'admin'; } catch { return; }
+  roleKnown = true;
+  $('history-part').classList.toggle('hidden', !admin);
+  loadHistory();
+}
+
 async function loadStatus() {
+  await siteReady();
+  if (!roleKnown) await askRole();
   loadLimits();
   let r;
   try { r = await api('GET', '/api/status'); } catch (e) {
@@ -136,11 +148,7 @@ $('button-backup').addEventListener('click', async () => {
 translatePage();
 linkNavigation();
 linkMenu();
-api('GET', '/api/settings').then((i) => { setSite(i.site); applySiteLanguage(i); }).catch(() => {}).finally(() => {
-  // The role first: it decides which parts are asked for.
-  api('GET', '/api/me').then((me) => {
-    admin = me.role === 'admin';
-    $('history-part').classList.toggle('hidden', !admin);
-  }).catch(() => {}).finally(() => { loadStatus(); loadHistory(); });
-});
-setInterval(loadStatus, 30000);
+loadStatus();
+// A hidden tab asks nothing: the local model alone costs an SSH connection per question (#857).
+setInterval(() => { if (!document.hidden) loadStatus(); }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) loadStatus(); });

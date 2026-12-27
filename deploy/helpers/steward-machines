@@ -5,7 +5,8 @@
 # the user Steward runs as: Steward ignores it unless only root can change it. The sources are Proxmox itself (names,
 # numbers and fixed addresses of the guests) and the [[machine]] entries of the root-owned config; see
 # deploy/config/machines.example.toml. deploy/steward-machines.timer runs it every night.
-# When a source fails nothing is written: the list of yesterday stays.
+# When a source fails nothing is written: the list of yesterday stays. A machine or address that Steward cannot use is
+# left out on its own and named on stderr (the journal of the unit).
 import argparse, json, os, re, stat, subprocess, sys, tempfile, tomllib
 
 NAME = re.compile(r'^[\w][\w ()._-]{0,39}$')
@@ -82,22 +83,31 @@ def add(machines, entry):
 
 
 def checked(machines):
-    """Drop what Steward would refuse, and say so; two machines never share an address."""
-    owner = {}
+    """Drop what Steward would refuse, and say so. One odd guest (a long name, a clone with the same host name, a stopped
+    one with the same address) costs only itself: an address or host name that two machines claim counts for neither."""
+    claims = {}
+    for i, m in enumerate(machines):
+        for key in ('ip', 'hostnames'):
+            for x in {str(x) for x in m[key]}:
+                claims.setdefault((key, x), []).append(i)
+    out = []
     for m in machines:
         for key, form in (('ip', IP), ('hostnames', HOSTNAME)):
             good = []
-            for x in m[key]:
-                if not isinstance(x, str) or not form.match(x):
+            for x in dict.fromkeys(str(x) for x in m[key]):
+                who = claims[(key, x)]
+                if not form.match(x):
                     print(f'{m["name"]}: {key} {x!r} left out', file=sys.stderr)
-                elif owner.setdefault((key, x), m['name']) != m['name']:
-                    fail(f'{x} belongs to both {owner[(key, x)]} and {m["name"]}')
-                elif x not in good:
+                elif len(who) > 1:
+                    print(f'{m["name"]}: {key} {x!r} left out, belongs to {" and ".join(str(machines[i]["name"]) for i in who)}', file=sys.stderr)
+                else:
                     good.append(x)
             m[key] = good
-        if not NAME.match(m['name']):
-            fail(f'not a usable machine name: {m["name"]!r}')
-    return [{k: v for k, v in m.items() if v not in (None, [])} for m in machines]
+        if not isinstance(m['name'], str) or not NAME.match(m['name']):
+            print(f'left out, not a usable machine name: {m["name"]!r}', file=sys.stderr)
+            continue
+        out.append({k: v for k, v in m.items() if v not in (None, [])})
+    return out
 
 
 def write(path, text):

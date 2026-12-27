@@ -24,7 +24,7 @@ const FAKE = () => {
   w.__streams = [];
   w.EventSource = class {
     constructor(url) { this.url = url; this.closed = false; this.on = {}; w.__streams.push(this); setTimeout(() => this.on.hello?.({ lastEventId: '7', data: '{}' }), 0); }
-    addEventListener(name, fn) { this.on[name] = fn; }
+    addEventListener(name, fn) { const first = this.on[name]; this.on[name] = first ? (ev) => { first(ev); fn(ev); } : fn; } // every listener, as the real one
     close() { this.closed = true; }
   };
 };

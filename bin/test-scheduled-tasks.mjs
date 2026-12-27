@@ -153,6 +153,8 @@ ok((await call(null, 'POST', `/api/task-proposals/${pid}/accept`)).statusCode ==
 ok(count() === before, 'still nothing saved');
 const shown = (await call(admin, 'GET', `/api/task-proposals/${pid}`)).json();
 ok(shown.checked?.name === 'Renew contract' && shown.checked.notify_only === 1, 'the admin sees the checked fields of the card');
+// #858: the card shows the wall clock of the site's time zone, so the server sends it along.
+ok(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(shown.checked?.at_local) && shown.checked.at_local === (await import('../lib/planning-extras.js')).msToZoned(shown.checked.at, (await import('../lib/time.js')).TIME_ZONE), 'the card carries the moment in the time zone of the site', shown.checked?.at_local);
 const yes = await call(admin, 'POST', `/api/task-proposals/${pid}/accept`);
 ok(yes.statusCode === 200 && yes.json().state === 'accepted' && planning.get(yes.json().planning)?.name === 'Renew contract', 'confirming saves the scheduled task');
 ok(count() === before + 1, 'exactly one task saved');

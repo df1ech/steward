@@ -1,6 +1,7 @@
 // Shared set-up of the browser tests (playwright is optional: without it a test skips with exit 77, which
 // bin/run-tests.mjs reports as skipped).
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -11,6 +12,13 @@ import { VENDOR } from '../../lib/vendor.js';
 export const appRoot = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
 export const publicRoot = path.join(appRoot, 'public');
 const MIME = { '.mjs': 'text/javascript', '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/json' };
+
+// Where a screenshot goes: never into the tree, or the gate stamp of a green run is lost (#726).
+export function shotPath(name) {
+  const dir = path.resolve(process.env.STEWARD_SHOTS_DIR || path.join(os.tmpdir(), `steward-shots-${process.getuid?.() ?? 0}`));
+  fs.mkdirSync(dir, { recursive: true });
+  return path.join(dir, name);
+}
 
 const PLAYWRIGHT = 'playwright'; // a variable: the package is optional, the type checker must not look for it
 export async function loadChromium() {
@@ -81,7 +89,11 @@ export function reporter() {
   let good = 0, bad = 0;
   return {
     ok(condition, name, extra = '') { if (condition) good++; else bad++; console.log(`${condition ? 'OK  ' : 'FAIL'} ${name}${extra ? ` — ${extra}` : ''}`); },
-    finish() { console.log(`${good} ok, ${bad} failed`); process.exit(bad ? 1 : 0); },
+    finish() {
+      console.log(`${good} ok, ${bad} failed`);
+      if (!good && !bad) console.log('FAIL no check ran');
+      process.exit(bad || !good ? 1 : 0);
+    },
   };
 }
 // reporter() that repeats the failed checks at the end: the test runner only shows the last lines of the output.

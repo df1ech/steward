@@ -14,4 +14,4 @@ export function delta(text) {
   st.liveMd.set(st.liveText);
   kick();
 }
-export const dropLive = () => { st.liveMd?.stop(); st.live.remove(); st.live = null; st.liveText = ''; };
+export const dropLive = () => { st.liveMd?.stop(); st.live?.remove(); st.live = null; st.liveText = ''; };

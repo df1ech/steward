@@ -33,6 +33,8 @@
   "ignoreBinaries": [
     "openssl",
     "unshare",
+    "wget",
+    "zstdcat",
     "biome"
   ],
   "ignoreExportsUsedInFile": true,

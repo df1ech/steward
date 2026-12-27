@@ -1,7 +1,7 @@
 // Slash menu: commands and skills of Claude Code, plus Steward's own commands.
 import { api } from './api.js';
 import { t } from './language.js';
-import { $, $field, growth, showError, st } from './chat-core.js';
+import { $, $field, showError, st } from './chat-core.js';
 import { setComposer } from './chat-draft.js';
 import { changeLevel } from './chat-status.js';
 import { branch, handoff } from './chat-actions.js';
@@ -77,7 +77,7 @@ function chooseSlash(i) {
   const c = slashList[i]; if (!c) return;
   hideSlash();
   if (c.own && !c.argument) { $field('text').value = ''; $('text').dispatchEvent(new Event('input')); ownCommand(c.name); return; }
-  $field('text').value = `/${c.name} `; growth(); $('text').focus();
+  $field('text').value = `/${c.name} `; $('text').dispatchEvent(new Event('input')); $('text').focus(); // the draft too (#844)
 }
 // Arrow keys, Enter and Tab in the open menu; true = the key was used.
 export function slashKey(e) {

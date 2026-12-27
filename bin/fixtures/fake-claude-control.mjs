@@ -27,11 +27,12 @@ import fs from 'node:fs';
 import readline from 'node:readline';
 
 const out = (m) => process.stdout.write(`${JSON.stringify(m)}\n`);
-const MODEL_MS = 40; // the CLI starts the next turn at once, its first action takes the model a moment
+const MODEL_MS = 500; // the first action of the next turn takes the model a moment: longer than a busy machine needs for SIGINT (#921)
 const LATE_TEXT = 'the late steer is handled';
 const life = (state, uuid, more = {}) => uuid && out({ type: 'command_lifecycle', command_uuid: uuid, state, ...more });
 if (process.env.FAKE_ARGS) fs.appendFileSync(process.env.FAKE_ARGS, `${JSON.stringify(process.argv.slice(2))}\n`); // the options the app started this process with
 let started = false, pending = null, taskOpen = false, own = null, late = [], lateTimer = null, keepSteer = false, bgOpen = false;
+let ending = null; // while the result of an interrupted turn of the CLI's own is still to come: what came in meanwhile
 let queued = []; // what waits for a turn of its own: { uuid?, text }; no uuid = the notification of a finished task
 
 function finish(text, subtype = 'success') {
@@ -75,8 +76,21 @@ function interrupt(request, reply) {
     reply({ still_queued: [], cancelled: uuids });
   } else reply(OLD_INTERRUPT === '2' ? {} : { still_queued: uuids });
   const end = () => { finish('', 'error_during_execution'); setTimeout(runQueued, MODEL_MS); };
-  if (own) { clearTimeout(own); own = null; out({ type: 'result', subtype: 'error_during_execution', is_error: true, errors: ['interrupted'] }); setTimeout(runQueued, MODEL_MS); return; }
   const delay = Number(process.env.FAKE_INTERRUPT_DELAY || 0);
+  if (own) {
+    clearTimeout(own); own = null;
+    // Like the real CLI: a message that comes in meanwhile starts only after this result.
+    ending = [];
+    const stopped = () => {
+      out({ type: 'result', subtype: 'error_during_execution', is_error: true, errors: ['interrupted'] });
+      setTimeout(runQueued, MODEL_MS);
+      const held = ending;
+      ending = null;
+      for (const run of held) run();
+    };
+    if (!delay) stopped(); else setTimeout(stopped, delay);
+    return;
+  }
   if (!delay) end(); else setTimeout(end, delay);
 }
 
@@ -194,5 +208,6 @@ input.on('line', (line) => {
   const text = typeof msg.message?.content === 'string' ? msg.message.content : JSON.stringify(msg.message?.content);
   if (!started) { started = true; out({ type: 'system', subtype: 'init', session_id: `sess-${process.pid}`, model: 'fake', slash_commands: [], mcp_servers: [], capabilities: OLD_INTERRUPT ? [] : ['interrupt_receipt_v1', 'interrupt_cancel_queued_v1'] }); }
   life('queued', msg.uuid);
-  if (msg.priority === 'next' && pending) steered(msg, text); else userTurn(msg, text);
+  const run = () => { if (msg.priority === 'next' && pending) steered(msg, text); else userTurn(msg, text); };
+  if (ending) ending.push(run); else run();
 });

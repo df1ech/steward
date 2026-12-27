@@ -165,5 +165,22 @@ const notices = read('THIRD_PARTY_NOTICES.md');
 const stale = Object.entries(pkg.dependencies).filter(([name, version]) => !notices.includes(`| \`${name}\` | ${version} |`)).map((e) => e[0]);
 ok(!stale.length, 'THIRD_PARTY_NOTICES.md has every direct dependency with its version', stale.join(', '));
 
+// 14-5, 14-13 (#722, #875): how the example units treat the processes of chats and terminal sessions.
+const unit = (f) => read('deploy', f);
+const setting = (f, key) => [...unit(f).matchAll(new RegExp(`^${key}=(.*)$`, 'gm'))].map((m) => m[1]).at(-1);
+for (const [file, key, want, why] of [
+  ['steward.service', 'OOMPolicy', 'continue', 'one killed process must not stop the whole server'],
+  ['claude-tmux.service', 'KillMode', 'process', 'may hold the tmux server: stopping it leaves the sessions'],
+  ['claude-ttyd.service', 'KillMode', 'process', 'may hold the tmux server: stopping it leaves the sessions'],
+]) ok(setting(file, key) === want, `${file}: ${key}=${want} (${why})`, String(setting(file, key)));
+
+// #883: a script in deploy/ names only files of this tree that exist (or the example names it declares).
+const treeFiles = new Set(spawnSync('find', [ROOT, '-path', '*/node_modules', '-prune', '-o', '-type', 'f', '-printf', '%f\\n'], { encoding: 'utf8' }).stdout.split('\n'));
+const EXAMPLES = new Set(['firewall-backup.sh', 'start-example.sh', 'wait-alert.js', 'wait-watch.js', 'report.js', 'restart.js']);
+const gone = fs.readdirSync(path.join(ROOT, 'deploy'), { recursive: true, withFileTypes: true }).filter((e) => e.isFile())
+  .flatMap((e) => [...fs.readFileSync(path.join(e.parentPath, e.name), 'utf8').matchAll(/(?<![\w.*-])[\w-]+\.(?:sh|mjs|js|py)\b/g)].map((m) => [e.name, m[0]]))
+  .filter(([, n]) => !treeFiles.has(n) && !EXAMPLES.has(n));
+ok(!gone.length, 'deploy/ names no script that does not exist', gone.map((g) => g.join(' → ')).join(', '));
+
 console.log(`\n${good} passed, ${bad} failed`);
 process.exit(bad ? 1 : 0);

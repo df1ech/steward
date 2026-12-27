@@ -63,7 +63,7 @@ function fakeHooks(run) {
 { // turns.js
   const slot = { current: 1, sub: 's', wait: 'full', waitAnswer: 'RESULT: done y' }, run = newRun([point(1)], { slots: [slot] }), f = fakeHooks(run);
   const no = () => false;
-  const { further, watchdog } = createTurns(f.h, { unattended: no, quietStop: () => {}, pauser: { onTurn: no }, restartWait: { hold: no, watch: no }, bg: { hold: no, watch: no }, childGo: {} });
+  const { further, watchdog } = createTurns(f.h, { unattended: no, quietStop: () => {}, pauser: { onTurn: no, watch: no }, restartWait: { hold: no, watch: no }, bg: { hold: no, watch: no }, childGo: {} });
   watchdog();
   ok(!f.called('assess').length && further('main') && f.called('assess')[0][4] === 'RESULT: done y', 'an item with a When-full question waits for the choice, then its answer counts');
   Object.assign(slot, { wait: null, sendAt: 1 }); f.calls.length = 0;

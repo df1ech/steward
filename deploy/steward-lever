@@ -11,16 +11,18 @@
 #    the settings of a nested repository and run the programs they name
 #  - VERSION is a version number higher than the running one and package.json carries the same version
 #  - package-lock.json is byte-for-byte the running one (new dependencies need root: npm is never run here)
+#  - nothing that makes a later `npm ci` as root run a program of the tree: no .npmrc, no npm-shrinkwrap.json (it would
+#    replace the lock file), no binding.gyp and no install scripts in package.json
 #  - node --check on every .js/.mjs (parses only, runs nothing)
-#  - the programs Steward starts can be linked: every imported file, package and name exists (runs as the Steward user;
-#    packages are loaded, code of the tree is not)
+#  - the programs Steward starts and the browser files (public/js) can be linked: every imported file, package and name
+#    exists (runs as the Steward user; packages are loaded, code of the tree is not)
 #  - test gate: a green run of the whole suite (node bin/run-tests.mjs) left a stamp for exactly this tree in
 #    <data>/gate/. It guards against a forgotten step, not against the Steward user. Deliberate way around it, used
 #    once: create the file <data>/lever.nogate (logged)
 # Then: full copy of the running app (without node_modules) + database copy to $BACKUP/voor-<new>/ (root only, kept 5),
 # a readable copy for the Steward user in <its home>/steward/voor-<new>/ (with the time added when that exists), the new tree (owner root, no group/other write,
 # node_modules and .git of the running app) swapped in atomically (mv --exchange), git commit, the code copy in
-# <its home>/backups/steward/app, a log line (journal tag steward-lever + /var/log/steward-lever.log) and a calm restart
+# <its home>/backups/steward/app (a fresh folder with its .git and node_modules; the one before stays as app.previous), a log line (journal tag steward-lever + /var/log/steward-lever.log) and a calm restart
 # through steward-start-watcher (waits until no chat or work plan item is busy; the conversation id in
 # /var/lib/steward/lever.except, if valid, is not waited for; a watcher that already waits keeps its own settings).
 #   steward-lever             deliver
@@ -37,7 +39,7 @@ MODE=deliver
 [ $# -le 1 ] || { echo "usage: steward-lever [--check]" >&2; exit 2; }
 case "${1-}" in
   '') ;; --check) MODE=check;; --rollback) MODE=rollback;;
-  -h|--help) sed -n '2,30p' "$0"; exit 0;;
+  -h|--help) sed -n '2,32p' "$0"; exit 0;;
   *) echo "usage: steward-lever [--check]" >&2; exit 2;;
 esac
 [ "$(id -u)" = 0 ] || { echo "steward-lever: run as root (sudo -n /usr/local/sbin/steward-lever)" >&2; exit 1; }
@@ -58,7 +60,8 @@ NODE=$(env_value STEWARD_NODE)
 [ -n "$NODE" ] || NODE=$(command -v node || true)
 WATCHER=$(cfg STEWARD_LEVER_WATCHER /usr/local/sbin/steward-start-watcher)
 WATCHER_WAITS=3  # exit code of the watcher helper: a calm restart was already waiting
-CALM_MAX=$(cfg STEWARD_LEVER_CALM_MAX 1800)
+# 12 h: a delivery during a long work plan still gets its restart. After a short wait the old server ran on for hours.
+CALM_MAX=$(cfg STEWARD_LEVER_CALM_MAX 43200)
 KEEP_BACKUPS=5
 KEEP_ROLLED_BACK=2
 CHECK_JOBS=4
@@ -92,7 +95,16 @@ exec 9> "$LOCK"
 flock -n 9 || die "another delivery is running"
 
 NEW_TREE=""
-cleanup() { [ -n "$NEW_TREE" ] && [ -d "$NEW_TREE" ] && rm -rf -- "$NEW_TREE"; return 0; }
+PART=""  # the backup of this delivery while it has not its name yet: only a delivery that swapped the app keeps it
+# The backup gets its name voor-<new> when the running app is that version, else it goes: a backup with the number of a
+# version that never ran would stop --rollback.
+settle_backup() {
+  [ -n "$PART" ] && [ -d "$PART" ] || return 0
+  if [ "$(tr -d ' \n' < "$APP/VERSION" 2>/dev/null)" = "$NEW" ]; then rm -rf -- "$BACKUP/voor-$NEW"; mv -T -- "$PART" "$BACKUP/voor-$NEW"
+  else rm -rf -- "$PART"; fi
+  PART=""
+}
+cleanup() { settle_backup || true; [ -n "$NEW_TREE" ] && [ -d "$NEW_TREE" ] && rm -rf -- "$NEW_TREE"; return 0; }
 trap cleanup EXIT
 
 # $1 = a tree next to the app: node_modules is hard-linked, .git copied from the running app.
@@ -123,16 +135,31 @@ LINK_CHECK='
 import fs from "node:fs"; import path from "node:path"; import vm from "node:vm";
 import { createRequire } from "node:module"; import { pathToFileURL } from "node:url";
 const [root, ...programs] = process.argv.slice(1), own = new Map(), packages = new Map(), later = [];
+// An address in a browser file: /static/shared/ and /static/vendor/ as lib/static-cache.js and lib/vendor.js map them
+// (read as text, the code of the tree is not run); other names under /static/ are files of public/.
+const mapped = (file, name) => {
+  const text = fs.readFileSync(path.join(root, file), "utf8"), at = text.indexOf(`\x27${name}\x27:`);
+  const m = at < 0 ? null : /^[^:]*:\s*\x27([^\x27]+)\x27/.exec(text.slice(at));
+  if (!m) throw new Error(`${name} is not served (${file})`);
+  return m[1];
+};
+const place = (name, from) => {
+  const [, kind, rest] = /^\/static\/(?:v-[\w-]+\/)?(shared\/|vendor\/)?(.*)$/.exec(name) ?? [];
+  if (rest === undefined) return path.resolve(path.dirname(from), name);
+  if (kind === "shared/") return path.join(root, mapped("lib/static-cache.js", name));
+  if (kind === "vendor/") return path.join(root, "node_modules", mapped("lib/vendor.js", rest));
+  return path.join(root, "public", rest);
+};
 const load = (f) => {
   if (!own.has(f)) {
     const source = fs.readFileSync(f, "utf8");
     own.set(f, new vm.SourceTextModule(source, { identifier: f }));
-    for (const m of source.matchAll(/\bimport\(\s*[\x27"](\.[^\x27"]+)[\x27"]\s*\)/g)) later.push([path.resolve(path.dirname(f), m[1]), f]);
+    for (const m of source.matchAll(/\bimport\(\s*[\x27"]((?:\.|\/static\/)[^\x27"]+)[\x27"]\s*\)/g)) later.push([place(m[1], f), f]);
   }
   return own.get(f);
 };
 const link = async (name, from) => {
-  if (name.startsWith(".")) return load(path.resolve(path.dirname(from.identifier), name));
+  if (name.startsWith(".") || name.startsWith("/static/")) return load(place(name, from.identifier));
   if (!packages.has(name)) {
     const found = await import(name.startsWith("node:") ? name : pathToFileURL(createRequire(from.identifier).resolve(name)).href);
     packages.set(name, new vm.SyntheticModule([...new Set([...Object.keys(found), "default"])], () => {}, { identifier: name }));
@@ -146,6 +173,8 @@ const check = async (f, label) => {
   }
 };
 for (const p of programs) await check(path.join(root, p), p);
+const browser = path.join(root, "public/js");
+for (const n of fs.existsSync(browser) ? fs.readdirSync(browser).sort() : []) if (n.endsWith(".js")) await check(path.join(browser, n), `public/js/${n}`);
 for (const [f, from] of later) await check(f, path.relative(root, from)); // grows while it runs
 process.exit(0);
 '
@@ -156,7 +185,13 @@ link_errors() { # $1 = tree, readable for the Steward user
 }
 swap_in() { # $1 = new tree; afterwards $1 holds the old tree, which becomes $APP.vorige
   chmod 0755 "$1"
-  if mv --exchange -T "$1" "$APP" 2>/dev/null; then :; else mv -T "$APP" "$1.tmp" && mv -T "$1" "$APP" && mv -T "$1.tmp" "$1"; fi
+  # Without mv --exchange in two steps; a step that fails must stop here, else the new tree ends up as app.vorige.
+  if mv --exchange -T "$1" "$APP" 2>/dev/null; then :
+  else
+    mv -T "$APP" "$1.tmp" || die "could not swap the new tree in"
+    mv -T "$1" "$APP" || { mv -T "$1.tmp" "$APP"; die "could not swap the new tree in"; }
+    mv -T "$1.tmp" "$1"
+  fi
   rm -rf -- "$APP.vorige"; mv -T "$1" "$APP.vorige"
 }
 restart_calm() {
@@ -213,12 +248,15 @@ odd=$(find . ! -type f ! -type d -printf '%y %p\n' | head -3 || true)
 s=$(find . -perm /6000 -print -quit); [ -z "$s" ] || die "setuid/setgid bit on $s"
 h=$(find . -type f -links +1 -print -quit); [ -z "$h" ] || die "hard link: $h"
 g=$(find . \( -iname .git -o -iname .gitmodules \) -print -quit); [ -z "$g" ] || die "git data not allowed in the tree: $g"
+g=$(find . \( -iname .npmrc -o -iname npm-shrinkwrap.json -o -iname binding.gyp \) -print -quit); [ -z "$g" ] || die "not allowed in the tree (npm would act on it): $g"
 for f in VERSION package.json package-lock.json server.js bin/steward.js lib bin public; do [ -e "$f" ] || die "missing $f"; done
 NEW=$(tr -d ' \n' < VERSION)
 [[ $NEW =~ ^[0-9]{1,3}\.[0-9]{1,3}(\.[0-9]{1,3})?$ ]] || die "VERSION is not a version number"
 newer "$CUR" "$NEW" || die "VERSION $NEW is not higher than the running $CUR"
 PV=$("$NODE" -e 'try{const p=JSON.parse(require("fs").readFileSync("package.json","utf8"));process.stdout.write(String(p.version))}catch{process.stdout.write("?")}')
 [ "$PV" = "$NEW" ] || [ "$PV" = "$NEW.0" ] || [ "$PV" = "$(semver_of "$NEW")" ] || die "package.json version ($PV) differs from VERSION ($NEW)"
+ran=$("$NODE" -e 'const p=JSON.parse(require("fs").readFileSync("package.json","utf8"));process.stdout.write(["preinstall","install","postinstall","prepublish","preprepare","prepare","postprepare","dependencies"].filter((k)=>Object.hasOwn(Object(p.scripts),k)).join(" "))') || die "package.json is not readable"
+[ -z "$ran" ] || die "package.json has install scripts (npm would run them): $ran"
 cmp -s package-lock.json "$APP/package-lock.json" || die "package-lock.json differs from the running app (new dependencies: ask root, npm is not run here)"
 n=$(find . -type f \( -name '*.js' -o -name '*.mjs' \) | wc -l)
 bad=$(parse_errors); [ -z "$bad" ] || die "syntax error in $(printf '%s' "$bad" | head -n 1)"
@@ -244,15 +282,13 @@ if [ "$MODE" = check ]; then say "check only: nothing changed"; exit 0; fi
 # ---- 3. backups: root-only full copy + database, readable copy for the Steward user
 # shellcheck disable=SC2174  # intended: only the backup folder itself is private, parents keep the umask default
 mkdir -p -m 0700 "$BACKUP"
-B=$BACKUP/voor-$NEW
-rm -rf -- "$B"; mkdir -m 0700 "$B" "$B/app"
+rm -rf -- "$BACKUP"/.part-*
+PART=$BACKUP/.part-$NEW; B=$PART
+mkdir -m 0700 "$B" "$B/app"
 (cd "$APP" && tar --exclude=./node_modules -cf - .) | tar -C "$B/app" -xf -
 "$NODE" -e 'const D=require(process.argv[1]);const d=new D(process.argv[2],{readonly:true});d.exec("VACUUM INTO "+JSON.stringify(process.argv[3]).replace(/"/g,"\x27"));d.close()' \
   "$APP/node_modules/better-sqlite3" "$DB" "$B/steward.db" || die "database copy failed"
 chmod 0600 "$B/steward.db"
-say "backup: $B (app $CUR + database)"
-delivery_backups | sort -V | head -n -"$KEEP_BACKUPS" | while read -r o; do rm -rf -- "$o"; done
-prune_rolled_back
 UC=$RH/steward/voor-$NEW
 runuser -u "$RU" -- test ! -e "$UC" || UC=$UC-$(date -u +%Y%m%dT%H%M%SZ)  # from an earlier delivery of this number
 if runuser -u "$RU" -- mkdir -p "$UC" 2>/dev/null; then
@@ -262,14 +298,29 @@ else say "WARNING: could not make $UC"; fi
 # ---- 4. swap in: new tree + node_modules (hard links, see 2) + .git of the running app
 with_history "$NEW_TREE"
 swap_in "$NEW_TREE"; NEW_TREE=""
+settle_backup; B=$BACKUP/voor-$NEW
+say "backup: $B (app $CUR + database)"
+delivery_backups | sort -V | head -n -"$KEEP_BACKUPS" | while read -r o; do rm -rf -- "$o"; done
+prune_rolled_back
 [ "$GATE" != skipped ] || runuser -u "$RU" -- rm -f -- "$NOGATE" || true
 say "installed $NEW in $APP (previous tree: $APP.vorige)"
 if [ -d "$APP/.git" ]; then
   { app_git add -A && app_git commit -qm "$NEW: delivered by steward-lever" && say "git: $(app_git log --oneline -1)"; } || say "git commit skipped"
 fi
 BA=$RH/backups/steward/app
+# The code copy is made anew, so files that a version dropped do not stay in it. Its own .git and node_modules move
+# along, and the copy before this one stays as app.previous. All of it as the Steward user.
+REFRESH='
+set -e
+ba=$1 new=$1.new old=$1.previous
+rm -rf -- "$new"; mkdir -- "$new"
+tar -C "$new" -xf - --no-same-owner
+for k in .git node_modules; do if [ -e "$ba/$k" ] && [ ! -e "$new/$k" ]; then mv -- "$ba/$k" "$new/$k"; fi; done
+rm -rf -- "$old"
+mv -T -- "$ba" "$old"; mv -T -- "$new" "$ba"
+'
 if runuser -u "$RU" -- test -d "$BA"; then
-  (cd "$APP" && tar --exclude=./node_modules --exclude=./.git -cf - .) | runuser -u "$RU" -- tar -C "$BA" -xf - --no-same-owner \
+  (cd "$APP" && tar --exclude=./node_modules --exclude=./.git -cf - .) | runuser -u "$RU" -- sh -c "$REFRESH" sh "$BA" \
     && say "code copy refreshed: $BA" || say "WARNING: code copy $BA not refreshed"
 fi
 logline "deliver $CUR -> $NEW files=$FILES tree=$SUM gate=$GATE backup=$B"

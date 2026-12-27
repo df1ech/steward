@@ -2,6 +2,7 @@
 // revisions. Builds its own window and ⋯ menu entry; nothing is shown when no folder is configured or for a non-admin.
 import { t } from './language.js';
 import { api } from './api.js';
+import { isAdmin } from './me.js';
 import { registerEscape } from './commands.js';
 import { $, errorText } from './chat-core.js';
 import { setActions } from './chat-head.js';
@@ -68,8 +69,9 @@ function build() {
   return { w, dir, load };
 }
 
-// The menu entry appears only if the server lists at least one configured folder (admins only; others get a 403 = no entry).
+// The menu entry appears only if the server lists at least one configured folder (admins only).
 async function init() {
+  if (!(await isAdmin())) return;
   let dirs;
   try { dirs = (await api('GET', '/api/git/repos')).dirs; } catch { return; }
   if (!dirs?.length) return;

@@ -4,10 +4,12 @@ import { t, loc, translatePage, applySiteLanguage, chooseLanguage } from './lang
 import { linkNavigation } from './back.js';
 import { linkMenu } from './menu.js';
 import { site, setSite, currentModelOf } from './site.js';
-import { $, $field, dateTime, safeDecode } from './util.js';
+import { $, $field, dateTime, safeDecode, whileOff } from './util.js';
 import { collapseTurns, setCollapseTurns } from './collapse-pref.js';
+import { leaveOk } from './edit-guard.js';
 import './settings-notify.js'; // #86/#87 devices and channels
 import './api-keys.js'; // feat-11: the API key section of the Scheduling tab
+import { later, transient } from './page-start.js';
 
 const dateOrDash = (x) => (x ? dateTime(x) : '-');
 
@@ -44,6 +46,7 @@ function showMe() {
 // `only`: the settings to put back in their fields (all when left out), so that saving one choice keeps what was typed
 // elsewhere and not saved yet (#605).
 function showSettings(only) {
+  if (!cfg) return; // not loaded yet (#859)
   const wanted = (k) => !only || only.includes(k);
   if (wanted('language')) $field('language').value = cfg.language;
   const on = cfg.mfa_on;
@@ -196,7 +199,7 @@ async function loadPlannings() {
     const k = document.createElement('div'); k.className = 'buttons';
     const button = (text, fn, className = 'small') => { const b = document.createElement('button'); b.type = 'button'; b.className = className; b.textContent = text; b.addEventListener('click', fn); return b; };
     k.append(
-      button(t('Run now'), async () => { try { const x = await api('POST', `/api/plannings/${p.id}/now`, {}); if (x.conversation) location.href = `/#g=${x.conversation}`; else showNotice('ok', t('Reminder sent.')); } catch (e) { showNotice('error', e.message); } }),
+      button(t('Run now'), (ev) => whileOff(ev.currentTarget, async () => { try { const x = await api('POST', `/api/plannings/${p.id}/now`, {}); if (x.conversation) location.href = `/#g=${x.conversation}`; else showNotice('ok', t('Reminder sent.')); } catch (e) { showNotice('error', e.message); } })),
       button(t('Edit'), () => fillForm(p)),
       button(t(p.active ? 'Turn off' : 'Turn on'), async () => { await api('PATCH', `/api/plannings/${p.id}`, { active: !p.active }).catch((e) => showNotice('error', e.message)); loadPlannings(); }),
       button(t('Delete'), async () => { if (confirm(t("Delete scheduled task '{n}'?", { n: p.name }))) { await api('DELETE', `/api/plannings/${p.id}`).catch((e) => showNotice('error', e.message)); loadPlannings(); } }, 'small danger'),
@@ -205,7 +208,16 @@ async function loadPlannings() {
     r.append(head, o, k); el.append(r);
   }
 }
+// Typed text of the form of a scheduled task is only dropped after a question (#709): written counts what was typed in
+// the name and the task, changes every change (to see whether something changed while a save ran).
+let written = 0, filledAt = 0, changes = 0;
+const formDirty = () => written !== filledAt && !$('planning-form').classList.contains('hidden');
+for (const id of ['p-name', 'p-assignment']) $(id).addEventListener('input', () => { written++; });
+for (const kind of ['input', 'change']) $('planning-form').addEventListener(kind, (e) => { if (/** @type {Element} */ (e.target).id !== 'p-template') changes++; });
+addEventListener('beforeunload', (e) => { if (formDirty()) e.preventDefault(); });
 function fillForm(p = null) {
+  if (!leaveOk(formDirty())) return;
+  filledAt = written;
   edit = p?.id || null;
   $field('p-template').value = '';
   $field('p-name').value = p?.name || ''; $field('p-assignment').value = p?.assignment || '';
@@ -224,7 +236,14 @@ function fillForm(p = null) {
   $('planning-form').classList.remove('hidden'); $('p-new').classList.add('hidden');
   $('p-name').focus();
 }
-const showKind = () => { for (const k of ['daily', 'interval', 'once']) $(`p-${k}`).classList.toggle('hidden', $field('p-kind').value !== k); };
+// The fields of the other kinds are off, not only hidden: an invalid one would block Save without a word (#861).
+const showKind = () => {
+  for (const k of ['daily', 'interval', 'once']) {
+    const off = $field('p-kind').value !== k;
+    $(`p-${k}`).classList.toggle('hidden', off);
+    for (const f of /** @type {NodeListOf<HTMLInputElement>} */ ($(`p-${k}`).querySelectorAll('input, select'))) f.disabled = off;
+  }
+};
 const closeForm = () => { $('planning-form').classList.add('hidden'); $('p-new').classList.remove('hidden'); edit = null; };
 // Templates for new scheduled tasks. The site's own health report text (instructions_dir/health-report.md) replaces the generic one.
 const TEMPLATES = {
@@ -240,6 +259,8 @@ const TEMPLATES = {
 };
 $('p-template').addEventListener('change', () => {
   const j = TEMPLATES[$field('p-template').value]; if (!j) return;
+  if (!leaveOk(formDirty())) { $field('p-template').value = ''; return; }
+  filledAt = written;
   $field('p-name').value = t(j.name); $field('p-assignment').value = (j === TEMPLATES.health && site.healthReport) || j.assignment; $field('p-kind').value = j.kind; $field('p-time').value = j.time;
   $field('p-level').value = j.level; $field('p-model').value = currentModelOf(j.model); $field('p-effort').value = j.effort;
   for (const c of $('p-days').querySelectorAll('input')) c.checked = j.days.includes(Number(c.dataset.day));
@@ -251,22 +272,28 @@ $('p-new').addEventListener('click', () => fillForm());
 $('p-cancel').addEventListener('click', closeForm);
 $('planning-form').addEventListener('submit', async (e) => {
   e.preventDefault();
+  const form = $('planning-form');
   const data = {
     name: $field('p-name').value, assignment: $field('p-assignment').value, kind: $field('p-kind').value, time: $field('p-time').value, hours: Number($field('p-hours').value),
     days: [.../** @type {NodeListOf<HTMLInputElement>} */ ($('p-days').querySelectorAll('input:checked'))].map((c) => Number(c.dataset.day)),
     level: $field('p-level').value, model: $field('p-model').value, effort: $field('p-effort').value, active: /** @type {HTMLInputElement} */ ($('p-active')).checked,
     at: field('p-at').value, quiet: field('p-quiet').checked, notify_only: field('p-notify').checked,
   };
-  try {
-    if (edit) await api('PATCH', `/api/plannings/${edit}`, data); else await api('POST', '/api/plannings', data);
-    showNotice('ok', t('Scheduled task saved.')); closeForm(); loadPlannings();
-  } catch (err) { showNotice('error', err.message); }
+  await whileOff(form, async () => {
+    const sent = changes, id = edit;
+    try {
+      const r = id ? await api('PATCH', `/api/plannings/${id}`, data) : await api('POST', '/api/plannings', data);
+      loadPlannings();
+      if (changes !== sent) { if (!id && edit === null) edit = r.id; showNotice('ok', t('Saved; what you typed since is not saved yet.')); return; }
+      showNotice('ok', t('Scheduled task saved.')); filledAt = written; closeForm();
+    } catch (err) { showNotice('error', err.message); }
+  });
 });
 
 async function loadMe() {
   try { me = await api('GET', '/api/me'); } catch (e) {
-    // A restart of Steward (502) is not an ended session (#605).
-    if (notLoggedIn(e)) location.href = '/login'; else showNotice('error', e.message);
+    // A restart of Steward (502) is not an ended session (#605); ask again when it passes (#859).
+    if (notLoggedIn(e)) location.href = '/login'; else { showNotice('error', e.message); if (transient(e)) later('me', loadMe); }
     return;
   }
   showMe();
@@ -314,7 +341,10 @@ async function load() {
   await loadMe();
   cfg = await api('GET', '/api/settings');
   setSite(cfg.site);
-  if (applySiteLanguage(cfg) && me) showMe();
+  applySiteLanguage(cfg);
+  if (me) showMe();
+  // Parts that other scripts drew take over the language and date format of the site (#858).
+  dispatchEvent(new Event('steward:language'));
   showSettings();
   $('time-zone').textContent = t('Times are in the time zone {z}.', { z: cfg.time_zone });
   showPush().catch(() => {}); loadMcp(); await loadPlannings();
@@ -362,13 +392,16 @@ collapseBox.checked = collapseTurns();
 collapseBox.addEventListener('change', () => setCollapseTurns(collapseBox.checked));
 $('passkey_per_window').addEventListener('change', () => keep({ passkey_per_window: $field('passkey_per_window').value }));
 
+const loaded = () => { if (!cfg) showNotice('error', t('The settings are not loaded yet. Try again in a moment.')); return !!cfg; };
 $('form-session').addEventListener('submit', (e) => {
   e.preventDefault();
+  if (!loaded()) return; // empty fields would be saved as 0
   keep({ session_hours_lan: Number($field('session_hours_lan').value), session_hours_wg: Number($field('session_hours_wg').value) });
 });
 
 $('form-chat').addEventListener('submit', (e) => {
   e.preventDefault();
+  if (!loaded()) return;
   keep({
     default_level: $field('default_level').value,
     default_model: $field('default_model').value,
@@ -380,6 +413,7 @@ $('form-chat').addEventListener('submit', (e) => {
 
 // ---------- MFA ----------
 $('mfa-button').addEventListener('click', async () => {
+  if (!loaded()) return;
   if (cfg.mfa_on) { $('mfa-off').classList.remove('hidden'); $('mfa-password').focus(); return; }
   try {
     const r = await api('POST', '/api/settings/mfa', { on: true });
@@ -389,6 +423,7 @@ $('mfa-button').addEventListener('click', async () => {
 });
 $('mfa-cancel').addEventListener('click', () => { $('mfa-off').classList.add('hidden'); $field('mfa-password').value = ''; });
 $('mfa-confirm').addEventListener('click', async () => {
+  if (!loaded()) return;
   try {
     await api('POST', '/api/settings/mfa', { on: false, password: $field('mfa-password').value });
     cfg.mfa_on = false; showSettings([]); showNotice('error', t('MFA is off.'));
@@ -419,4 +454,13 @@ $('button-add').addEventListener('click', async () => {
 translatePage();
 linkNavigation();
 linkMenu();
-load().catch((e) => showNotice('error', e.message));
+// A failed start (a restart of Steward) is tried again; until then the controls that need the settings wait (#859).
+function start() {
+  load().then(() => { if (failed && m.textContent === failed) notification(m, '', ''); failed = ''; }).catch((e) => {
+    failed = e.message;
+    showNotice('error', e.message);
+    if (transient(e)) later('settings', start);
+  });
+}
+let failed = '';
+start();

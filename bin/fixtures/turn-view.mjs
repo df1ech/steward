@@ -1,6 +1,5 @@
 // Shared by the browser tests of the turn structure (test-turn-view-browser, test-turn-repair-browser): a stubbed chat
 // with given messages, optionally streamed over SSE, and helpers to open it and collect page errors.
-import fs from 'node:fs';
 import { loadChromium, reporter, stubbedContext, stubConversation } from './browser.mjs';
 
 export const chromium = await loadChromium();
@@ -43,6 +42,6 @@ export const open = async (ctx, view = 'view-extended') => {
   return { page, errors };
 };
 
-// Desktop and phone, and a launched browser with the folder for the screenshots.
+// Desktop and phone, and a launched browser.
 export const VIEWPORTS = [['desktop', { width: 1000, height: 800 }], ['phone', { width: 360, height: 700 }]];
-export async function launch() { fs.mkdirSync('shots', { recursive: true }); return chromium.launch(); }
+export async function launch() { return chromium.launch(); }

@@ -215,6 +215,35 @@ plan(c18, 'adm', 'rule raised');
 rules.setRules(c18, { alpha: 'free' });
 ok(await deliver(c18, 'rule raised', NOW + 2000) && JSON.stringify(rules.rulesOf(c18)) === '{}', 'later: machine rule added after planning is taken away again');
 
+// #800: a permanent rule made after the planning counts for the whole chat, so the message is refused with the reason, unless it
+// could do that already.
+/** @type {[string, { level?: string, rules?: object, before?: string[], after?: string[], owner?: any, meanwhile?: (id: string) => void }, boolean][]} */
+const FIXED = [
+  ['a new permanent rule', { after: ['pfSense'] }, false],
+  ['one more', { before: ['alpha'], after: ['alpha', 'pfSense'] }, false],
+  ['a chat on read-only', { level: 'read', after: ['pfSense'] }, false],
+  ['a read rule for that machine', { rules: { pfSense: 'read' }, after: ['pfSense'] }, false],
+  ['the free rule taken away meanwhile', { rules: { pfSense: 'free' }, after: ['pfSense'], meanwhile: (id) => rules.setRules(id, {}) }, false],
+  ['the same ones', { before: ['pfSense'], after: ['pfSense'] }, true],
+  ['one less', { before: ['alpha', 'pfSense'], after: ['alpha'] }, true],
+  ['a machine that was free in this chat', { rules: { pfSense: 'free' }, after: ['pfSense'] }, true],
+  ['Everything free', { level: 'all', after: ['pfSense'] }, true],
+  ['plan mode', { level: 'plan', after: ['pfSense'] }, true],
+  ['the chat of a user', { owner: alice, after: ['pfSense'] }, true],
+];
+for (const [kind, { level = 'ask', rules: own = {}, before = [], after = [], owner = admin, meanwhile }, goes] of FIXED) {
+  const c = level === 'all' ? agent.fresh('all', '', '', { owner: owner.id }) : mine(owner, level), text = `#800 ${kind}`, by = owner === alice ? 'alice' : 'adm';
+  rules.setFixedRules(before); rules.setRules(c, own);
+  const planned = plan(c, by, text), stored = guard.snapshot(c, by);
+  rules.setFixedRules(after); meanwhile?.(c);
+  later.tick(NOW + 2000, fakeSend);
+  const res = guard.check(c, stored), old = { ...stored, fixed: undefined };
+  ok(sent.some((x) => x.text === text) === goes && res.ok === goes, `#800 ${kind}: ${goes ? 'sent' : 'not sent'}`, failedWhy(planned) || '');
+  if (!goes) ok(/permanent rule was made after it was written \(pfSense\)/.test(failedWhy(planned) || '') && /not sent.*permanent rule/.test(sysTexts(c)), `#800 ${kind}: the reason is in the chat`);
+  ok(guard.check(c, old).ok, `#800 ${kind}: a message planned by an older version still goes`);
+}
+rules.setFixedRules([]);
+
 // #399: the level goes down when it is the turn of the message, not while it waits behind a running turn.
 const levelOf = (id) => rules.levelOf(id);
 {

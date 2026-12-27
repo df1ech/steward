@@ -1,8 +1,8 @@
 /// <reference path="./globals.d.ts" />
 // Shared state and small helpers of the chat page; late-bound actions (act) that keep module imports one-directional.
-import { tv, t, loc } from './language.js';
+import { tv, t, loc, shownTitle } from './language.js';
 import { site, selfLabel } from './site.js';
-import { api, notLoggedIn } from './api.js';
+import { api, notLoggedIn, toLogin } from './api.js';
 import { errorToast, toast } from './issue.js';
 // @ts-expect-error -- a URL that server.js maps onto lib/target/label-words.js; tsc cannot resolve it (see globals.d.ts)
 import { labelName, OWN_STATE, UNKNOWN } from '/static/shared/label-words.js';
@@ -48,8 +48,8 @@ export const act = {};
 // Server messages are English keys: shown translated, one way everywhere.
 export const errorText = (e) => t(e?.message || String(e));
 export function showError(e) {
-  // Expired session: keep what was typed (act.keepText, chat-draft.js) and go to the login, back to this chat (#473).
-  if (notLoggedIn(e)) { act.keepText?.(); top.location.href = `/login?back=${encodeURIComponent(`/${location.hash}`)}`; return; }
+  // Expired session: go to the login and back to this chat; chat-draft.js keeps what was typed (#473).
+  if (notLoggedIn(e)) { toLogin(); return; }
   if (e instanceof TypeError && /fetch|network|load failed/i.test(String(e))) { toast(t('No connection to Steward. Your text is kept.')); return; }
   errorToast(errorText(e));
 }
@@ -108,7 +108,7 @@ export function noButtonFocus() {
 
 // ---------- texts ----------
 export const STATUSTEXT = { done: 'Ready', busy: 'Working', waiting: 'Waiting for your approval', error: 'Error' };
-export const titleOf = (x) => (x === 'New chat' ? t('New chat') : x);
+export const titleOf = (x) => (x === 'New chat' ? t('New chat') : shownTitle(x));
 // Translate server text { s, w }; target machines (w.m) via targetText.
 export const tvs = (v) => tv(v, { m: targetText });
 
@@ -130,10 +130,10 @@ export function targetText(m) {
 }
 
 // ---------- formatting ----------
-export const k = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(2)} M` : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n || 0));
+export const k = (n) => (n >= 999_950 ? `${(n / 1e6).toFixed(2)} M` : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n || 0));
 export const clock = (sec) => new Date(sec * 1000).toLocaleString(loc(), { weekday: 'short', hour: '2-digit', minute: '2-digit' });
 export const hourMin = (ms) => new Date(ms).toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' });
-export const size = (n) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} kB`);
+export const size = (n) => (Math.round(n / 1024) >= 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} kB`);
 // Rounded to whole seconds first, so 119.6 s is 2 min 0 s and not 1 min 60 s.
 export const duration = (ms) => { const s = Math.round(ms / 1000); return s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} s`; };
 

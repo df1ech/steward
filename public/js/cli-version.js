@@ -4,6 +4,7 @@ import { api, notification } from './api.js';
 import { t } from './language.js';
 import { $, dateTime } from './util.js';
 import { place } from './login-sessions.js';
+import { later, siteReady, transient } from './page-start.js';
 
 function cliNode(tag, text, className) {
   const e = document.createElement(tag);
@@ -14,20 +15,26 @@ function cliNode(tag, text, className) {
 
 async function fill(section) {
   let r;
-  try { r = await api('GET', '/api/cli-version'); } catch (e) { notification($('notification'), 'error', e.message); return; }
+  // A failed question in between must not end the following of a run: the button would stay off (#856).
+  try { r = await api('GET', '/api/cli-version'); } catch (e) {
+    notification($('notification'), 'error', e.message);
+    if (transient(e)) later('cli', () => fill(section));
+    return;
+  }
   const facts = section.querySelector('.facts');
   facts.textContent = t('Installed {v} · known good {g} · pinned {p} · guard {m}', { v: r.w?.v || '?', g: r.known_good || '–', p: r.pinned || '–', m: r.guard });
   // A run started elsewhere (another tab or admin, or before a reload) keeps the button off until it is done (#205).
   const run = section.querySelector('button');
   if (run && !run.dataset.busy) run.disabled = !!r.smoke_running;
-  if (r.smoke_running) setTimeout(() => fill(section), 5000);
+  if (r.smoke_running) later('cli', () => fill(section));
   const list = section.querySelector('ul');
   list.replaceChildren(...(r.history || []).map((h) => cliNode('li', `${h.version}: ${h.smoke_ok === 1 ? t('smoke test passed') : h.smoke_ok === 0 ? t('smoke test failed: {r}', { r: h.smoke_reason || '?' }) : t('not smoke-tested')} (${dateTime(h.smoke_at || h.first_seen)})`)));
 }
 
 async function show() {
+  await siteReady();
   let me;
-  try { me = await api('GET', '/api/me'); } catch { return; }
+  try { me = await api('GET', '/api/me'); } catch (e) { if (transient(e)) later('cli-me', show); return; }
   if (me.role !== 'admin') return;
   const section = cliNode('div');
   section.id = 'cli-version';

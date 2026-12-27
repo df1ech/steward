@@ -101,7 +101,8 @@ ok(await until(() => agent.statusOf(l) === 'error' && textsOf(l, 'error').some((
 // ---------- subchat and switches ----------
 const sub = agent.newSub(a, 3, 'try', 'a-plan', { last: 'klein', text: 'do a small thing' });
 ok(agent.retrieve(sub).conversation.parent === a && agent.retrieve(sub).conversation.plan_point === 3, 'newSub creates a subchat of the plan item');
-ok(agent.modelOf(sub) !== undefined, 'modelOf answers');
+db.prepare("UPDATE conversations SET model_choice = 'auto', auto_model = 'claude-haiku-5-5' WHERE id = ?").run(sub);
+ok(agent.modelOf(sub) === 'claude-haiku-5-5', 'modelOf answers with the model chosen for the chat', String(agent.modelOf(sub)));
 agent.setSubPoint(sub, 4);
 ok(agent.retrieve(sub).conversation.title.includes('3+4'), 'a bundled item extends the title');
 let threw = false; try { agent.setSwitches(a, { fullFrom: -1 }); } catch { threw = true; }

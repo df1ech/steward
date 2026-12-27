@@ -4,6 +4,7 @@ import { Writable } from 'node:stream';
 import readline from 'node:readline';
 import * as restart from '../lib/restart.js';
 import { config, runtime, check as configCheck, show as configShow } from '../lib/config.js';
+import { siteOrigin } from '../lib/site-origin.js';
 
 // `restart` and `config` read the database read-only (or not at all), so they run before the import of db.js,
 // which opens it for writing.
@@ -106,8 +107,13 @@ ${RESTART_HELP}`); return 1; }
 // Only the command and sub command are mapped; flags stay as they are.
 const CLI_ALIAS = { restart: 'herstart', recover: 'herstel', 'passkey-enroll': 'passkey-inschrijven', 'sessions-clear': 'sessies-wissen' };
 const CLI_SUB_ALIAS = { password: 'wachtwoord', 'mfa-off': 'mfa-uit', 'mfa-on': 'mfa-aan', 'passkeys-clear': 'passkeys-wissen', send: 'versturen' };
-if (CLI_ALIAS[process.argv[2]]) process.argv[2] = CLI_ALIAS[process.argv[2]];
-if (CLI_SUB_ALIAS[process.argv[3]] && ['herstel', 'back-up'].includes(process.argv[2])) process.argv[3] = CLI_SUB_ALIAS[process.argv[3]];
+// Own keys only: "steward toString" is no command.
+const own = (table, key) => (Object.hasOwn(table, key ?? '') ? table[key] : null);
+if (own(CLI_ALIAS, process.argv[2])) process.argv[2] = CLI_ALIAS[process.argv[2]];
+if (own(CLI_SUB_ALIAS, process.argv[3]) && ['herstel', 'back-up'].includes(process.argv[2])) process.argv[3] = CLI_SUB_ALIAS[process.argv[3]];
+const die = (text) => { console.error(text); process.exit(1); };
+// A mistyped option must not be dropped without a word: at most these arguments, or nothing happens.
+function atMost(args, n) { if (args.length > n) die(`Unknown argument: ${args[n]}; nothing was done.`); }
 if (process.argv[2] === 'herstart') process.exit(await restartCmd(process.argv.slice(3)));
 if (process.argv[2] === 'config') process.exit(await configCmd(process.argv.slice(3)));
 
@@ -118,9 +124,12 @@ async function selfCheckLines() {
   return [...trustLines(), ...warningLines(), ...claudeConfigLines()];
 }
 
+const configWords = (what, flag) => (what === 'show' && flag === '--json' ? 2 : 1);
+
 // steward config check | show [--json]: validates /etc/steward (or STEWARD_CONFIG_DIR) without starting anything.
 async function configCmd(args) {
   const [what, flag] = args;
+  atMost(args, configWords(what, flag));
   if (what === 'check') {
     const r = configCheck();
     for (const l of r.lines) console.log(l);
@@ -149,7 +158,7 @@ const HELP = `Usage: steward <command>
   user list                      lists the web users (role, disabled, passkeys, sessions)
   user add <name> [--admin]      adds a web user (role user, or admin); asks for the password
   user passwd <name>             sets a new password (logs the user out everywhere)
-  user disable|enable <name>     blocks or allows a user (disable logs out; not the last active admin)
+  user disable|enable <name>     blocks or allows a user (disable logs out and stops running work; not the last active admin)
   user role <name> admin|user    changes the role
   user passkey-enroll <name> [minutes]
                                  opens the window for <name> to enrol a passkey after the password (default 15 min)
@@ -190,7 +199,6 @@ async function readPassword() {
 }
 
 const time = (t) => (t ? new Date(t).toLocaleString(config.ui.locale, { timeZone: config.ui.time_zone }) : '-');
-const die = (text) => { console.error(text); process.exit(1); };
 const NAME_RULE = 'Invalid name: use a-z, 0-9, dot, dash or underscore (at most 32, starting with a letter or digit).';
 const FIRST_ADMIN_HINT = 'No users yet. Create an admin: steward user add <name> --admin';
 const VIA = '(via the container)';
@@ -204,7 +212,7 @@ function openEnrolment(u, minutes) {
   const min = Math.min(Math.max(Number(minutes) || 15, 1), 60);
   const until = users.openEnroll(setting, setSetting, u.id, min);
   event('recover', `Passkey enrolment opened for ${u.name} for ${min} minutes ${VIA}`);
-  console.log(`Enrolment for '${u.name}' is open until ${time(until)}. Log in as ${u.name} at https://${config.auth.rp_id} and follow the steps.`);
+  console.log(`Enrolment for '${u.name}' is open until ${time(until)}. Log in as ${u.name} at ${siteOrigin()} and follow the steps.`);
 }
 
 // ---------- steward user <what> ----------
@@ -237,17 +245,37 @@ const USER_COMMANDS = {
 };
 USER_COMMANDS['passkey-inschrijven'] = USER_COMMANDS['passkey-enroll'];
 for (const what of ['disable', 'enable']) {
-  USER_COMMANDS[what] = (name) => {
+  USER_COMMANDS[what] = async (name) => {
     const n = users.setDisabled(db, name, what === 'disable');
     event('users', `User ${name} ${what}d ${VIA}${n ? `; ${n} session(s) cleared` : ''}`);
     console.log(`User '${name}' ${what}d.${n ? ` ${n} session(s) logged out.` : ''}`);
+    if (what === 'disable') await stopWork(name);
   };
+}
+
+// What may follow "steward user <what> <name>".
+function checkUserArgs(what, rest, args) {
+  if (what === 'list') return atMost(args, 1);
+  if (what === 'add') return atMost(args, rest[0] === '--admin' ? 3 : 2);
+  if (what === 'role') return atMost(args, 3);
+  if (!what.startsWith('passkey-')) return atMost(args, 2);
+  if (rest[0] !== undefined && !/^\d+$/.test(rest[0])) die(`Not a number of minutes: ${rest[0]}; nothing was done.`);
+  return atMost(args, 3);
+}
+
+// The running Steward stops the work of a disabled user; without it nothing runs, and the next start does not go on with it.
+async function stopWork(name) {
+  const r = await restart.sendIntern({ kind: 'user-disabled', name });
+  if (!r.ok && /ENOENT|ECONNREFUSED/.test(r.error)) { console.log('Steward is not running: an unfinished work plan of this user ends at the next start.'); return; }
+  if (!r.ok) { console.error(`The running work of this user was NOT stopped (${r.error}). Stop it in Steward, or restart it: steward restart`); process.exitCode = 1; return; }
+  console.log(r.plans || r.chats ? `Stopping ${r.plans} work plan(s) and ${r.chats} other chat(s) of this user.` : 'Nothing was running for this user.');
 }
 
 async function userCmd(args) {
   const [what, name, ...rest] = args;
-  const run = USER_COMMANDS[what];
+  const run = own(USER_COMMANDS, what);
   if (!run) { console.log(HELP); process.exit(what ? 1 : 0); }
+  checkUserArgs(what, rest, args);
   try {
     if (what !== 'list') {
       if (!name) die(`Usage: steward user ${what} <name>`);
@@ -286,6 +314,7 @@ async function backupCmd(sub) {
 function passkeyEnrollCmd(sub, arg) {
   // nosemgrep: regex_dos — anchored digits on one CLI argument
   const named = sub && !/^\d+$/.test(sub);
+  if (named && arg !== undefined && !/^\d+$/.test(arg)) die(`Not a number of minutes: ${arg}; nothing was done.`);
   const all = users.all(db);
   const u = named ? users.byName(db, sub) : all.length === 1 ? all[0] : null;
   if (!u) die(named ? `Unknown user: ${sub}` : all.length ? 'There are several users: steward user passkey-enroll <name> [minutes]' : FIRST_ADMIN_HINT);
@@ -335,10 +364,16 @@ function clearSessionsCmd() {
 }
 
 const [cmd, sub, arg] = process.argv.slice(2);
-if (cmd === 'user') await userCmd(process.argv.slice(3));
+// How many words each command takes, itself included.
+const WORDS = { status: 1, 'back-up': 2, 'passkey-inschrijven': 3, 'sessies-wissen': 1 };
+const RECOVER_WORDS = { wachtwoord: 3, 'mfa-uit': 2, 'mfa-aan': 2, 'passkeys-wissen': 3 };
+const words = process.argv.slice(2);
+if (own(WORDS, cmd)) atMost(words, WORDS[cmd]);
+if (cmd === 'herstel' && own(RECOVER_WORDS, sub)) atMost(words, RECOVER_WORDS[sub]);
+if (cmd === 'user') await userCmd(words.slice(1));
 else if (cmd === 'status') statusCmd();
 else if (cmd === 'back-up') await backupCmd(sub);
 else if (cmd === 'passkey-inschrijven') passkeyEnrollCmd(sub, arg);
-else if (cmd === 'herstel' && RECOVER_COMMANDS[sub]) await RECOVER_COMMANDS[sub](arg);
+else if (cmd === 'herstel' && own(RECOVER_COMMANDS, sub)) await RECOVER_COMMANDS[sub](arg);
 else if (cmd === 'sessies-wissen') clearSessionsCmd();
 else { console.log(HELP); process.exit(cmd ? 1 : 0); }

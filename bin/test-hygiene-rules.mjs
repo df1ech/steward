@@ -17,5 +17,13 @@ const at = (f) => (hits[f] || []).map((h) => h.line);
 ok(JSON.stringify(at('lib/a.js')) === '[1,2,3,4]', 'JS: date, chat quote, item number, "since <version>"; not a plain number', JSON.stringify(at('lib/a.js')));
 ok(JSON.stringify(at('public/s.css')) === '[1]', 'CSS: a version prefix, not an ordinary comment', JSON.stringify(at('public/s.css')));
 ok(JSON.stringify(at('deploy/tool')) === '[2]' && JSON.stringify(at('deploy/x.service')) === '[1]', 'shell and unit files: a version in parentheses', JSON.stringify(hits));
+// A test that fetches a real site (#727), and an assertion that cannot fail (#889).
+const site = 'https://' + 'site.org/';
+put('bin/test-net.mjs', [`await webFetch('${site}');`, "await fetch('http://127.0.0.1:1/');", `await denies(webFetch('${site}'), 'refused');`].join('\n'));
+put('bin/test-switched.mjs', `if (process.env.STEWARD_TEST_INTERNET === '1') await fetch('${site}');`);
+put('bin/test-vacuous.mjs', ['x || true', 'x || process.env.A === undefined', 'row.n >= 0', 'row.n >= 1'].map((c) => `ok(${c}, 'a');`).join('\n'));
+const all = scan(dir);
+ok(JSON.stringify(Object.keys(all['network-in-test'])) === '["bin/test-net.mjs"]' && all['network-in-test']['bin/test-net.mjs'].length === 1, 'only the unguarded public fetch is reported', JSON.stringify(all['network-in-test']));
+ok(all['vacuous-assertion']['bin/test-vacuous.mjs']?.map((h) => h.line).join() === '1,2,3', 'the three shapes of an assertion that cannot fail', JSON.stringify(all['vacuous-assertion']));
 fs.rmSync(dir, { recursive: true, force: true });
 done();

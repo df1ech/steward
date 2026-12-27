@@ -56,16 +56,35 @@ function decorate(nav) {
   }
 }
 
-// Hide what does not match; a sub-chat goes with its main chat, a period heading disappears when nothing below it is left.
+// The ids that the filter shows: the chats with the tag, with every sub-chat below them, and the main chats above them,
+// so a tagged sub-chat of a collapsed main chat can be found (#848). The archive is a flat list without a tree.
+function matching() {
+  const list = st.conversations.filter((g) => !!g.archived === st.archive);
+  const byId = new Map(list.map((g) => [g.id, g]));
+  const above = (g) => { // the main chats of g, nearest first; a loop in damaged data ends
+    const seen = new Set([g.id]), out = [];
+    for (let p = st.archive ? null : byId.get(g.parent); p && !seen.has(p.id); p = byId.get(p.parent)) { seen.add(p.id); out.push(p); }
+    return out;
+  };
+  const has = (g) => tagsOf(g.id).includes(filter);
+  const ids = new Set();
+  for (const g of list) {
+    const up = above(g);
+    if (has(g) || up.some(has)) ids.add(g.id);
+    if (has(g)) for (const p of up) ids.add(p.id);
+  }
+  return ids;
+}
+
+// Hide what does not match; a period heading disappears when nothing below it is left.
 function apply(nav) {
-  let mainShown = true, heading = null, headingUsed = false;
+  const ids = filter ? matching() : null;
+  let heading = null, headingUsed = false;
   const closeHeading = () => heading?.classList.toggle('tag-hidden', !headingUsed);
   for (const el of nav.children) {
     if (el.tagName === 'H3') { closeHeading(); heading = el; headingUsed = false; continue; }
     if (!el.classList.contains('conversation')) continue;
-    const sub = el.classList.contains('sub-conversation');
-    const shown = !filter || tagsOf(el.dataset.id).includes(filter) || (sub && mainShown);
-    if (!sub) mainShown = shown;
+    const shown = !ids || ids.has(el.dataset.id);
     el.classList.toggle('tag-hidden', !shown);
     if (shown) headingUsed = true;
   }

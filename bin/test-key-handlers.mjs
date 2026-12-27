@@ -18,7 +18,6 @@ const { SHORTCUTS_ALLOWED, ESCAPE_ORDER } = await import(path.join(JS, 'commands
 // The keys per handler, as "Mod+Key" (Space for ' ', Printable for "any character").
 const TABLE = {
   'back.js#1': ['Escape'],
-  'bell.js#1': ['Escape'],
   'chat-composer.js#1': ['Enter', 'Shift+Enter', 'Ctrl+Enter'],
   'chat-composer.js#2': ['Ctrl+C'],
   'chat-core.js#1': ['Enter', 'Space'],
@@ -111,18 +110,18 @@ for (const html of fs.readdirSync(path.join(ROOT, 'public')).filter((x) => x.end
 }
 
 // 5. Escape: fixed order, the layers register with commands.js and do not read Escape themselves
-ok(ESCAPE_ORDER.join() === 'lightbox,palette,find,popup,big-editor,dialogs,windows', 'Escape order: lightbox > palette > find > popup > big editor > dialogs > windows');
+ok(ESCAPE_ORDER.join() === 'lightbox,palette,find,popup,dialogs,windows,big-editor', 'Escape order: lightbox > palette > find > popup > dialogs > windows > big editor');
 for (const [file, layer] of [['lightbox.js', 'lightbox'], ['palette.js', 'palette'], ['chat-find.js', 'find'], ['composer-big.js', 'big-editor']]) {
   const text = fs.readFileSync(path.join(JS, file), 'utf8');
   ok(new RegExp(`registerEscape\\('${layer}'`).test(text), `${file}: registers the ${layer} layer`);
   ok(!found.filter((h) => h.site.startsWith(`${file}#`)).some((h) => h.keys.includes('Escape')), `${file}: no own Escape handling`);
 }
-for (const [file, layer] of [['fork-tree.js', 'dialogs'], ['net-diff.js', 'dialogs'], ['chat-profiles.js', 'dialogs'], ['repo-view.js', 'dialogs'], ['chat-later.js', 'popup'], ['chat-options.js', 'popup']]) {
+for (const [file, layer] of [['fork-tree.js', 'dialogs'], ['net-diff.js', 'dialogs'], ['chat-profiles.js', 'dialogs'], ['repo-view.js', 'dialogs'], ['chat-later.js', 'popup'], ['bell.js', 'popup'], ['chat-options.js', 'popup']]) {
   const text = fs.readFileSync(path.join(JS, file), 'utf8');
   ok(new RegExp(`registerEscape\\('${layer}'`).test(text) && !/e\.key === 'Escape'/.test(text), `${file}: registers the ${layer} layer and has no own Escape handler`);
 }
 // The loose Escape handlers of the chat page leave a key that commands.js already used alone.
-for (const site of ['chat-keys.js#2', 'bell.js#1']) {
+for (const site of ['chat-keys.js#2']) {
   const src = fs.readFileSync(path.join(JS, site.split('#')[0]), 'utf8');
   ok(/defaultPrevented/.test(src), `${site}: checks defaultPrevented, so a closed layer does not also close a window`);
 }

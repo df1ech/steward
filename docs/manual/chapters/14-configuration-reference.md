@@ -233,6 +233,8 @@ The built-in list of secret files (keys, tokens, databases, archives and more) a
 | `session_stop` | fraction 0–1 | `0.95` | Part of the 5-hour limit above which no new work plan item starts. Variable: `STEWARD_SESSION_STOP` |
 | `session_serial` | fraction 0–1 | `0.6` | Part of the 5-hour limit from which items run one at a time. Must be lower than `session_stop`. Variable: `STEWARD_SESSION_SERIAL` |
 | `week_stop` | fraction 0–1 | `0.96` | Part of the weekly limit above which no new work plan item starts. |
+| `week_serial` | fraction 0–1 | `0.95` | Part of the weekly limit from which work plan items run one at a time and on Sonnet instead of Opus, if the week is also more than `week_ahead` ahead of schedule. A lower value brakes earlier. |
+| `week_ahead` | fraction 0–1 | `0.1` | How far the weekly usage must be ahead of the elapsed part of the week before `week_serial` brakes (`0.1` = 10 points). A higher value brakes later. |
 
 > **Note:** `tool_hang_minutes` cannot be 0. To make the warning practically disappear, use the highest value, 10080 (one week).
 

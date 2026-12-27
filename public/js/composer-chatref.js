@@ -1,7 +1,7 @@
 // @ in the composer: pick one of your chats; inserts [title](steward:chat/<id>) so Claude can look at it with the
 // chat_info tool (#99). The list is /api/conversations, which only holds the chats this user may see.
 import { api } from './api.js';
-import { t } from './language.js';
+import { t, shownTitle } from './language.js';
 import { $, st } from './chat-core.js';
 import { applyChatRef, chatRefAt, filterChats } from './composer-chatref-logic.js';
 
@@ -30,7 +30,7 @@ function draw() {
   el.replaceChildren();
   shown.forEach((c, i) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'slash-item' + (i === choice ? ' chosen' : ''); b.setAttribute('role', 'option');
-    const n = document.createElement('span'); n.className = 'name'; n.textContent = c.title;
+    const n = document.createElement('span'); n.className = 'name'; n.textContent = shownTitle(c.title);
     b.append(n);
     b.addEventListener('mousedown', (e) => { e.preventDefault(); pick(c); });
     el.append(b);
@@ -45,7 +45,7 @@ function pick(chat) {
   hideChatRef(); field.dispatchEvent(new Event('input')); field.focus();
 }
 
-async function update() {
+export async function updateChatRef() {
   // The path/machine menu of the other composer extension owns '@' when it is open; this one waits for it.
   // (queried, not looked up by id: the element only exists where that extension is merged in)
   if (document.querySelector('#mention:not(.hidden)')) { hideChatRef(); return; }
@@ -67,5 +67,5 @@ export function chatRefKey(e) {
   return false;
 }
 
-$('text').addEventListener('input', update);
+$('text').addEventListener('input', updateChatRef);
 $('text').addEventListener('blur', () => setTimeout(hideChatRef, 150));

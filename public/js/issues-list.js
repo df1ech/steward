@@ -9,6 +9,7 @@ import { latest } from './util.js';
 
 let dialog = null;
 const turn = latest(); // the search, filter or page asked for last
+const viewing = latest(); // the issue asked for last; a new list ends it too (#712)
 const isAdmin = () => document.body.dataset.role === 'admin';
 const errorOf = (e) => e?.data?.error || e?.message || String(e);
 
@@ -55,16 +56,17 @@ function item(d, i) {
     ...i.labels.map((l) => node('span', { className: 'fi-label', textContent: l })),
     i.state === 'closed' ? node('span', { className: 'fi-label', textContent: t('closed') }) : '');
   open.addEventListener('click', () => show(d, i.number));
-  return node('li', {}, open);
+  return node('li', { id: `fi-item-${i.number}` }, open);
 }
 
 async function load(d, page = 1) {
   const current = turn();
+  viewing();
   d.detail.classList.add('hidden'); d.list.classList.remove('hidden');
   if (page === 1) d.list.replaceChildren();
   d.status.textContent = t('Loading...');
   let r;
-  try { r = await api('GET', `/api/forgejo-issues?${query(d, { state: d.state.value, q: d.search.value.trim(), page })}`); } catch (e) { if (current()) d.status.textContent = errorOf(e); return; }
+  try { r = await api('GET', `/api/forgejo-issues?${query(d, { state: d.state.value, q: d.search.value.trim(), page })}`); } catch (e) { if (current()) { d.status.textContent = errorOf(e); const older = d.list.querySelector('#fi-more'); if (older) /** @type {HTMLButtonElement} */ (older).disabled = false; } return; }
   if (!current()) return;
   d.list.querySelector('.fi-more')?.remove();
   if (page === 1) d.list.replaceChildren();
@@ -77,38 +79,52 @@ async function load(d, page = 1) {
   d.list.append(node('li', { className: 'fi-more' }, older));
 }
 
-async function show(d, number) {
+// The repository is taken when the issue is asked for; everything that acts on the shown issue gets that one (#712).
+async function show(d, number, repo = d.repo.value) {
+  const current = viewing();
   d.status.textContent = t('Loading...');
   let issue;
-  try { ({ issue } = await api('GET', `/api/forgejo-issues/${number}?${query(d)}`)); } catch (e) { d.status.textContent = errorOf(e); return; }
+  try { ({ issue } = await api('GET', `/api/forgejo-issues/${number}?${query(d, { repo })}`)); } catch (e) { if (current()) d.status.textContent = errorOf(e); return; }
+  if (!current()) return;
   d.status.textContent = '';
   d.list.classList.add('hidden'); d.detail.classList.remove('hidden');
   const back = node('button', { type: 'button', id: 'fi-back', textContent: t('← Back to the list') });
-  back.addEventListener('click', () => { d.detail.classList.add('hidden'); d.list.classList.remove('hidden'); });
+  back.addEventListener('click', () => { viewing(); d.detail.classList.add('hidden'); d.list.classList.remove('hidden'); });
   const link = node('a', { href: issue.url, target: '_blank', rel: 'noopener noreferrer', textContent: t('Open in Forgejo') });
   const chat = node('button', { type: 'button', id: 'fi-chat', className: 'primary', textContent: t('Start chat from issue') });
-  chat.addEventListener('click', () => startChat(d, issue.number, chat));
+  chat.addEventListener('click', () => startChat(d, issue.number, chat, repo));
   const parts = [node('div', { className: 'issue-row' }, back, link),
     node('h3', { textContent: `#${issue.number} ${issue.title}` }),
     node('div', { className: 'fi-body', textContent: issue.body || t('(no description)') })];
   for (const c of issue.comments) parts.push(node('div', { className: 'fi-comment' }, node('strong', { textContent: c.user }), node('div', { className: 'fi-body', textContent: c.body })));
   if (issue.commentsError) parts.push(node('p', { className: 'fi-comments-error', textContent: t('The comments could not be read from Forgejo.') }));
   parts.push(node('div', { className: 'issue-row' }, chat));
-  if (isAdmin()) parts.push(adminActions(d, issue));
+  if (isAdmin()) parts.push(adminActions(d, issue, repo));
   d.detail.replaceChildren(...parts);
 }
 
 // Comment and close go out under the Steward token, so they are admin only (the server refuses others as well).
-function adminActions(d, issue) {
+// The list behind the issue still holds it as open (#861).
+function markClosed(d, number) {
+  const li = d.list.querySelector(`#fi-item-${number}`);
+  if (!li) return;
+  if (d.state.value === 'open') li.remove();
+  else li.querySelector('.fi-item').append(node('span', { className: 'fi-label', textContent: t('closed') }));
+}
+
+function adminActions(d, issue, repo) {
   const text = node('textarea', { id: 'fi-comment-text', placeholder: t('Comment'), maxLength: 20000 });
   const send = node('button', { type: 'button', id: 'fi-comment', textContent: t('Comment') });
   const shut = node('button', { type: 'button', id: 'fi-shut', className: 'deny', textContent: t('Comment and close'), disabled: issue.state === 'closed' });
   const act = async (what) => {
     send.disabled = true; shut.disabled = true;
+    const current = viewing.peek();
     try {
-      await api('POST', `/api/forgejo-issues/${issue.number}/${what}`, { repo: d.repo.value, body: text.value });
-      await show(d, issue.number); // reload first: show() clears the status line
-      d.status.textContent = what === 'close' ? t('Issue closed.') : t('Comment placed.');
+      const r = await api('POST', `/api/forgejo-issues/${issue.number}/${what}`, { repo, body: text.value });
+      if (what === 'close' && !r.closeError && d.repo.value === repo) markClosed(d, issue.number); // the list may show another repository by now
+      if (!current()) return;
+      await show(d, issue.number, repo); // reload first: show() clears the status line and the text box
+      d.status.textContent = r.closeError ? t('Comment placed, but the issue was not closed: {e}', { e: r.closeError }) : what === 'close' ? t('Issue closed.') : t('Comment placed.');
     } catch (e) { d.status.textContent = errorOf(e); send.disabled = false; shut.disabled = issue.state === 'closed'; }
   };
   send.addEventListener('click', () => act('comment'));
@@ -117,10 +133,10 @@ function adminActions(d, issue) {
 }
 
 // The new chat opens with the quoted draft waiting in the input box (the same hand-over as a handoff from the bell).
-async function startChat(d, number, button) {
+async function startChat(d, number, button, repo) {
   button.disabled = true;
   try {
-    const r = await api('POST', `/api/forgejo-issues/${number}/chat`, { repo: d.repo.value });
+    const r = await api('POST', `/api/forgejo-issues/${number}/chat`, { repo });
     try { sessionStorage.setItem(`steward-handoff-${r.id}`, r.text || ''); } catch { /* no storage: the chat still opens */ }
     d.box.classList.add('hidden');
     location.href = `/#g=${r.id}`; if (location.pathname === '/') location.reload();

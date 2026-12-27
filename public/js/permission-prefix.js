@@ -3,6 +3,8 @@
 // so this file only shows the choice. The dialog itself belongs to chat-permission.js.
 import { t } from './language.js';
 import { $, mouseButton, targetText } from './chat-core.js';
+// @ts-expect-error -- a URL that server.js maps onto lib/shown-text.js; tsc cannot resolve it (see globals.d.ts)
+import { visibleText } from '/static/shared/shown-text.js';
 
 let shown = null;
 let onChoose = null;
@@ -38,5 +40,5 @@ export function prefixButton(a, decide, ok) {
   shown = a?.prefix ? a : null;
   onChoose = decide;
   b.classList.toggle('hidden', !shown);
-  b.textContent = shown ? t('Always allow “{p}” on {m} (this chat, read-only)', { p: shown.prefix, m: targetText(shown.machine) }) : '';
+  b.textContent = shown ? t('Always allow “{p}” on {m} (this chat, read-only)', { p: visibleText(shown.prefix), m: targetText(shown.machine) }) : '';
 }

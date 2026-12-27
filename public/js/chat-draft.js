@@ -1,6 +1,6 @@
 // Drafts per chat, kept on the server (desktop ↔ phone) and mirrored in localStorage for an instant restore.
 import { api } from './api.js';
-import { $, act, st } from './chat-core.js';
+import { $, st } from './chat-core.js';
 
 export const input = () => /** @type {HTMLTextAreaElement} */ ($('text'));
 
@@ -76,7 +76,7 @@ export function leaveDraft(prevId) {
 }
 
 // Before the page goes to the login (#473): keep the field as the draft of its chat (also of a chat that does not exist yet).
-act.keepText = () => { if (input().value) store(st.conversation, input().value); };
+addEventListener('steward:login', () => { if (input().value) store(st.conversation, input().value); });
 
 export const readDraft = (id) => read(id)?.text || '';
 // Sets the draft of a chat that is not on screen (a failed send, dictation).

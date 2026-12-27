@@ -91,7 +91,7 @@ ok(db.prepare("SELECT COUNT(*) n FROM messages WHERE conversation = ? AND role =
 db.prepare("INSERT INTO ckpt_files (conversation, turn, time, machine, path, hash, absent, masked) VALUES (?, ?, ?, ?, '/etc/hostname-ckpt-test', NULL, 1, 0)").run(chat, m3 + 1, Date.now(), LOCAL);
 ok(ck.plan(chat, m3 + 1)[0].allowed === false, 'a path outside the allowed folders is not restorable');
 ck.forget(chat, m2);
-ok(ck.plan(chat, m1).length === 1 || ck.plan(chat, m1).every((f) => f.unchanged !== undefined || !f.allowed), 'forget drops the points from the rewind on');
+ok(JSON.stringify(ck.plan(chat, m1).map((f) => f.path).sort()) === JSON.stringify([a, created].sort()), 'forget drops the points from the rewind on, the earlier ones stay', JSON.stringify(ck.plan(chat, m1).map((f) => f.path)));
 ok(!db.prepare('SELECT 1 FROM ckpt_files WHERE conversation = ? AND turn >= ?').get(chat, m2), 'no rows left from the rewound turn');
 
 // --- gc
@@ -175,6 +175,50 @@ res = await call(admin, 'POST', url(chat, 'checkpoints/restore'), { message: n1 
 ok(res.statusCode === 400 && fs.readFileSync(nd, 'utf8') === 'v2\n', 'route: admin without confirm = 400, nothing restored');
 res = await call(admin, 'POST', url(chat, 'checkpoints/restore'), { message: n1, confirm: true });
 ok(res.statusCode === 200 && fs.readFileSync(nd, 'utf8') === 'v0\n', 'route: admin with confirm restores', String(res.statusCode));
+
+// --- #705: a message number of another chat selects nothing, neither for the plan nor for a restore
+{
+  const c1 = agent.fresh('ask', 'sonnet', 'low', { owner: alice.id }), c2 = agent.fresh('ask', 'sonnet', 'low', { owner: alice.id });
+  const n = say(c1, 'first chat');
+  const f = file('other-chat.txt', 'old');
+  say(c2, 'second chat'); ck.capture(c2, 'Write', { file_path: f, content: 'new' }, LOCAL); fs.writeFileSync(f, 'new');
+  for (const id of [n, 999999, 'x']) {
+    const plan = await call(admin, 'GET', `/api/conversations/${c2}/checkpoints?message=${id}`);
+    const back = await call(admin, 'POST', url(c2, 'checkpoints/restore'), { message: id, confirm: true });
+    ok(plan.statusCode === 404 && back.statusCode === 404 && fs.readFileSync(f, 'utf8') === 'new', `#705: message ${id} is not of this chat`, `${plan.statusCode} ${back.statusCode}`);
+  }
+}
+// --- #774: a change by hand (or by a command) after Claude's last write is reported, for every kind of change
+{
+  const c = agent.fresh('ask', 'sonnet', 'low', { owner: alice.id });
+  const n = say(c, 'turn');
+  const cases = [['left alone', (p) => p, false], ['a line added', (p) => fs.appendFileSync(p, 'by hand\n'), true], ['removed', (p) => fs.rmSync(p), true], ['rewritten', (p) => fs.writeFileSync(p, 'other'), true]];
+  for (const [i, [name, hand, expected]] of /** @type {[string, (p: string) => unknown, boolean][]} */ (cases).entries()) {
+    const p = file(`hand${i}.txt`, 'before\n');
+    ck.capture(c, 'Write', { file_path: p, content: 'claude\n' }, LOCAL, `call-${i}`);
+    fs.writeFileSync(p, 'claude\n'); ck.written(`call-${i}`);
+    hand(p);
+    const row = /** @type {any} */ (ck.plan(c, n).find((x) => x.path === p));
+    ok(row.allowed && row.changed === expected, `#774: ${name}`, JSON.stringify(row));
+  }
+  // a second write in the same turn moves the state that is compared with; a failed one does not
+  const p = file('twice.txt', 'before\n');
+  ck.capture(c, 'Write', { file_path: p }, LOCAL, 'w1'); fs.writeFileSync(p, 'one'); ck.written('w1');
+  ck.capture(c, 'Edit', { file_path: p }, LOCAL, 'w2'); fs.writeFileSync(p, 'two'); ck.written('w2');
+  ok(/** @type {any} */ (ck.plan(c, n).find((x) => x.path === p)).changed === false, '#774: the last write of the turn counts');
+  ck.capture(c, 'Edit', { file_path: p }, LOCAL, 'w3'); ck.written('w3', true);
+  fs.writeFileSync(p, 'hand');
+  ok(/** @type {any} */ (ck.plan(c, n).find((x) => x.path === p)).changed === true, '#774: a failed write is not Claude\'s state');
+}
+// --- #811: a file that is not UTF-8 gets no copy, so nothing can put damaged bytes back
+{
+  const c = agent.fresh('ask', 'sonnet', 'low', { owner: alice.id });
+  const n = say(c, 'turn');
+  const p = file('latin1.txt'); fs.writeFileSync(p, Buffer.from('caf\xe9\n', 'latin1'));
+  ck.capture(c, 'Write', { file_path: p }, LOCAL);
+  fs.writeFileSync(p, 'cafe\n');
+  ok(ck.plan(c, n)[0].allowed === false, '#811: no restore of a file that was not UTF-8');
+}
 
 fs.rmSync(dir, { recursive: true, force: true });
 done();

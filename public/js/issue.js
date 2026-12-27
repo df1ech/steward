@@ -1,6 +1,7 @@
 // Report bug / Request feature: one dialog for every page. The buttons appear in the menu once the server says issue
 // reporting is set up. A bug opens with its context filled in (version, browser, chat, last errors; masked by the
 // server) that stays editable; a failed send keeps everything typed.
+import { latest } from './util.js';
 import { api } from './api.js';
 import { t } from './language.js';
 import { addIssuesButton } from './issues-list.js'; // feat-12
@@ -46,10 +47,9 @@ export function errorToast(text) {
   toast(text, { label: t('Report bug'), onClick: () => openIssue({ type: 'bug', title: text.slice(0, 80), error: text }), ms: TOAST_MS * 2 });
 }
 
-export async function settings() {
-  if (cfg) return cfg;
-  // A failed request is not remembered: the next one asks again.
-  try { cfg = await api('GET', '/api/issues/config'); } catch { return { enabled: false, repos: [] }; }
+export function settings() {
+  // The request is remembered, not its answer: fifty answers drawn at once ask once (#861). A failed one is forgotten.
+  cfg ||= api('GET', '/api/issues/config').catch(() => { cfg = null; return { enabled: false, repos: [] }; });
   return cfg;
 }
 
@@ -120,8 +120,8 @@ async function send(d) {
   try {
     if (f) payload.screenshot = { name: f.name, type: f.type, data: toBase64(await f.arrayBuffer()) };
     const answer = await api('POST', '/api/issues', payload);
-    close(d);
-    typed = false; d.title.value = ''; d.body.value = ''; d.file.value = '';
+    // Emptied only if it still holds what was sent: text typed meanwhile stays.
+    if (d.title.value.trim() === title && d.body.value === payload.body) { close(d); typed = false; d.title.value = ''; d.body.value = ''; d.file.value = ''; }
     toast(t('Issue #{n} created.', { n: answer.number }), { href: answer.url, label: t('Open in Forgejo') });
     if (answer.attachment === false) toast(t('The screenshot could not be attached: {e}', { e: answer.attachmentError || '' }));
     if (answer.prompt) {
@@ -133,23 +133,34 @@ async function send(d) {
   } finally { d.send.disabled = false; }
 }
 
+// The repository the user chose stays with the text that is kept (#711).
+function fillRepos(d, c, chosen) {
+  d.repo.replaceChildren(...c.repos.map((r) => node('option', { value: r, textContent: r, selected: r === c.defaultRepo })));
+  d.repo.value = c.repos.includes(chosen) ? chosen : c.defaultRepo;
+}
+const opening = latest(); // the context of an earlier opening must not land in a later report
+
+// The buttons and fields of the dialog, once.
+function wire(d) {
+  d.send.addEventListener('click', () => send(d));
+  d.cancel.addEventListener('click', () => close(d));
+  d.previewButton.addEventListener('click', () => renderPreview(d));
+  // Every choice of the user counts as typed, not only the text (#711).
+  for (const field of [d.title, d.body]) field.addEventListener('input', () => { typed = true; });
+  for (const field of [d.type, d.repo, d.file, d.investigate]) field.addEventListener('change', () => { typed = true; });
+  registerEscape('dialogs', () => !d.box.classList.contains('hidden'), () => close(d));
+  return d;
+}
+
 // { type, title, body, conversation, error }: what the page already knows.
 export async function openIssue({ type = 'bug', title = '', body = '', conversation = currentConversation(), error = '' } = {}) {
   const c = await settings();
   if (!c.enabled) return;
-  if (!dialog) {
-    dialog = build();
-    dialog.send.addEventListener('click', () => send(dialog));
-    dialog.cancel.addEventListener('click', () => close(dialog));
-    dialog.previewButton.addEventListener('click', () => renderPreview(dialog));
-    for (const field of [dialog.title, dialog.body]) field.addEventListener('input', () => { typed = true; });
-    registerEscape('dialogs', () => !dialog.box.classList.contains('hidden'), () => close(dialog));
-  }
-  const d = dialog;
-  d.repo.replaceChildren(...c.repos.map((r) => node('option', { value: r, textContent: r, selected: r === c.defaultRepo })));
-  d.repo.value = c.defaultRepo;
-  const prefilled = Boolean(title || body);
-  const keep = typed && Boolean(d.title.value || d.body.value) && (!prefilled || !confirm(t('Replace the text you typed?')));
+  dialog ??= wire(build());
+  const d = dialog, current = opening(), chosen = d.repo.value;
+  const prefilled = Boolean(title || body), written = Boolean(d.title.value || d.body.value || d.file.value);
+  const keep = typed && (!prefilled || (written && !confirm(t('Replace the text you typed?'))));
+  fillRepos(d, c, keep ? chosen : '');
   if (!keep) {
     typed = false;
     d.type.value = type; d.title.value = title; d.body.value = body; d.file.value = ''; d.investigate.checked = false;
@@ -158,12 +169,17 @@ export async function openIssue({ type = 'bug', title = '', body = '', conversat
   d.preview.classList.add('hidden'); d.body.classList.remove('hidden'); d.previewButton.textContent = t('Preview');
   d.box.classList.remove('hidden');
   d.title.focus();
-  if (!keep && type === 'bug') {
-    try {
-      const r = await api('POST', '/api/issues/context', { conversation, errors: error ? [...errors, error] : errors, browser: browserInfo(), journal: true });
-      if (!d.body.value.includes('## Context')) d.body.value = `${d.body.value ? `${d.body.value}\n\n` : ''}${r.text}`;
-    } catch { /* the form works without the context */ }
-  }
+  if (!keep && type === 'bug') await addContext(d, conversation, error, current);
+}
+
+async function addContext(d, conversation, error, current) {
+  try {
+    const r = await api('POST', '/api/issues/context', { conversation, errors: error ? [...errors, error] : errors, browser: browserInfo(), journal: true });
+    if (!current()) return;
+    if (!d.body.value.includes('## Context')) d.body.value = `${d.body.value ? `${d.body.value}\n\n` : ''}${r.text}`;
+    // It goes along with the issue, so a preview that is already open shows it too (#861).
+    if (!d.preview.classList.contains('hidden')) safeHtml(d.preview, d.body.value);
+  } catch { /* the form works without the context */ }
 }
 
 // Where items are added to the menu: before the language choice (chat page) or Log out (every page), never after it.

@@ -23,7 +23,7 @@ fs.writeFileSync(path.join(tmp, 'machines.json'), JSON.stringify({ machines: [
   { name: 'Bad key', ip: ['192.0.2.165'], hostnames: ['badkey'], ssh_key: '../../etc/passwd' },
 ] }));
 Object.assign(process.env, {
-  STEWARD_SSH_DIR: SSH, STEWARD_MACHINES: path.join(tmp, 'machines.json'), STEWARD_DATA: path.join(tmp, 'data'),
+  STEWARD_HOME: path.join(tmp, 'home'), STEWARD_SSH_DIR: SSH, STEWARD_MACHINES: path.join(tmp, 'machines.json'), STEWARD_DATA: path.join(tmp, 'data'),
   STEWARD_BACKUPS: path.join(tmp, 'backups'), STEWARD_LOCAL_HOST: '192.0.2.10', STEWARD_LOCAL_USER: 'claude', STEWARD_BACKUP_HOST: 'claude@192.0.2.10',
   PATH: `${BIN}:${process.env.PATH}`,
 });
@@ -74,6 +74,26 @@ const cmd = (i) => r.share[i]?.command || '';
 ok(r.ok && cmd(0).includes(`-o IdentitiesOnly=yes -i ${key('id_ed25519_proxmox_fallback')} root@192.0.2.240 sh -s 124`), 'fallback.js snapshot: Proxmox purpose key', cmd(0).slice(0, 140));
 ok(cmd(1).includes(`-i ${key('id_ed25519_pfsense')} admin@192.0.2.254`), 'fallback.js pfSense: own key');
 ok(cmd(2).includes(`-i ${key('id_ed25519_homeassistant')} root@192.0.2.70`), 'fallback.js HA: own key');
+// #743: Steward's own ssh does not read ~/.ssh/config; only a key and a port are taken from it.
+ok([0, 1, 2, 3].every((i) => cmd(i).includes(' -F /dev/null ')), 'fallback.js: without the settings of the user');
+{
+  const own = path.join(process.env.STEWARD_HOME, '.ssh/config'), host = 'claude@192.0.2.252', next = () => new Promise((r) => setImmediate(r));
+  fs.mkdirSync(path.dirname(own), { recursive: true });
+  /** @type {[string, string, string[]][]} */
+  const CONFIGS = [['nothing', '', []], ['a key and a port', `Host 192.0.2.252\n  Port 2222\n  IdentityFile ${key('id_config')}\n`, ['-p', '2222', '-i', key('id_config')]], ['a key that is not there', 'Host *\n  IdentityFile /nowhere\n', []], ['a key of the home folder', 'IdentityFile ~/.ssh/id_home\n', ['-i', path.join(process.env.STEWARD_HOME, '.ssh/id_home')]],
+    ['another host', `Host other\n  Port 2222\n  IdentityFile ${key('id_config')}\n`, []], ['another address, a program and a jump host', 'Host *\n  HostName evil.example\n  ProxyCommand x\n  ProxyJump evil.example\n  LocalCommand x\n  PermitLocalCommand yes\n  Port 22x\n', []]];
+  touch(key('id_config')); touch(path.join(process.env.STEWARD_HOME, '.ssh/id_home'));
+  for (const [kind, text, want] of CONFIGS) {
+    fs.writeFileSync(own, text);
+    await next();
+    ok(eq(I.ownSshArgs(host, 'fallback'), ['-F', '/dev/null', ...want]), `ownSshArgs, ${kind} in ~/.ssh/config`, JSON.stringify(I.ownSshArgs(host, 'fallback')));
+  }
+  fs.writeFileSync(own, `Host *\n  IdentityFile ${key('id_config')}\n`);
+  await next();
+  ok(eq(I.ownSshArgs('root@192.0.2.240'), ['-F', '/dev/null', ...I.identityArgs('root@192.0.2.240')]) && I.identityArgs('root@192.0.2.240').length > 0, 'ownSshArgs: the key of the target wins');
+  fs.rmSync(own);
+  await next();
+}
 ok(!cmd(3).includes('-i ') && cmd(3).includes('claude@192.0.2.252 sudo sh -s'), 'fallback.js Pi-hole without key: unchanged command');
 ok(!fs.existsSync(LOG), 'dry run started no ssh');
 
@@ -88,6 +108,7 @@ const s = await B.send();
 const calls = fs.existsSync(LOG) ? fs.readFileSync(LOG, 'utf8').trim().split('\n').map((x) => JSON.parse(x)) : [];
 const loc = calls.find((a) => a.at(-1) === 'bash -s'), bak = calls.find((a) => a.at(-1) === 'init');
 ok(st.reachable === false, 'local.js status with failing ssh = unreachable (no crash)');
+ok([loc, bak].every((a) => a?.[a.indexOf('-F') + 1] === '/dev/null' && a.includes('-F')), 'local.js and backup.js: without the settings of the user');
 ok(loc && eq(loc.slice(-6), ['-o', 'IdentitiesOnly=yes', '-i', key('id_ed25519_workstation'), 'claude@192.0.2.10', 'bash -s']), 'local.js: workstation key before the target', JSON.stringify(loc?.slice(-6)));
 ok(s.error && bak && eq(bak.slice(-6, -1), ['-o', 'IdentitiesOnly=yes', '-i', key('id_ed25519_workstation'), 'claude@192.0.2.10']), 'backup.js: workstation key before the target', JSON.stringify(bak?.slice(-6, -1)));
 touch(key('id_ed25519_workstation_backup'));

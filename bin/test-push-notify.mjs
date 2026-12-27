@@ -127,6 +127,22 @@ calls.length = 0;
 ok(await notifications.resolved('permission', 'chat-a') === 0 && calls.length === 0, 'resolved twice: nothing more is sent');
 ok(await notifications.resolved('plan', 'never-sent') === 0, 'resolved for a tag that was never sent: nothing');
 
+// #827: answered before a slow push service was done: "resolved" still follows the notification.
+{
+  const normal = webpush.sendNotification;
+  /** @type {[string, number][]} */
+  const slows = [['permission', 1], ['plan', 1], ['permission', 3]];
+  for (const [kind, slow] of slows) {
+    calls.length = 0;
+    webpush.sendNotification = async (...a) => { await new Promise((r) => setTimeout(r, a[1].includes('"resolved"') ? 0 : 200)); return normal(...a); };
+    const sends = Array.from({ length: slow }, () => notifications.report(kind, { title: 'q', text: 't', conversation: `chat-slow-${kind}-${slow}`, urgent: true }));
+    const n = await notifications.resolved(kind, `chat-slow-${kind}-${slow}`);
+    await Promise.all(sends);
+    ok(n === 1 && calls.length === slow + 1 && calls.at(-1).data.kind === 'resolved', `#827 ${kind}, ${slow} on the way: the close push comes after them`, `${n} ${calls.map((c) => c.data.kind)}`);
+  }
+  webpush.sendNotification = normal;
+}
+
 // The hook on 'permission-gone' (lib/notify-routes.js): only when no other question of that chat is open.
 const routesMod = await import('../lib/notify-routes.js');
 routesMod.startPushHygiene();

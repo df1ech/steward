@@ -47,4 +47,10 @@ const screen = r.stdout || '';
 ok(screen.includes('New password: ') && screen.includes('Once more: '), 'both prompts appear', screen.slice(-200));
 ok(!/Secr|Word|Tai|lQ/.test(screen.replace('New password: ', '')), 'nothing typed is shown');
 ok(!screen.includes('differ'), 'both entries were read the same');
+
+// Two different entries: refused, and nobody is added (#729).
+const DIFFER = DRIVER.replace("for prompt in (b'New password: ', b'Once more: '):\n    expect(prompt)\n", "for prompt, tail in ((b'New password: ', b'A'), (b'Once more: ', b'B')):\n    expect(prompt)\n    os.write(fd, tail); read(0.05)\n");
+const d = spawnSync('python3', ['-I', '-c', DIFFER, process.execPath, path.join(ROOT, 'bin', 'steward.js'), 'user', 'add', 'pty-other'], { encoding: 'utf8', env: process.env, timeout: 90_000 });
+const { db } = await import('../lib/db.js');
+ok(DIFFER !== DRIVER && /differ/.test(d.stdout) && !db.prepare("SELECT 1 FROM users WHERE name = 'pty-other'").get(), 'two different passwords are refused', (d.stdout || '').slice(-200));
 done();

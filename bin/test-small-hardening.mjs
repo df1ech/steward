@@ -64,6 +64,25 @@ for (let i = 0; i < 1100; i++) auth.issueTicket(a.s, '/api/stream');
 const t7 = auth.issueTicket(a.s, '/api/stream');
 ok(auth.windowOk(req(`/api/stream?t=${t7}`), a.s), 'the ticket store stays bounded and the newest ticket works');
 
+// #765 whoever keeps asking for tickets only pushes out their own, also with many sessions
+{
+  const again = () => { // another session of anna
+    const token = crypto.randomBytes(32).toString('base64url');
+    db.prepare('INSERT INTO sessions (token_hash, user, created, expires, ip, network, mfa, browser) VALUES (?, ?, ?, ?, ?, ?, 1, ?)').run(sha(token), a.s.user, Date.now(), Date.now() + 3600e3, '127.0.0.1', 'local', 'desktop');
+    return auth.session({ headers: { cookie: `__Host-steward=${token}` }, socket: { remoteAddress: '127.0.0.1' } });
+  };
+  const many = Array.from({ length: 30 }, again);
+  for (const [name, sessionAt] of /** @type {[string, (i: number) => any][]} */ ([['one session', () => a.s], ['thirty sessions', (i) => many[i % many.length]]])) {
+    const stream = auth.issueTicket(b.s, '/api/stream'), terminal = auth.issueTicket(b.s, '/terminal/ws');
+    let last = '';
+    for (let i = 0; i < 3000; i++) last = auth.issueTicket(sessionAt(i), '/api/stream');
+    ok(auth.windowOk(req(`/api/stream?t=${stream}`), b.s) && auth.windowOk(req(`/terminal/ws?t=${terminal}`), b.s), `#765 3000 tickets of ${name}: those of another user still work`);
+    ok(auth.windowOk(req(`/api/stream?t=${last}`), sessionAt(2999)), `#765 ${name}: the newest own ticket works`);
+  }
+  const first = auth.issueTicket(a.s, '/api/stream'), tabs = Array.from({ length: 60 }, () => auth.issueTicket(a.s, '/api/stream'));
+  ok([first, ...tabs].every((t) => auth.windowOk(req(`/api/stream?t=${t}`), a.s)), '#765 sixty windows of one user that reconnect at the same moment all get in');
+}
+
 // Push subscriptions only for the browsers' push services.
 const keys = { p256dh: 'x', auth: 'y' };
 const subscribes = (endpoint) => { try { notifications.subscribe({ endpoint, keys }, 't'); return true; } catch { return false; } };

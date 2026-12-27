@@ -23,7 +23,7 @@ const answers = {
   '/api/claude-config/files/agent': { kind: 'agent', entries: [{ name: 'gone', size: 0, changed: now, readOnly: false, deleted: true }] },
   '/api/claude-config/files/agent/gone': { kind: 'agent', name: 'gone', text: '', version: null, exists: false, refusals: [], versions: [{ id: '2026-01-01T00-00-00-000Z.0123456789ab', time: now }] },
   '/api/claude-config/files/skill/risky': { kind: 'skill', name: 'risky', text: '---\nallowed-tools: Bash\n---\n', version: 'v1', refusals: ["The frontmatter key 'allowed-tools' is not allowed here."], versions: [] },
-  '/api/claude-config/claude-md': { stewardLoads: false, files: [
+  '/api/claude-config/claude-md': { stewardLoads: false, truncated: true, files: [
     { path: '/home/u/.claude/CLAUDE.md', scope: 'user', order: 1, exists: true, size: 3, changed: now, editable: true, reason: '' },
     { path: '/home/u/CLAUDE.md', scope: 'project', order: 2, exists: false, size: 0, changed: null, editable: true, reason: '' }] },
   '/api/claude-config/hooks': { stewardLoads: false, sources: [
@@ -107,6 +107,7 @@ for (const [label, viewport] of [['desktop', { width: 1000, height: 760 }], ['ph
   await page.waitForSelector('#cc-md-list li', { timeout: 3000 }).catch(() => {});
   const md = await page.textContent('#cc-md-list');
   ok(md.indexOf('/home/u/.claude/CLAUDE.md') < md.indexOf('/home/u/CLAUDE.md') && md.includes('#1'), `${label}: CLAUDE.md files in load order`);
+  ok(md.includes('not every subfolder was searched'), `${label}: a cut-off search is said`);
 
   await page.click('#cc-tab-hooks');
   await page.waitForSelector('#cc-hooks-list .cc-flag', { timeout: 3000 }).catch(() => {});

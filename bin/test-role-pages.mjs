@@ -28,8 +28,9 @@ const api = (role, extra = {}) => ({
 });
 
 const browser = await chromium.launch();
-async function open(role, url, extra = {}) {
+async function open(role, url, extra = {}, init = undefined) {
   const ctx = await browser.newContext({ viewport: { width: 1000, height: 700 } });
+  if (init) await ctx.addInitScript(init);
   const asked = [];
   const sent = [];
   const answers = api(role, extra);
@@ -126,6 +127,51 @@ for (const role of ['user', 'admin']) {
   const reasons = await c.page.evaluate(async () => { const { setLanguage } = await import(`/js/${'language'}.js`); setLanguage('nl'); const { reasonText } = await import(`/js/${'chat-messages'}.js`); return [reasonText("Sonnet's estimate: low"), reasonText('inschatting van Sonnet: low')]; });
   ok(reasons[0] === reasons[1] && /^inschatting van Sonnet: /.test(reasons[0]), `${role}: reasonText shows an English stored reason in the Dutch interface too`, JSON.stringify(reasons));
   await c.ctx.close();
+}
+// #860: an ordinary visit of a user asks for nothing the server refuses; each refusal is a line role-denied in the history. The
+// role hook itself judges every call the page sends, on every page a user can open, with the menu open; on the chat page also
+// an @ mention, the file viewer, the card of a proposed task and a push subscription left by an admin on the same browser.
+{
+  const { denies } = await import('../lib/roles.js');
+  const patternOf = (p) => p.replace(/^(\/api\/workplan-panel\/)[^/]+/, '$1:name').replace(/^(\/api\/conversations\/)[^/]+/, '$1:id');
+  const refused = (sent) => [...new Set(sent.filter((x) => { const [method, p] = x.split(' '); return denies({ role: 'user' }, method, patternOf(p), {}) !== null; }))].sort();
+  const oldPush = () => { // a browser in which an admin had notifications on
+    const sub = { endpoint: 'https://push.example/x' };
+    Object.defineProperty(navigator, 'serviceWorker', { value: { register: async () => ({}), ready: new Promise(() => {}), addEventListener() {}, getRegistration: async () => ({ pushManager: { getSubscription: async () => sub }, getNotifications: async () => [] }) } });
+  };
+  const chatWork = async (page) => {
+    const field = page.locator('#text');
+    await field.fill('@/ho'); await page.waitForTimeout(400);
+    await field.fill('');
+    await page.evaluate(async () => {
+      const bar = document.createElement('div'); bar.id = 'proposal-bar'; document.body.append(bar);
+      const { proposalCard } = await import(`/js/${'task-proposal'}.js`); proposalCard('p1', bar);
+      const { openFile } = await import(`/js/${'chat-viewer'}.js`); await openFile('/home/x/a.txt');
+    });
+  };
+  const expected = { '/': ['GET /api/file', 'GET /api/git/repos', 'GET /api/local', 'GET /api/mention/paths', 'GET /api/task-proposals/p1', 'POST /api/push/bind'], '/workplans.html#p.md': ['GET /api/local', 'GET /api/workplan-panel/p.md/gemini-review'], '/status.html': ['GET /api/events', 'GET /api/local'], '/memory.html': ['GET /api/local'], '/split.html': ['GET /api/local'], '/help.html': ['GET /api/local'] };
+  for (const role of ['user', 'admin']) for (const [url, wanted] of Object.entries(expected)) {
+    const s = await open(role, url, {
+      '/api/conversations': { conversations: [], archived: 0, more: false }, '/api/memory': { notes: [] }, '/api/mcp': [], '/api/git/repos': { dirs: [] }, '/api/mention/paths': { items: [] },
+      '/api/file': { filePath: '/home/x/a.txt', kind: 'text', text: 'x', size: 1, changed: now, language: 'txt' },
+    }, url === '/' ? oldPush : undefined);
+    await s.page.locator('#menu-button').click(); await s.page.waitForTimeout(400);
+    await s.page.keyboard.press('Escape');
+    const roleAsked = s.asked.filter((p) => p === '/api/me').length; // before chatWork(): its imports are a second copy of the modules
+    if (url === '/') await chatWork(s.page);
+    await s.page.waitForTimeout(300);
+    const got = refused(s.sent);
+    if (role === 'user') ok(got.length === 0, `#860 user ${url}: no call that is refused`, got.join(', '));
+    else ok(wanted.every((x) => got.includes(x)), `#860 control: an admin ${url} does send them`, `missing ${wanted.filter((x) => !got.includes(x)).join(', ')} · got ${got.join(', ')}`);
+    ok(s.errors.length === 0, `#860 ${role} ${url}: no script errors`, s.errors.join(' | ').slice(0, 200));
+    if (['/', '/workplans.html#p.md', '/memory.html'].includes(url)) ok(roleAsked === 1, `#860 ${role} ${url}: the role is asked once`, String(roleAsked));
+    if (url === '/' && role === 'user') {
+      ok(/Only an admin can save scheduled tasks|Alleen een admin kan geplande taken/.test(await s.page.locator('#proposal-bar').textContent()), '#860 user: the proposal card says who can save it', await s.page.locator('#proposal-bar').textContent());
+      ok(/admin role|rol admin/.test(await s.page.locator('#viewer-info').textContent()), '#860 user: the file viewer says why it stays empty', await s.page.locator('#viewer-info').textContent());
+      ok(!(await shownCss(s.page, '#sessions-button')), '#860 user: no button for terminal sessions');
+    }
+    await s.ctx.close();
+  }
 }
 await browser.close();
 finish();

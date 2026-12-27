@@ -3,6 +3,7 @@ import { t, loc } from './language.js';
 import { api } from './api.js';
 import { registerEscape } from './commands.js';
 import { $, act, errorText, paragraph, st, titleOf } from './chat-core.js';
+import { latest } from './util.js';
 
 const WINDOW = 'fork-tree';
 const closeTree = () => $(WINDOW).classList.add('hidden');
@@ -21,11 +22,14 @@ function nodeEl(n, kids) {
   if (kids.length) { const ul = document.createElement('ul'); ul.className = 'fork-tree-list'; ul.append(...kids); li.append(ul); }
   return li;
 }
+const opening = latest(); // a slow tree of another chat must not end up in this window (#861)
 export async function openForkTree() {
+  const current = opening();
   const el = $('fork-tree-content'); el.replaceChildren(paragraph(t('Loading...')));
   $(WINDOW).classList.remove('hidden');
   let r;
-  try { r = await api('GET', `/api/conversations/${st.conversation}/fork-tree`); } catch (e) { el.replaceChildren(paragraph(errorText(e))); return; }
+  try { r = await api('GET', `/api/conversations/${st.conversation}/fork-tree`); } catch (e) { if (current()) el.replaceChildren(paragraph(errorText(e))); return; }
+  if (!current()) return;
   const ids = new Set(r.nodes.map((n) => n.id));
   const kidsOf = (id) => r.nodes.filter((n) => n.parent === id).map((n) => nodeEl(n, kidsOf(n.id)));
   const roots = r.nodes.filter((n) => !n.parent || !ids.has(n.parent)).map((n) => nodeEl(n, kidsOf(n.id)));

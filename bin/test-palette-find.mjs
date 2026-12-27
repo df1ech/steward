@@ -3,13 +3,13 @@
 // Stub API, real files of public/ under the real Content-Security-Policy.
 // requires: playwright
 import './fixtures/env.mjs';
-import { loadChromium, reporter, stubbedContext, stubConversation, staticResponse } from './fixtures/browser.mjs';
+import { loadChromium, reporter, stubbedContext, stubConversation, staticResponse, shotPath } from './fixtures/browser.mjs';
 
 import fs from 'node:fs';
-// The runner shows only the last lines of a failing test: keep the whole trace in shots/ as well.
-fs.mkdirSync('shots', { recursive: true });
+// The runner shows only the last lines of a failing test: keep the whole trace with the screenshots as well.
+const TRACE = shotPath('trace.txt');
 const log = console.log;
-console.log = (...a) => { log(...a); try { fs.appendFileSync('shots/trace.txt', `${a.join(' ')}\n`); } catch { /* optional */ } };
+console.log = (...a) => { log(...a); try { fs.appendFileSync(TRACE, `${a.join(' ')}\n`); } catch { /* optional */ } };
 const chromium = await loadChromium();
 const { ok, finish } = reporter();
 const now = Date.now();

@@ -4,7 +4,7 @@ import { api } from './api.js';
 import { $, busy, DEFAULT_LEVEL, PANEL, errorText, showError, st, titleOf, toBelow } from './chat-core.js';
 import { followNow, stopFollow } from './chat-follow.js';
 import { toast } from './issue.js';
-import { delta } from './live-answer.js';
+import { delta, dropLive } from './live-answer.js';
 import { dropEvents, holdEvents, releaseEvents } from './load-queue.js';
 import { keepPlace } from './reading-place.js';
 import { showSwitches } from './chat-options.js';
@@ -127,11 +127,13 @@ export async function open(id, to = null, { keep = false } = {}) {
   const prev = st.conversation;
   const same = !!id && id === prev; // drawn again: the old messages stay until the new ones are there
   if (id !== prev && !keep) leaveDraft(prev);
-  st.conversation = id; st.live = null; st.liveText = '';
+  st.conversation = id;
+  // The live element of the same chat stays until its messages are replaced: a failed reload must not orphan it (#700).
+  if (!same) dropLive();
   forgetFullQuestion(id);
   // Parts that belong to the chat that was open (find bar, running hold, paste notice) close on this one event.
   document.dispatchEvent(new CustomEvent('steward:chat-open', { detail: { id, prev, keep } }));
-  history.replaceState(null, '', `/${location.search}${id ? `#g=${id}` : ''}`);
+  history.replaceState(history.state, '', `/${location.search}${id ? `#g=${id}` : ''}`);
   if (PANEL) parent.postMessage({ kind: 'steward-panel', panel: PANEL, conversation: id }, location.origin);
   const messages = $('messages');
   const drawn = same && !!messages.querySelector('.message');
@@ -157,13 +159,18 @@ export async function open(id, to = null, { keep = false } = {}) {
   messages.removeAttribute('aria-busy');
   // Read just before the list is replaced: the reader may have scrolled while the request ran.
   const place = drawn && !to ? keepPlace(messages) : null;
-  showConversation(g, messages, known);
-  showOlderButton(id, g.older, g.messages[0]?.id);
-  if (g.live) delta(g.live);
-  releaseEvents(g.seq);
+  // The held events are released whatever happens: a panel that cannot be drawn must not stop the chat for good (#841).
+  try {
+    dropLive(); // the new list brings its own
+    showConversation(g, messages, known);
+    showOlderButton(id, g.older, g.messages[0]?.id);
+    if (g.live) delta(g.live);
+  } catch (e) { showError(e); } finally { releaseEvents(g.seq); }
   // A search hit in an older part, or the place the reader was: load older pages until it is there (bounded).
   const wanted = to || place?.id;
-  for (let i = 0; wanted && !messages.querySelector(`[data-id="${wanted}"], [data-result-id="${wanted}"]`) && st.older && i < OLDER_PAGES_FOR_JUMP; i++) await loadOlder(id).catch(showError);
+  for (let i = 0; wanted && !messages.querySelector(`[data-id="${wanted}"], [data-result-id="${wanted}"]`) && st.older && i < OLDER_PAGES_FOR_JUMP; i++) {
+    try { await loadOlder(id); } catch (e) { showError(e); break; } // one failed request, not one per remaining page (#838)
+  }
   if (id !== st.conversation || seq !== openSeq) return;
   if (place?.restore()) stopFollow();
   else if (!to || !jumpTo(to)) { toBelow(); followNow(); }
@@ -181,19 +188,38 @@ export function jumpTo(bid, highlight = true) {
   reveal(el); // a folded turn or long message around it opens
   el.querySelector('details')?.setAttribute('open', '');
   highlightNow(el); // before the marks: highlighting later would wipe them
-  if (highlight) mark(el, st.searchTerm);
+  if (highlight && st.searchTerm) markSearch(el);
   el.scrollIntoView({ block: 'center' });
   el.classList.add('found');
   setTimeout(() => el.classList.remove('found'), FOUND_FLASH_MS);
   return true;
 }
+// A search hit can sit in a part that is folded away inside the message: a long user message, the rows of a long diff,
+// the lines of a long output (#833). The first two only need unfolding; output is put in full only if asked (showAll).
+export function unfoldInside(el) {
+  for (const c of el.querySelectorAll('[data-collapsible]')) c.dispatchEvent(new CustomEvent('steward:expand'));
+  for (const more of el.querySelectorAll('.diff > .r.more')) more.click();
+}
+export function showAll(el) {
+  const buttons = el.querySelectorAll('.well > .show-all');
+  for (const b of buttons) b.click();
+  return buttons.length > 0;
+}
+function markSearch(el) {
+  unfoldInside(el); // first: unfolding sets the text again, which would drop marks made before
+  mark(el, st.searchTerm);
+  if (!el.querySelector('mark') && showAll(el)) mark(el, st.searchTerm);
+  for (const m of el.querySelectorAll('mark')) for (let p = m.parentElement; p && p !== el; p = p.parentElement) if (p.tagName === 'DETAILS') p.open = true;
+}
+
 // Find in this chat: load older pages until the message is there (no reload of the chat), then jump to it without the
 // sidebar-search highlight (the find bar marks its own hits).
 const FIND_OLDER_PAGES_MAX = 400;
-export async function revealMessage(bid) {
+// wanted() turns false once a newer step overtook this one: then no more pages and no jump (#835).
+export async function revealMessage(bid, wanted = () => true) {
   const id = st.conversation;
-  for (let i = 0; i < FIND_OLDER_PAGES_MAX && id === st.conversation && !$('messages').querySelector(`[data-id="${bid}"], [data-result-id="${bid}"]`) && st.older?.id === id; i++) await loadOlder(id);
-  return id === st.conversation && jumpTo(bid, false);
+  for (let i = 0; i < FIND_OLDER_PAGES_MAX && wanted() && id === st.conversation && !$('messages').querySelector(`[data-id="${bid}"], [data-result-id="${bid}"]`) && st.older?.id === id; i++) await loadOlder(id);
+  return id === st.conversation && wanted() && jumpTo(bid, false);
 }
 // Highlight the search words in the found message (only in text nodes; never build HTML from text).
 function mark(el, term) {

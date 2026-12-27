@@ -2,6 +2,7 @@
 // decision and reason, diff, tokens, restore), the cumulative diff of a series, the "discussion needed" note and the list of
 // earlier rounds. The server (lib/gemini-review.js) does the work; this file only shows it. Admin only (the API says 403).
 import { api } from './api.js';
+import { me } from './me.js';
 import { t } from './language.js';
 import { lineDiff, compact } from './lines-diff.js';
 import { $, $field, dateTime, makeEl as make, elapsedClock as clock, kTokens } from './util.js';
@@ -76,12 +77,13 @@ function paintButton(plan) {
 }
 
 // ---------- confirmation ----------
-function confirmStart() {
+function confirmStart(plan) {
   return new Promise((resolve) => {
     const box = $('gemini-confirm');
     const ok = $('gemini-confirm-ok'), no = $('gemini-confirm-cancel');
     const max = info?.roundsMax || 5;
-    $('gemini-confirm-text').textContent = t('Steward sends a cleaned copy of this plan to Gemini (an external service) and lets Claude adjust the plan on the findings: at most {n} rounds of about 3 minutes, without questions in between. Every change is kept as a version and can be undone. The result is an advice of a model, no guarantee.', { n: max });
+    // The question names its plan and closes when another one is shown (#854).
+    $('gemini-confirm-text').textContent = `${plan} — ` + t('Steward sends a cleaned copy of this plan to Gemini (an external service) and lets Claude adjust the plan on the findings: at most {n} rounds of about 3 minutes, without questions in between. Every change is kept as a version and can be undone. The result is an advice of a model, no guarantee.', { n: max });
     box.classList.remove('hidden'); ok.focus();
     const end = (v) => { box.classList.add('hidden'); ok.onclick = no.onclick = null; resolve(v); };
     ok.onclick = () => end(true); no.onclick = () => end(false);
@@ -93,7 +95,7 @@ async function start() {
   const plan = ctx.st.plan;
   if (!plan) return;
   if (!confirmed(plan.name)) {
-    if (!(await confirmStart())) return;
+    if (!(await confirmStart(plan.name))) return;
     try { localStorage.setItem(`gemini-ok-${plan.name}`, '1'); } catch { /* no storage */ }
   }
   $field('gemini').disabled = true;
@@ -286,13 +288,15 @@ function render() {
 }
 
 // ---------- loading ----------
+// The status is for admins only: nobody else asks for it (#860).
+const statusOf = async (name) => ((await me()).role === 'user' ? { forbidden: true, available: false } : api('GET', url(name)));
 async function refresh() {
   clearTimeout(timer);
   const plan = ctx.st.plan;
   if (!plan || plan.name !== planName) return;
   const was = info?.running;
   let got;
-  try { got = await api('GET', url(plan.name)); } catch (e) {
+  try { got = await statusOf(plan.name); } catch (e) {
     if (plan.name !== planName) return;
     // A restart or a dropped network is not the end of the series: keep what there is and ask again (#441).
     if (e.status !== 403 && e.status !== 404) {
@@ -324,10 +328,12 @@ export function initGemini(context) {
 export function showGemini(plan, box = '') {
   if (box && box !== 'edit' && box !== 'difference') return;
   clearTimeout(timer); clearInterval(ticker);
+  if (plan.name !== planName) closeQuestion();
   planName = plan.name;
   info = null; drawn = '';
   $('gemini-box').classList.add('hidden');
   $field('gemini').disabled = true;
   refresh();
 }
-export function hideGemini() { clearTimeout(timer); clearInterval(ticker); planName = null; }
+const closeQuestion = () => { if (!$('gemini-confirm').classList.contains('hidden')) $('gemini-confirm-cancel').click(); };
+export function hideGemini() { clearTimeout(timer); clearInterval(ticker); closeQuestion(); planName = null; }

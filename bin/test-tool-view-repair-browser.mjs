@@ -3,8 +3,7 @@
 // the recorded details.context; an old row without it keeps the numbering from 1; the Write diff stays as it was.
 // requires: playwright
 import './fixtures/env.mjs';
-import fs from 'node:fs';
-import { loadChromium, reporter, stubbedContext, stubConversation } from './fixtures/browser.mjs';
+import { loadChromium, reporter, stubbedContext, stubConversation, shotPath } from './fixtures/browser.mjs';
 
 const chromium = await loadChromium();
 const { ok, finish } = reporter();
@@ -27,7 +26,6 @@ const chat = { conversation: { ...stubConversation }, workplan: null, tasks: [],
 const list = { conversations: [{ ...stubConversation, status: 'done', created: now, updated: now, fixed: 0, archived: 0 }], archived: 0, more: false };
 const api = { '/api/conversations': list, '/api/conversations/c1': chat, '/api/settings': { language: 'en', default_level: 'ask', default_model: 'auto', fixed_rules: [], site: { targets: [] } }, '/api/usage': { limits: null } };
 const browser = await chromium.launch();
-fs.mkdirSync('shots', { recursive: true });
 for (const [name, viewport] of [['desktop', { width: 1000, height: 800 }], ['phone', { width: 360, height: 700 }]]) {
   const ctx = await stubbedContext(browser, api, [], viewport);
   const errors = [];
@@ -50,7 +48,7 @@ for (const [name, viewport] of [['desktop', { width: 1000, height: 800 }], ['pho
   ok(await row('a1').locator('.diff .r.same .x').last().textContent() === `  ${line(53)}` && await row('a1').locator('.diff button.skipped').count() === 1, `${name}: context after the change is there too, folded after three lines`);
   ok((await numbers('a2', 'min')).join() === '1,' && await row('a2').locator('.diff .r.same').count() === 0, `${name}: an old row without context keeps numbering from 1`);
   ok((await row('a3').locator('.diff .r.plus .n:nth-child(2)').allTextContents()).join('|') === '1|2|3', `${name}: Write diff unchanged (1-3)`, JSON.stringify(await row('a3').locator('.diff .r.plus .n').allTextContents()));
-  await page.screenshot({ path: `shots/tool-view-repair-${name}.png` });
+  await page.screenshot({ path: shotPath(`tool-view-repair-${name}.png`) });
   await ctx.close();
 }
 await browser.close();

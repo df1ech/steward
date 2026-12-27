@@ -3,8 +3,7 @@
 // DOM), ANSI output well with 20-line cap, grouped search hits, numbered Read view and the richer diff; desktop and phone.
 // requires: playwright
 import './fixtures/env.mjs';
-import fs from 'node:fs';
-import { loadChromium, reporter, staticResponse, stubConversation } from './fixtures/browser.mjs';
+import { loadChromium, reporter, staticResponse, stubConversation, shotPath } from './fixtures/browser.mjs';
 
 const chromium = await loadChromium();
 const { ok, finish } = reporter();
@@ -62,7 +61,6 @@ async function context(browser, msgs, live, viewport) {
   return ctx;
 }
 
-const SHOTS = 'shots';
 const browser = await chromium.launch();
 // Per row: what the reader sees, independent of which rows the test opened. A call without result is "waiting" live and
 // after a reload alike for this comparison (the reload settles it only because the chat is idle).
@@ -126,8 +124,7 @@ for (const [name, viewport] of [['desktop', { width: 1000, height: 800 }], ['pho
     ok(sizes.length > 0 && sizes.every(([w, h]) => w >= 44 && h >= 44), 'phone: new buttons are at least 44x44', JSON.stringify(sizes));
   }
   if (name === 'desktop') reloadedSignature = await page.evaluate(signature);
-  fs.mkdirSync(SHOTS, { recursive: true });
-  await page.screenshot({ path: `${SHOTS}/tool-view-${name}.png` });
+  await page.screenshot({ path: shotPath(`tool-view-${name}.png`) });
   await ctx.close();
 }
 {

@@ -34,7 +34,7 @@ ok(/steward.db-wal/.test(text) && text.includes('/srv/other-data/steward.db-wal'
   for (let i = 1; i <= 6; i++) { const f = path.join(dir, `steward-2026010${i}-010101.tar.gz`); fs.writeFileSync(f, ''); fs.utimesSync(f, i * 1000, i * 1000); }
   const script = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'deploy/remote/steward-backup-root'), 'utf8')
     .replace('CONF=/etc/default/steward-target', `CONF=${tmp}/conf`);
-  fs.writeFileSync(`${tmp}/conf`, `BACKUP_DIR=${dir}\nBACKUP_OWNER=${os.userInfo().username}\nBACKUP_KEEP=5\n`);
+  fs.writeFileSync(`${tmp}/conf`, `BACKUP_DIR=${dir}\nBACKUP_OWNER=${os.userInfo().username}\nBACKUP_KEEP=5\nBACKUP_KEEP_MIN=1\n`);
   fs.writeFileSync(`${tmp}/script.sh`, script, { mode: 0o755 });
   const run = (...a) => { try { execFileSync('bash', [`${tmp}/script.sh`, ...a], { stdio: 'pipe' }); return 0; } catch (e) { return e.status; } };
   const left = () => fs.readdirSync(dir).length;

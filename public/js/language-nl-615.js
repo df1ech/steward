@@ -2,6 +2,9 @@
 // key; see language.js). public/js/api.js translates them; bin/test-translations.mjs checks that none is missing.
 export const NL_PART615 = {
   // answer check
+  'This chat is on Everything free (or has a free machine rule): only an admin can work in it.':
+    'Dit gesprek staat op Alles vrij (of heeft een vrije machineregel): alleen een beheerder kan erin werken.',
+  'This needs the admin role.': 'Hiervoor is de rol admin nodig.',
   'Unknown chat.': 'Onbekend gesprek.', 'No answer to check here.': 'Hier is geen antwoord om te controleren.',
   'This answer is already being checked.': 'Dit antwoord wordt al gecontroleerd.',
   // Claude configuration, CLAUDE.md and MCP servers
@@ -9,6 +12,7 @@ export const NL_PART615 = {
   'Invalid name: lower-case letters, digits, - and _ (at most 64).': 'Ongeldige naam: kleine letters, cijfers, - en _ (hooguit 64).',
   'Frontmatter must start on the first line.': 'Frontmatter moet op de eerste regel beginnen.',
   'The frontmatter is not closed with ---.': 'De frontmatter is niet afgesloten met ---.',
+  'The frontmatter holds an unusual line break (a lone carriage return or a Unicode line separator).': 'De frontmatter bevat een ongewoon regeleinde (een losse carriage return of een Unicode-regelscheider).',
   'This entry does not exist.': 'Dit onderdeel bestaat niet.',
   'Only full, normalised paths (no ..).': 'Alleen volledige, genormaliseerde paden (geen ..).',
   'Only files named CLAUDE.md or CLAUDE.local.md.': 'Alleen bestanden met de naam CLAUDE.md of CLAUDE.local.md.',
@@ -65,6 +69,7 @@ export const NL_PART615 = {
   'The plan was changed after the series; confirm to restore anyway (the current version is kept in the versions).':
     'Het plan is na de reeks gewijzigd; bevestig om toch terug te zetten (de huidige versie blijft bewaard bij de versies).',
   // git view and files with versions
+  'Not the top folder of a git work tree.': 'Niet de bovenste map van een git-werkboom.',
   'That folder is not configured for the git view.': 'Die map is niet ingesteld voor de git-weergave.', 'Unknown mode.': 'Onbekende modus.',
   'Give two valid revisions (a and b).': 'Geef twee geldige revisies (a en b).',
   'The git config of that folder could not be read.': 'De git-configuratie van die map is niet te lezen.',
@@ -108,6 +113,10 @@ export const NL_PART615 = {
     'Ondertussen gewijzigd (door Claude?). Laad de notitie opnieuw en maak je wijziging nog eens.',
   'This note is shown masked and cannot be edited here.': 'Deze notitie wordt gemaskeerd getoond en is hier niet te bewerken.',
   'The index (MEMORY.md) cannot be removed.': 'De index (MEMORY.md) kan niet worden verwijderd.',
+  'This file is not valid UTF-8; change it in the terminal.': 'Dit bestand is geen geldige UTF-8; wijzig het in de terminal.',
+  'This message does not belong to this chat.': 'Dit bericht hoort niet bij deze chat.',
+  'The new text of this Edit (all occurrences) is now in the file more or less often than it was put there; restoring is ambiguous. Rewind to this turn to get the whole file back.':
+    'De nieuwe tekst van deze bewerking (alle plekken) staat nu vaker of minder vaak in het bestand dan hij erin is gezet; terugzetten is niet eenduidig. Spoel terug tot deze beurt om het hele bestand terug te krijgen.',
   // users page
   'password (at least 8 characters)': 'wachtwoord (minstens 8 tekens)',
 };

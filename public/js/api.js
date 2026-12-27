@@ -82,3 +82,10 @@ export function passkeyError(e) {
   if (e?.name === 'SecurityError') return t('The browser refuses passkeys on this page (certificate or address is wrong).');
   return e?.message || String(e);
 }
+
+// The session is gone (a request answered 401, or the live connection said so): to the login and back to this place
+// (#473, #832). Listeners of steward:login keep what would be lost, such as typed text.
+export function toLogin() {
+  globalThis.dispatchEvent(new Event('steward:login'));
+  top.location.href = `/login?back=${encodeURIComponent(`${location.pathname}${location.hash}`)}`;
+}

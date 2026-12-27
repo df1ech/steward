@@ -13,7 +13,8 @@ run through sudo with no arguments or with exactly `--check` (`deploy/sudoers.st
 - Test gate: a green run of the whole suite (`node bin/run-tests.mjs`, or `npm test`) writes a stamp named after the
   hash of the tree into `/var/lib/steward/gate/`. The helper refuses, also with `--check`, a tree without a stamp, so
   run the suite after the last change, `new-version.mjs` included. A run without Playwright stamps the tree with
-  "browser tests NOT RUN" and the helper says so. The way around it, used once: `touch /var/lib/steward/lever.nogate`.
+  "browser tests NOT RUN" and the helper says so. The stamp also names every other file that was skipped and every file
+  that left a part out (`partly`). The way around it, used once: `touch /var/lib/steward/lever.nogate`.
   The stamp guards against a forgotten step, not against the Steward user, who writes it.
 - Then it takes backups (app copy and database copy, the last five kept), installs the tree as root and restarts
   Steward calmly, waiting for running turns.

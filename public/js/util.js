@@ -51,6 +51,17 @@ export function ring(done, total) {
   return svg;
 }
 
+// One run at a time (#855): a second click or Enter while the request is under way must not make a second thing. `el` is
+// the form or the button; its (submit) button is off meanwhile.
+const running = new WeakSet();
+export async function whileOff(el, fn) {
+  if (running.has(el)) return;
+  running.add(el);
+  const button = el.matches('button') ? el : el.querySelector('button[type=submit], button:not([type])');
+  if (button) button.disabled = true;
+  try { await fn(); } finally { running.delete(el); if (button) button.disabled = false; }
+}
+
 // Only the newest request may write its answer (#443, #602): turn() starts one and returns "is it still the newest".
 export function latest() {
   let n = 0;

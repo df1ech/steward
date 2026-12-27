@@ -5,7 +5,7 @@ body.terminal-page { display: flex; flex-direction: column; background: var(--te
 .ttitel { font-weight: 600; font-size: .95rem; flex: 1; min-width: 0; }
 .ttitel code { font-weight: 400; color: var(--soft); }
 .tstand { font-size: .82rem; padding: 2px 10px; border-radius: 99px; background: var(--area2); border: 1px solid var(--rand); color: var(--soft); }
-.tstand.ok { border-color: var(--good); color: var(--good); }
+.tstand.ok { border-color: var(--good); color: var(--good-text); }
 .tstand.error { border-color: var(--error); color: var(--error-text); }
 .screen { flex: 1; min-height: 0; padding: 4px 0 0 6px; }
 .screen .xterm { height: 100%; }

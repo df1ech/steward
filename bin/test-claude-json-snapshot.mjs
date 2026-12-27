@@ -17,7 +17,7 @@ const { ok, done } = counter();
 const cj = await import('../lib/claude-json-snapshot.js');
 const dir = path.join(tmp, 'copies');
 const MARK = 'CONTENT-MARKER-4711';
-const good = (n = 1) => JSON.stringify({ numStartups: n, projects: { '/w': { note: MARK } }, mcpServers: {} });
+const good = (n = 1) => JSON.stringify({ numStartups: n, projects: { '/w': { note: MARK, n } }, mcpServers: {} });
 const mode = (p) => fs.statSync(p).mode & 0o777;
 
 ok(cj.SNAPSHOT_DIR.startsWith(process.env.STEWARD_DATA) && cj.SNAPSHOT_DIR.endsWith('back-ups/claude-json'), 'copies live under <data>/back-ups/claude-json', cj.SNAPSHOT_DIR);
@@ -102,7 +102,7 @@ ok(!fs.existsSync(creds), '.credentials.json is never created or touched');
 {
   const d = path.join(tmp, 'days');
   const at = (day, hour) => Date.UTC(2026, 0, day, hour);
-  const put = (n, now) => { fs.writeFileSync(SRC, JSON.stringify({ projects: {}, n, cachedFeatureFlags: { t: now }, additionalModelCostsCache: now })); return cj.snapshot({ src: SRC, dir: d, keep: 3, now }).state; };
+  const put = (n, now) => { fs.writeFileSync(SRC, JSON.stringify({ projects: { n }, cachedFeatureFlags: { t: now }, additionalModelCostsCache: now })); return cj.snapshot({ src: SRC, dir: d, keep: 3, now }).state; };
   ok(put(1, at(1, 1)) === 'saved' && put(1, at(1, 2)) === 'unchanged' && put(2, at(1, 3)) === 'saved', 'a change in cached* keys only gives no new copy');
   let n = 2;
   for (let day = 2; day <= 20; day++) for (const hour of [1, 2, 3, 4, 5]) put(++n, at(day, hour));

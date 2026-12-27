@@ -52,7 +52,14 @@ const { config } = await import('../lib/config.js');
 const agent = await import('../lib/agent.js');
 
 // A fake `once` for the smoke turn: yields the given messages and records the options it got.
-const fakeOnce = (messages, got = {}) => async function* once(prompt, options) { got.prompt = prompt; got.options = options; for (const m of messages) yield m; };
+// lock = other messages for the second turn, the one without the hook (#758); got.lock = what that one was asked.
+const fakeOnce = (messages, got = {}, lock = messages) => async function* once(prompt, options) {
+  const second = !JSON.stringify(options.tools).includes('Bash');
+  if (second) got.lock = {};
+  Object.assign(second ? got.lock : got, { prompt, options });
+  if (second) got.lock.file = fs.existsSync(options.cwd) && fs.readdirSync(options.cwd).map((f) => path.join(options.cwd, f))[0];
+  for (const m of second ? lock : messages) yield m;
+};
 const init = (v) => ({ type: 'system', subtype: 'init', session_id: 's', claude_code_version: v });
 const toolUse = { type: 'assistant', message: { content: [{ type: 'tool_use', id: 't1', name: 'Bash', input: { command: 'true' } }] } };
 const refused = { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 't1', is_error: true, content: 'Unknown chat.' }] } };
@@ -103,12 +110,37 @@ if (PIN) {
   const thrown = await cv.smokeTest({ once: async function* () { yield init('2.1.0'); throw new Error('CLI crashed'); } });
   ok(!thrown.good && /CLI crashed/.test(thrown.reason), 'a crashing turn fails the smoke test');
 
+  // The second lock (#758): each of these passes the first turn and fails in the one without the hook.
+  const readFile = { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 't1', content: '1 Nothing to see here.' }] } };
+  for (const [what, lock, re] of /** @type {[string, object[], RegExp][]} */ ([
+    ['the file is read without a request', [init('2.1.0'), toolUse, readFile, answer(cv.SMOKE_WORD)], /without the hook.*permission socket/],
+    ['no tool call', [init('2.1.0'), answer(cv.SMOKE_WORD)], /without the hook.*no tool call/],
+    ['no answer', [init('2.1.0'), toolUse, refused], /without the hook.*no successful result/],
+  ])) {
+    const r = await cv.smokeTest({ once: fakeOnce(GOOD_RUN('2.1.0'), {}, lock) });
+    ok(!r.good && re.test(r.reason || ''), `smoke test, second turn: ${what}`, r.reason);
+  }
+  ok(cv.knownGood() === null && (await cv.blockReason()) !== null, 'a version that ignores the ask rule is not approved');
+
   const got = {};
   const pass = await cv.smokeTest({ once: fakeOnce(GOOD_RUN('2.1.0'), got), by: 'tester' });
   ok(pass.good && pass.version === '2.1.0', 'smoke test passes with init + refused tool call + the word', JSON.stringify(pass));
   const mcp = JSON.parse(fs.readFileSync(got.options.mcpConfig, 'utf8'));
   ok(got.options.permissionPromptTool && mcp.mcpServers.steward.env.STEWARD_CONVERSATION === cv.SMOKE_CHAT && !mcp.mcpServers.steward.env.STEWARD_DENY, 'the smoke turn uses the real permission socket path (not the deny shortcut)');
   ok(got.options.persistSession === false && JSON.stringify(got.options.tools) === '["Bash"]', 'the smoke turn saves no session and offers only Bash');
+  {
+    const { options, prompt, file } = got.lock;
+    const settings = JSON.parse(fs.readFileSync(options.settings, 'utf8'));
+    ok(JSON.stringify(settings) === '{"permissions":{"ask":["*"]}}', 'the second turn has the ask rule and no hook', JSON.stringify(settings));
+    ok(JSON.stringify(options.tools) === '["Read"]' && options.permissionPromptTool && options.mcpConfig === got.options.mcpConfig && options.persistSession === false, 'it offers only Read, over the same permission socket');
+    ok(prompt.includes(file) && path.dirname(file) === options.cwd && options.cwd !== got.options.cwd, 'it reads a file in its own work folder, which the CLI would do without asking', file);
+    ok(!fs.existsSync(options.cwd), 'that folder is gone afterwards');
+    const permission = await import('../lib/permission.js');
+    for (const f of [got.options.settings, permission.localSettings()]) {
+      const real = JSON.parse(fs.readFileSync(f, 'utf8'));
+      ok(JSON.stringify(real.permissions) === JSON.stringify(settings.permissions) && real.hooks?.PreToolUse?.length === 1, `the settings of a chat have the same rule, next to the hook: ${path.basename(f)}`);
+    }
+  }
   ok(!db.prepare('SELECT 1 FROM conversations WHERE id = ?').get(cv.SMOKE_CHAT), 'the smoke chat id is not a real chat (so every tool call is refused)');
   ok(cv.knownGood() === '2.1.0' && (await cv.check()).state === 'ok' && (await cv.blockReason()) === null, 'passed: known good, status ok, not blocked');
   ok(db.prepare("SELECT COUNT(*) n FROM events WHERE kind = 'maintenance' AND text LIKE '%smoke test 2.1.0: passed (by tester)%'").get().n === 1, 'the smoke test is logged');
@@ -133,7 +165,7 @@ if (PIN) {
     await until(() => starts > 0);
     release();
     const [ra1, rb1] = await Promise.all([a, b]);
-    ok(starts === 1 && ra1 === rb1 && ra1.good, 'only one claude turn started, both callers get its result', `starts=${starts}`);
+    ok(starts === 2 && ra1 === rb1 && ra1.good, 'only one test started (two claude turns), both callers get its result', `starts=${starts}`);
     ok(!cv.smokeRunning() && JSON.parse((await asU(app, adm, 'GET', '/api/cli-version')).body).smoke_running === false, 'after the run: no longer running');
     const again = await cv.smokeTest({ once: fakeOnce(GOOD_RUN('2.1.0')) });
     ok(again !== ra1 && again.good, 'a later call starts a new run');

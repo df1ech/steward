@@ -134,7 +134,7 @@ for (const width of [1000, 390]) {
     await page.waitForTimeout(PAST_HOLD); await page.mouse.up();
     ok(decisions(posts).length === 0, `mouse ${sel}: leaving the button cancels`);
     // cancel by scroll (on any element, captured on document), blur and a hidden tab
-    for (const [what, js] of [['scroll', () => document.getElementById('permission-input').dispatchEvent(new Event('scroll'))], ['blur', () => window.dispatchEvent(new Event('blur'))], ['visibilitychange', () => document.dispatchEvent(new Event('visibilitychange'))]]) {
+    for (const [what, js] of [['scroll', () => document.querySelector('#permission .window-card').dispatchEvent(new Event('scroll'))], ['blur', () => window.dispatchEvent(new Event('blur'))], ['visibilitychange', () => document.dispatchEvent(new Event('visibilitychange'))]]) {
       await page.mouse.move(p.x, p.y); await page.mouse.down(); await page.waitForTimeout(300);
       await page.evaluate(js);
       await page.waitForTimeout(PAST_HOLD); await page.mouse.up();
@@ -142,11 +142,14 @@ for (const width of [1000, 390]) {
     }
     ok(!(await page.locator(sel).evaluate((b) => b.classList.contains('holding'))), `mouse ${sel}: no hold left running`);
   }
-  // a full hold approves #allow-machine with its rule (no confirm), and only once
+  // a full hold approves #allow-machine with its rule (no confirm), and only once; meanwhile the chat behind the dialog
+  // follows new output, which does not move the button (#717)
   const p = await center(page, '#allow-machine');
   await page.mouse.move(p.x, p.y); await page.mouse.down();
   await page.waitForTimeout(HOLD - 600);
   ok(decisions(posts).length === 0, 'mouse: nothing is sent before 1.5 s');
+  for (const sel of ['#messages', '#permission-input']) await page.evaluate((x) => document.querySelector(x).dispatchEvent(new Event('scroll')), sel);
+  await page.evaluate(() => { const m = document.getElementById('messages'); m.insertAdjacentHTML('beforeend', '<div style="height:3000px"></div>'); m.scrollTop = m.scrollHeight; });
   await page.waitForTimeout(900); await page.mouse.up();
   await page.waitForTimeout(SETTLE_MS);
   const d = decisions(posts);

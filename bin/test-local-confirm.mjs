@@ -79,6 +79,62 @@ ok(JSON.stringify([...(sw.localConfirmed || [])].sort()) === '["memory-write","p
 agent.setSwitches(other, { localConfirmed: ['web-fetch', 'playground'] });
 ok(!(agent.switchesOf(other).localConfirmed || []).includes('playground'), 'the switches API cannot fake a confirmation');
 
+// #757: plan mode. Memory is not written, every playground command is asked, also after the group was confirmed; reading stays.
+{
+  agent.setLevel(chat, 'plan');
+  for (const [tool, input] of /** @type {[string, object][]} */ ([[TOOL.remember, { subject: 'x', text: 'y' }], [TOOL.forget, { id: 1 }], [TOOL.link, { source: 'a', relation: 'b', to: 'c' }]])) {
+    for (const [what, id] of [['confirmed before', chat], ['a new chat', agent.fresh('plan', LOCAL, '', {})]]) {
+      const r = await request(id, tool, input, true);
+      ok(!r.asked && r.verdict === 'deny', `plan mode, ${what}: ${tool} is refused`, JSON.stringify(r));
+    }
+  }
+  const [first, second] = [await request(chat, TOOL.playground, { command: 'id' }, true), await request(chat, TOOL.playground, { command: 'id' }, false)];
+  ok(first.asked && first.verdict === 'allow' && second.asked && second.verdict === 'deny', 'plan mode: every playground command is asked', JSON.stringify([first, second]));
+  const free = [await request(chat, TOOL.search, { question: 'x' }, false), await request(chat, TOOL.searchMemory, { question: 'x' }, false), await request(chat, TOOL.fetch, { url: 'https://example.org/' }, false)];
+  ok(free.every((r) => !r.asked && r.verdict === 'allow'), 'plan mode: searching and a confirmed web_fetch go on', JSON.stringify(free));
+  const planned = agent.fresh('plan', LOCAL, '', {});
+  await request(planned, TOOL.playground, { command: 'id' }, true);
+  agent.setLevel(planned, 'ask');
+  ok((await request(planned, TOOL.playground, { command: 'id' }, false)).asked, 'an allow in plan mode confirms nothing for later');
+  agent.setLevel(chat, 'ask');
+  ok(!(await request(chat, TOOL.playground, { command: 'id' }, false)).asked, 'after plan mode the confirmation counts again');
+}
+
+// #668: the local model has none of Steward's own tools: not in its list, no permission, and no answer when it asks anyway.
+{
+  const { chatInfo, mayRead } = await import('../lib/chat-info.js');
+  const { keepV } = await import('../lib/agent/messages.js');
+  const { db } = await import('../lib/db.js');
+  const { makeUser } = await import('./fixtures/harness.mjs');
+  const admin = makeUser(db, 'local-admin', 'admin').id;
+  const secret = agent.fresh('ask', '', '', {}), claude = agent.fresh('ask', '', '', {});
+  for (const id of [secret, claude, chat]) db.prepare('UPDATE conversations SET owner_user_id = ? WHERE id = ?').run(admin, id);
+  keepV(secret, 'user', 'the alarm code of the shed is 4711');
+  ok(mayRead(claude, secret) && /4711/.test(chatInfo(claude, { chat: secret })), 'a Claude chat of the administrator reads another chat');
+  ok(!mayRead(chat, secret) && !/4711/.test(chatInfo(chat, { chat: secret })) && mayRead(chat, chat), 'the local model does not, only its own');
+  const send = (frame) => new Promise((resolve, reject) => {
+    const c = net.connect(SOCKET);
+    c.on('error', reject);
+    c.on('data', (d) => { c.end(); resolve(JSON.parse(String(d)).answer); });
+    c.write(`${JSON.stringify({ id: ++seq, ...frame })}\n`);
+  });
+  const OPS = [['chat_info', { chat: secret }], ['chat_info', { chat: chat }], ['workplan_status', { plan: 'x' }], ['workplan_status', {}], ['workplan_subreport', { sub: secret }], ['workplan_control', { sub: secret, action: 'stop' }], ['workplan_edit', { op: 'view' }],
+    ['schedule_task', { name: 'x', assignment: 'y', kind: 'once' }], ['offer_file', { path: 'x' }]];
+  for (const [op, input] of OPS) {
+    const [verdict, answer] = [await send({ conversation: chat, tool_name: `mcp__steward__${op}`, input }), await send({ conversation: chat, op, input })];
+    ok(verdict.behavior === 'deny' && answer === verdict.message && !/4711/.test(answer), `the local model gets no ${op} ${JSON.stringify(Object.keys(input))}`, JSON.stringify([verdict, answer]).slice(0, 120));
+  }
+  ok(/4711/.test(await send({ conversation: claude, op: 'chat_info', input: { chat: secret } })), 'the same over the socket for a Claude chat');
+  const permission = await import('../lib/permission.js');
+  const toolsOf = (options) => {
+    const { command, args, env } = JSON.parse(fs.readFileSync(options.mcpConfig, 'utf8')).mcpServers.steward;
+    const out = execFileSync(command, args, { env: { ...process.env, ...env }, input: '{"jsonrpc":"2.0","id":1,"method":"tools/list"}\n', encoding: 'utf8' });
+    return JSON.parse(out).result.tools.map((x) => x.name);
+  };
+  ok(JSON.stringify([toolsOf(permission.cliOptions(chat, { local: true })), toolsOf(permission.cliOptions(null, { deny: true, local: true }))]) === '[["question"],["question"]]', 'its tool list has the permission tool only, in a turn and in a side question');
+  ok(toolsOf(permission.cliOptions(claude)).includes('chat_info') && toolsOf(permission.cliOptions(null, { deny: true })).includes('chat_info'), 'a Claude chat keeps them');
+}
+
 await server.close?.();
 
 // web.active = false: web_fetch (and web_search) are not in the tool list and a direct call is refused.

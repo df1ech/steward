@@ -2,7 +2,7 @@
 // Loaded on every page except login and offline. It fetches nothing until it opens, so a page without a session (or a
 // quiet page) makes no /api request from here. A source that fails only drops its own group. Text of chats, titles and
 // messages is shown through textContent / createElement, never as HTML.
-import { t, tv } from './language.js';
+import { fixedText, t, tv, shownTitle } from './language.js';
 import { api } from './api.js';
 import { register, registerEscape, list, currentPage } from './commands.js';
 import { helpHere } from './help-links.js';
@@ -38,6 +38,7 @@ export function fuzzy(query, text) {
 /** @type {any[]} */
 let items = [];
 let dlg = null, field, listEl, active = 0, before = null, seq = 0, timer = null, openSeq = 0;
+let moved = false;
 let chatsCache = null, pendingCache = [];
 const isOpen = () => !!dlg?.open;
 
@@ -85,8 +86,8 @@ const pageRows = (q) => {
 };
 const chatRows = (q) => {
   const found = (chatsCache || []).flatMap((g) => {
-    const m = fuzzy(q, g.title);
-    return m ? [{ group: 'Chats', title: g.title, at: m.at, id: `chat:${g.id}`, run: () => openChat(g.id), score: m.score }] : [];
+    const m = fuzzy(q, shownTitle(g.title));
+    return m ? [{ group: 'Chats', title: shownTitle(g.title), at: m.at, id: `chat:${g.id}`, run: () => openChat(g.id), score: m.score }] : [];
   });
   return q ? found.sort((a, b) => b.score - a.score) : found.slice(0, CHATS_SHOWN);
 };
@@ -122,8 +123,10 @@ function draw() {
   const rank = (g) => { const i = GROUP_ORDER.indexOf(g); return i === 0 ? -1 : i === 1 ? 0 : i === 2 ? 1000 : 1 + firstSeen.indexOf(g); };
   // Stable by registration order within a group; with a query the better match first.
   const q = field.value.trim();
+  const keep = moved ? items[active]?.id : undefined; // the row the user picked with the arrows (#862)
   items = dangerNotFirst(all.map((r, i) => ({ ...r, order: i })).sort((a, b) => rank(a.group) - rank(b.group) || (q && a.group === b.group ? (b.score || 0) - (a.score || 0) : 0) || a.order - b.order));
-  active = Math.min(active, Math.max(0, items.length - 1));
+  const at = keep === undefined ? -1 : items.findIndex((x) => x.id === keep);
+  active = at >= 0 ? at : Math.min(active, Math.max(0, items.length - 1));
   listEl.replaceChildren();
   if (!items.length) { const p = document.createElement('p'); p.className = 'palette-empty'; p.textContent = t('Nothing found.'); listEl.append(p); return; }
   let group = null;
@@ -182,9 +185,9 @@ function build() {
   const top = document.createElement('div'); top.className = 'palette-top'; top.append(field, x);
   listEl = document.createElement('div'); listEl.id = 'palette-list'; listEl.className = 'palette-list'; listEl.setAttribute('role', 'listbox');
   dlg.append(top, listEl);
-  field.addEventListener('input', () => { active = 0; draw(); clearTimeout(timer); timer = setTimeout(searchMessages, TYPING_PAUSE_MS); });
+  field.addEventListener('input', () => { active = 0; moved = false; draw(); clearTimeout(timer); timer = setTimeout(searchMessages, TYPING_PAUSE_MS); });
   dlg.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (items.length) select((active + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (items.length) { moved = true; select((active + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length); } }
     else if (e.key === 'Enter' && e.target === field) { e.preventDefault(); choose(active); }
     else if (e.key === 'Tab') { // focus stays inside: the field and the close button
       e.preventDefault();
@@ -199,9 +202,9 @@ function build() {
 async function loadSources(mine) {
   const [chats, pending] = await Promise.allSettled([api('GET', '/api/conversations?view=active&limit=100'), api('GET', '/api/pending')]);
   if (mine !== openSeq || !isOpen()) return;
-  chatsCache = chats.status === 'fulfilled' ? (chats.value.conversations || []).map((g) => ({ id: g.id, title: String(g.title || '') })) : [];
+  chatsCache = chats.status === 'fulfilled' ? (chats.value.conversations || []).map((g) => ({ id: g.id, title: shownTitle(g.title) })) : [];
   pendingCache = pending.status === 'fulfilled'
-    ? (pending.value.items || []).filter((p) => p.conversation).map((p) => ({ conversation: p.conversation, id: p.id, text: `${p.plan ? `📋 ${p.plan} · ` : ''}${p.title || ''}${p.text ? ` — ${tv(p.text)}` : ''}` }))
+    ? (pending.value.items || []).filter((p) => p.conversation).map((p) => ({ conversation: p.conversation, id: p.id, text: `${p.plan ? `📋 ${p.plan} · ` : ''}${shownTitle(p.title)}${p.text ? ` — ${tv(p.text)}` : ''}` }))
     : [];
   draw();
 }
@@ -210,7 +213,7 @@ export function openPalette() {
   if (isOpen()) { field.focus(); return; }
   if (!dlg) build();
   before = document.activeElement;
-  field.value = ''; active = 0; messageRows = []; chatsCache = null; pendingCache = [];
+  field.value = ''; active = 0; moved = false; messageRows = []; chatsCache = null; pendingCache = [];
   dlg.showModal();
   draw();
   field.focus();
@@ -231,7 +234,7 @@ registerEscape('palette', isOpen, close);
 const host = document.querySelector('header.head, .page-nav');
 if (host && currentPage() !== 'terminal') {
   const b = document.createElement('button'); b.type = 'button'; b.id = 'palette-open'; b.className = 'palette-open'; b.textContent = '🔍';
-  b.title = t('Command palette'); b.setAttribute('aria-label', t('Command palette'));
+  fixedText(b, '', { title: 'Command palette', 'aria-label': 'Command palette' });
   b.addEventListener('click', openPalette);
   host.append(b);
 }

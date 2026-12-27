@@ -1,7 +1,7 @@
 # Accepted dependency risks
 
 `accepted.json` is the ledger of the dependency scan (`lib/dep-scan.js`, `[dep_scan]` in `steward.toml`). A finding of
-`npm audit` that is listed here with a reason and a future expiry date does not raise the status; after the date it
+`npm audit`, or of OSV for a library copied into `public/vendor`, that is listed here with a reason and a future expiry date does not raise the status; after the date it
 counts as open again (status "acceptance expired"). An entry without `reason` or `expires` is ignored and reported.
 
 ```json

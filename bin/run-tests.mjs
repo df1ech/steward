@@ -9,7 +9,9 @@
 // fails even with exit 0. A comment line "// timeout: SECONDS" raises the limit of one file.
 // Browser tests are skipped when playwright cannot be loaded; STEWARD_REQUIRE_BROWSER=1 turns every skip into a
 // failure, except of files marked "// optional: devtools" (they need tools that are not part of the app).
-// A green run of the whole suite of the app itself leaves a gate stamp for steward-lever (see bin/fixtures/gate.mjs).
+// Screenshots of the browser tests go to STEWARD_SHOTS_DIR (default: <tmp>/steward-shots-<uid>), never into the tree.
+// A green run of the whole suite of the app itself leaves a gate stamp for steward-lever (see bin/fixtures/gate.mjs); it
+// names what did not run. No STEWARD_* variable of the caller reaches a test, except the switches of KEEP_ENV.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -18,6 +20,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { nodeProblem } from './fixtures/node-guard.mjs';
 import { treeHash, writeStamp } from './fixtures/gate.mjs';
+import { KEEP_ENV } from './fixtures/keep-env.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SKIP_CODE = 77;
@@ -30,8 +33,10 @@ const TIMEOUT_MARK = /^\/\/ timeout: (\d+)$/m;
 const FAIL_LINE = /^\s*FAIL\b/m;
 const OUTPUT_MAX_CHARS = 1024 * 1024;
 const EXIT_GRACE_MS = 200; // time to drain the pipes after the test process itself has exited
+const SKIP_LINE = /^SKIP\b/m; // a file that passes but left a part out
+const NEAR_LIMIT = 0.75;
 
-const usage = () => fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 12).join('\n');
+const usage = () => fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 14).join('\n');
 /** @param {string} message @returns {never} */
 function die(message) { console.error(`${message}\n${usage()}`); process.exit(2); }
 function positive(value, option) {
@@ -72,23 +77,27 @@ function killGroup(pid) {
   groups.delete(pid);
 }
 
-// The environment of one test: nothing of the caller's home, temporary files or chat.
+const shotsDir = () => path.resolve(process.env.STEWARD_SHOTS_DIR || path.join(os.tmpdir(), `steward-shots-${process.getuid?.() ?? 0}`));
+
+// The environment of one test: nothing of the caller's settings, home, temporary files or chat.
 function testEnv(tmp) {
   const env = {
-    ...process.env,
+    ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('STEWARD_') || KEEP_ENV.includes(name))),
+    STEWARD_SHOTS_DIR: shotsDir(),
     HOME: path.join(tmp, 'home'), TMPDIR: path.join(tmp, 't'),
     PLAYWRIGHT_BROWSERS_PATH: process.env.PLAYWRIGHT_BROWSERS_PATH || path.join(os.homedir(), '.cache', 'ms-playwright'),
     STEWARD_DATA: path.join(tmp, 'data'), STEWARD_PERMISSION: path.join(tmp, 'run', 'permission.sock'), STEWARD_INTERN: path.join(tmp, 'run', 'intern.sock'),
   };
-  for (const name of ['STEWARD_CONVERSATION', 'STEWARD_HOME', 'XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'XDG_STATE_HOME', 'XDG_CACHE_HOME']) delete env[name];
+  delete process.env.TEST_ENV_READY; // every file sets up its own environment (bin/fixtures/env.mjs)
+  for (const name of ['XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'XDG_STATE_HOME', 'XDG_CACHE_HOME']) delete env[name];
   for (const dir of [env.HOME, env.TMPDIR, env.STEWARD_DATA]) fs.mkdirSync(dir);
   return env;
 }
 
-function verdict(code, output, timedOut) {
+function verdict(code, output, timedOut, failLine) {
   if (timedOut) return 'TIMEOUT';
   if (code === SKIP_CODE) return 'SKIP';
-  return code === 0 && output.trim() && !FAIL_LINE.test(output) ? 'PASS' : 'FAIL';
+  return code === 0 && output.trim() && !failLine ? 'PASS' : 'FAIL';
 }
 
 // One test file in a child process; never rejects. → { name, status: PASS|FAIL|SKIP|TIMEOUT, ms, output }
@@ -98,10 +107,18 @@ function runOne(file, timeoutS) {
   const limit = Math.max(timeoutS, Number(TIMEOUT_MARK.exec(fs.readFileSync(file, 'utf8'))?.[1] ?? 0));
   const begin = Date.now();
   return new Promise((resolve) => {
-    let output = '', timedOut = false, done = false, grace = null;
+    let output = '', timedOut = false, done = false, grace = null, failLine = false, skipLine = false, rest = '';
     const child = spawn(process.execPath, [file], { cwd: path.dirname(HERE), env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
     if (child.pid) groups.add(child.pid);
-    const add = (b) => { if (output.length < OUTPUT_MAX_CHARS) output += b; };
+    // Only the first OUTPUT_MAX_CHARS are kept, but every line is looked at.
+    const add = (b) => {
+      if (output.length < OUTPUT_MAX_CHARS) output += b;
+      const lines = (rest + b).split('\n');
+      rest = lines.pop().slice(-200);
+      const text = lines.join('\n');
+      failLine ||= FAIL_LINE.test(text);
+      skipLine ||= SKIP_LINE.test(text);
+    };
     child.stdout.on('data', add);
     child.stderr.on('data', add);
     const timer = setTimeout(() => { timedOut = true; killGroup(child.pid); }, limit * 1000);
@@ -112,8 +129,12 @@ function runOne(file, timeoutS) {
       clearTimeout(grace);
       child.stdout.destroy(); // a grandchild outside the group could keep the pipe open for ever
       child.stderr.destroy();
-      fs.rmSync(tmp, { recursive: true, force: true });
-      resolve({ name: path.basename(file), status: verdict(code, output, timedOut), ms: Date.now() - begin, output: error ? `${output}\n${error}` : output });
+      add('\n');
+      const status = verdict(code, output, timedOut, failLine);
+      // A process outside the group may still write here: that never ends the whole run (#886).
+      try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); }
+      catch (e) { error = [error, `cleanup: ${e.message}`].filter(Boolean).join('\n'); }
+      resolve({ name: path.basename(file), status, ms: Date.now() - begin, limit, partly: status === 'PASS' && skipLine, output: error ? `${output.trimEnd()}\n${error}` : output });
     };
     child.on('error', (e) => finish(-1, e.message));
     // Not only 'close': that waits for every process that inherited the pipes.
@@ -150,17 +171,25 @@ function report(o, results) {
   for (const r of bad) console.log(`\n---- ${r.status} ${r.name} (last ${TAIL_LINES} lines)\n${tail(r.output)}`);
   const notRun = results.filter((r) => r.status === 'SKIP' && isOptional(o.dir, r)).map((r) => r.name);
   if (notRun.length) console.log(`\nNOT RUN (developer tools missing): ${notRun.join(', ')}`);
+  const partly = results.filter((r) => r.partly).map((r) => r.name);
+  if (partly.length) console.log(`\nPARTLY (a part of the file said SKIP): ${partly.join(', ')}`);
   const skipped = count(results, 'SKIP');
   console.log(`\n${count(results, 'PASS')} passed, ${count(results, 'FAIL') + count(results, 'TIMEOUT')} failed, ${skipped} skipped${strict && skipped ? ' (skips count as failures: STEWARD_REQUIRE_BROWSER=1)' : ''} — ${results.length} files`);
-  return { ok: !bad.length, notRun };
+  return { ok: !bad.length };
 }
 
-// A run over the whole suite of this tree leaves a stamp, only when the tree did not change underneath.
-function stamp(o, before, results, notRun) {
+// A run over the whole suite of this tree leaves a stamp, only when the tree did not change underneath. The note names
+// every file or part that did not run; steward-lever shows it and warns on "NOT RUN".
+function stamp(o, before, results) {
   if (!before) return;
   if (treeHash(path.dirname(HERE)) !== before) { console.log('gate: no stamp, the tree changed during the run'); return; }
-  const browser = results.some((r) => r.status === 'SKIP' && isBrowserTest(path.join(o.dir, r.name))) ? 'browser tests NOT RUN' : 'browser tests run';
-  const written = writeStamp(before, `${browser}${notRun.length ? `; not run: ${notRun.join(', ')}` : ''}`);
+  const skippedFiles = results.filter((r) => r.status === 'SKIP');
+  const isBrowser = (r) => isBrowserTest(path.join(o.dir, r.name));
+  const browser = skippedFiles.some(isBrowser) ? 'browser tests NOT RUN' : 'browser tests run';
+  const names = (list) => list.map((r) => r.name).join(', ');
+  const others = skippedFiles.filter((r) => !isBrowser(r)), partly = results.filter((r) => r.partly);
+  const note = [browser, others.length ? `NOT RUN: ${names(others)}` : '', partly.length ? `partly: ${names(partly)}` : ''].filter(Boolean).join('; ');
+  const written = writeStamp(before, note);
   if (written) console.log(`gate: stamp ${before.slice(0, 16)} (${browser})`);
 }
 
@@ -177,11 +206,12 @@ async function main() {
   const browserReason = o.fast ? 'browser test, left out by --fast' : (await hasPlaywright()) ? null : 'playwright not installed (npm install --no-save playwright && npx playwright install chromium)';
   const pre = browserReason ? browser.map((f) => skipped(f, browserReason)) : [];
   const toRun = files.filter((f) => !browserReason || !browser.includes(f));
-  const show = (r) => console.log(`${r.status.padEnd(7)} ${r.name.padEnd(34)} ${(r.ms / 1000).toFixed(1).padStart(6)}s  ${lastLine(r.output).slice(0, 100)}`);
+  const near = (r) => (r.status === 'PASS' && r.ms > r.limit * NEAR_LIMIT * 1000 ? `  (near its limit of ${r.limit} s)` : '');
+  const show = (r) => console.log(`${r.status.padEnd(7)} ${r.name.padEnd(34)} ${(r.ms / 1000).toFixed(1).padStart(6)}s  ${lastLine(r.output).slice(0, 100)}${near(r)}`);
   pre.forEach(show);
   const results = [...pre, ...(await runAll(toRun, o.jobs, o.timeoutS, show))];
-  const { ok, notRun } = report(o, results);
-  if (ok) stamp(o, before, results, notRun);
+  const { ok } = report(o, results);
+  if (ok) stamp(o, before, results);
   process.exit(ok ? 0 : 1);
 }
 

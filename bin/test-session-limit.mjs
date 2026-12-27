@@ -1,6 +1,7 @@
 // Session limit with a factor per plan and the weekly limit, on artificial measurements in a temporary database.
 // Usage: node bin/test-session-limit.mjs
 import './fixtures/env.mjs';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -63,14 +64,37 @@ ok(L.planFactor('four').factor !== 2, 'damped, not the raw plan factor');
 csv(filler);
 setup(0.10, 0.95, NOW + 0.5 * D); ok(decide(5 * M, 'p') === 'start', 'week 95% starts', JSON.stringify(L.sessionLimit(NOW)));
 setup(0.10, 0.96, NOW + 0.5 * D); ok(decide(5 * M, 'p') === 'wait' && L.sessionLimit(NOW).window === 'seven_day' && L.sessionLimit(NOW).reset === NOW + 0.5 * D, 'week 96% waits until the weekly reset');
-setup(0.10, 0.65, NOW + 3.5 * D);
+/** @type {[number, number, string | null][]} */
+const week = [[0.43, 4.7, null], [0.65, 3.5, null], [0.94, 6, null], [0.95, 3.5, 'serial'], [0.95, 0.5, null], [0.96, 3.5, 'stop']];
+for (const [u, left, want] of week) {
+  setup(0.10, u, NOW + left * D); ok((L.sessionLimit(NOW)?.kind ?? null) === want, `week ${u} with ${left} days left: ${want ?? 'no limit'}`, JSON.stringify(L.sessionLimit(NOW)));
+}
+setup(0.10, 0.95, NOW + 3.5 * D);
 const sl = L.sessionLimit(NOW);
-ok(sl?.kind === 'serial' && sl.sonnetOnly && sl.window === 'seven_day', 'week ahead of schedule (65% at half the week): serial and Sonnet only', JSON.stringify(sl));
+ok(sl?.kind === 'serial' && sl.sonnetOnly && sl.window === 'seven_day', 'week ahead of schedule (95% at half the week): serial and Sonnet only', JSON.stringify(sl));
 ok(decide(5 * M, 'p', 1) === 'serial' && decide(5 * M, 'p', 0) === 'start', 'ahead of schedule: one item at a time, still starts');
 setup(0.10, 0.55, NOW + 3.5 * D); ok(L.sessionLimit(NOW) === null, 'week 55% at half the week: on schedule, no limit');
 setup(0.10, 0.40, NOW + 7 * D + H); ok(L.weekState(NOW) === null || L.weekState(NOW).elapsed === 0, 'elapsed week part is clamped');
-setup(0.10, 0.40, NOW + 7 * D + 1); ok(L.weekState(NOW).elapsed === 0 && L.weekState(NOW).ahead, 'reset just in the future: elapsed 0, 40% is ahead', JSON.stringify(L.weekState(NOW)));
+setup(0.10, 0.95, NOW + 7 * D + 1); ok(L.weekState(NOW).elapsed === 0 && L.weekState(NOW).ahead, 'reset just in the future: elapsed 0, 95% is ahead', JSON.stringify(L.weekState(NOW)));
 ok(L.weekState(NOW).reset === NOW + 7 * D + 1, 'the reset comes from the measurement (not Monday 00:00)');
+
+// The margin ahead of schedule is limits.week_ahead (#926). The key is read at import: one process per setting.
+{
+  const probe = `const { db } = await import('./lib/db.js'); const L = await import('./lib/limit.js');
+    const now = Date.now(), D = 86_400_000;
+    console.log(JSON.stringify([3.5, 0.7].map((left) => { db.exec('DELETE FROM limit_measurements');
+      db.prepare('INSERT INTO limit_measurements (time, win, util, reset, tokens, source) VALUES (?,?,?,?,?,?)').run(now - 1000, 'seven_day', 0.95, now + left * D, 0, 'usage');
+      return L.weekState(now).ahead; })));`;
+  // Week at 95%: half the week left = 45 points ahead, 0.7 day left = 5 points ahead.
+  for (const [value, want] of [[null, [true, false]], [0, [true, true]], [0.04, [true, true]], [0.3, [true, false]], [0.5, [false, false]], [1, [false, false]]]) {
+    const cfg = fs.mkdtempSync(path.join(tmp, 'cfg-'));
+    fs.cpSync(process.env.STEWARD_CONFIG_DIR, cfg, { recursive: true });
+    if (value !== null) { fs.mkdirSync(path.join(cfg, 'conf.d'), { recursive: true }); fs.writeFileSync(path.join(cfg, 'conf.d/99-ahead.toml'), `[limits]\nweek_ahead = ${value}\n`); }
+    const out = execFileSync(process.execPath, ['--input-type=module', '-e', probe], { cwd: path.join(import.meta.dirname, '..'), env: { ...process.env, STEWARD_CONFIG_DIR: cfg, STEWARD_DATA: fs.mkdtempSync(path.join(tmp, 'data-')) }, encoding: 'utf8' });
+    const got = out.trim().split('\n').at(-1);
+    ok(got === JSON.stringify(want), `week_ahead ${value ?? 'default'}: ${JSON.stringify(want)}`, got);
+  }
+}
 
 // No Opus when ahead of schedule
 const opus = pointChoice({ text: 'check the authentication and passkey security', kind: 'medium' });

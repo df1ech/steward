@@ -50,6 +50,12 @@ const ledger = (accepted) => fs.writeFileSync(ledgerFile, JSON.stringify({ accep
 const lastCall = { cmd: '', args: [] };
 const exec = (stdout, extra = {}) => async (cmd, args) => { Object.assign(lastCall, { cmd, args }); return { stdout, stderr: '', code: 1, timedOut: false, error: null, ...extra }; };
 
+// A fake OSV: no network in the test.
+/** @type {() => any} */
+let osv = () => ({ ok: true, status: 200, json: async () => ({}) });
+const osvCalls = [];
+globalThis.fetch = /** @type {any} */ (async (url, init) => { osvCalls.push({ url, body: JSON.parse(init.body) }); return osv(); });
+
 // ---------- parsing ----------
 let p = ds.parseAudit(FIX('findings'));
 ok(p.ran && p.findings.length === 2, 'the report gives 2 findings (the "via" string of example-web is not a separate advisory)', JSON.stringify(p.findings.map((f) => f.id)));
@@ -137,6 +143,23 @@ ok(db.prepare('SELECT COUNT(*) n FROM dep_scan_runs').get().n === 20, 'only the 
 const child = spawnSync(process.execPath, [fileURLToPath(import.meta.url)], { env: { ...process.env, TEST_DEP_OFF: '1', STEWARD_DATA: '' }, encoding: 'utf8', timeout: 60000 });
 process.stdout.write(child.stdout.split('\n').map((l) => (l ? `  [off] ${l}` : l)).join('\n'));
 ok(child.status === 0, 'the run with the default config passes', child.stderr.slice(-300));
+
+// ---------- vendored libraries (#863) ----------
+const answer = (body, status = 200) => () => ({ ok: status === 200, status, json: async () => body });
+ledger([]);
+osvCalls.length = 0;
+r = await ds.scan({ exec: exec(FIX('clean')), now: NOW, ledgerFile });
+ok(r.state === 'ok' && osvCalls.length === ds.VENDORED.length && osvCalls[0].body.package.name === 'mermaid' && osvCalls[0].body.package.ecosystem === 'npm' && osvCalls[0].body.version === ds.VENDORED[0].version, 'every vendored library is asked at OSV by name and version', JSON.stringify(osvCalls));
+osv = answer({ vulns: [{ id: 'GHSA-aaaa-bbbb-cccc', summary: 'bad', database_specific: { severity: 'HIGH' } }, { id: 'GHSA-dddd-eeee-ffff' }] });
+r = await ds.scan({ exec: exec(FIX('clean')), now: NOW, ledgerFile });
+ok(r.state === 'error' && r.findings.length === 2 && r.findings.every((f) => f.package === 'mermaid' && f.severity === 'high'), 'a finding of OSV raises the status; unknown severity counts as serious', JSON.stringify(r.findings));
+for (const [what, bad] of [['an HTTP error', answer({}, 500)], ['no object', answer(null)], ['another format', answer({ vulns: 'x' })], ['a cut-off list', answer({ vulns: [], next_page_token: 'x' })], ['no network', () => { throw new Error('ENOTFOUND'); }]]) {
+  osv = /** @type {() => any} */ (bad);
+  r = await ds.scan({ exec: exec(FIX('clean')), now: NOW, ledgerFile });
+  ok(r.state === 'not-run' && /OSV/.test(r.reason), `OSV with ${what}: not run, never clean`, JSON.stringify(r));
+  r = await ds.scan({ exec: exec(FIX('findings')), now: NOW, ledgerFile });
+  ok(r.state === 'error' && r.findings.length === 2, `OSV with ${what}: the findings of npm are kept`);
+}
 
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`\n${good} OK, ${bad} FAIL`);

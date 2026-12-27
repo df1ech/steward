@@ -17,7 +17,7 @@ status_services = ["steward", "claude-ttyd", "claude-tmux", "nftables", "certbot
 [auth]
 rp_id = "steward.example.lan"               # WebAuthn relying party id = host of public_url; env STEWARD_RP_ID (required)
 rp_name = "Steward"
-# origin = "https://steward.example.lan"    # default: public_url
+# origin = "https://steward.example.lan"    # default: public_url (with its port); https://<rp_id> when that is not https on rp_id
 first_admin = "admin"                       # account created on first start when no user exists; env STEWARD_FIRST_ADMIN
 
 [self]                                      # this instance, as a target in permission windows
@@ -87,8 +87,9 @@ guard = "warn"                              # warn: a CLI version that is not pi
 disable_autoupdater = true                  # Steward's own CLI processes never update the CLI (DISABLE_AUTOUPDATER=1)
 
 [dep_scan]
-enabled = false                             # weekly `npm audit` of package-lock.json; contacts the npm registry, so off by default.
-                                            # Without an answer from the registry the status says "not run", never clean.
+enabled = false                             # weekly `npm audit` of package-lock.json plus an OSV lookup of public/vendor;
+                                            # contacts the npm registry and api.osv.dev, so off by default.
+                                            # Without an answer the status says "not run", never clean.
 interval_hours = 168
 # npm = "/opt/node/bin/npm"                 # default: npm next to the node that runs Steward
 # accepted_file = "/opt/steward/app/deploy/security/accepted.json"   # accepted risks with reason and expiry (deploy/security/README.md)
@@ -111,7 +112,9 @@ usage_fetch = true                          # poll the subscription usage endpoi
 # since = 2026-01-01T00:00:00Z              # optional: ignore measurements before this moment for tokens-per-%
 session_stop = 0.95                         # 5-hour window: no new work plan item if utilisation + expected use of the item (estimate x factor of the plan) exceeds this; env STEWARD_SESSION_STOP
 session_serial = 0.60                       # 5-hour window: at most one item at a time from here; env STEWARD_SESSION_SERIAL
-week_stop = 0.96                            # 7-day window: no new item from here until the weekly reset (10 points ahead of schedule: Sonnet only, one item at a time)
+week_stop = 0.96                            # 7-day window: no new item from here until the weekly reset
+week_serial = 0.95                          # 7-day window: from here, if more than week_ahead ahead of schedule: Sonnet only, one item at a time
+week_ahead = 0.10                           # 7-day window: margin ahead of the elapsed part of the week (0.10 = 10 points) before week_serial brakes
 
 # Every service section below (backup, local_llm, web, memory, playground, notify.push, notify.ha) also takes
 # enabled = true|false (default true), so a drop-in can switch a service off without repeating its settings.
@@ -121,6 +124,7 @@ target = "workstation"                     # target id from targets.toml (ssh ho
 path = "/srv/backup/steward"                # directory on the target (= BACKUP_DIR in deploy/remote/steward-target.example)
 time = "03:30"                              # daily backup, local time (ui.time_zone)
 keep = 21                                   # archives kept on the target; when set here it goes along as `prune <n>` (target needs the current steward-backup-root + sudoers), otherwise BACKUP_KEEP there
+                                            # (the target never keeps fewer than its BACKUP_KEEP_MIN)
 
 [local_llm]                                 # local model via llama-server; no target = feature off
 target = "workstation"

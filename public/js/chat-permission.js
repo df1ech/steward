@@ -1,5 +1,5 @@
 // Permission dialog.
-import { t } from './language.js';
+import { t, shownTitle } from './language.js';
 import { site } from './site.js';
 import { api } from './api.js';
 import { $, PANEL, ignoreEnterAndSpace, mouseButton, noButtonFocus, ofMe, realClick, showError, st, targetText, tvs } from './chat-core.js';
@@ -11,6 +11,7 @@ import { ASK_TOOL, showAsk } from './ask-card.js';
 import { arming } from './arming.js';
 import { aimHelpMark } from './help-links.js';
 import { answerFailed, takeRequest } from './permission-list.js';
+import { rearmGo } from './chat-workplan-go.js';
 // @ts-expect-error -- a URL that server.js maps onto lib/shown-text.js; tsc cannot resolve it (see globals.d.ts)
 import { visibleText } from '/static/shared/shown-text.js';
 
@@ -19,21 +20,28 @@ if (PANEL) addEventListener('message', (e) => {
 });
 const reasonField = /** @type {HTMLInputElement} */ ($('deny-reason'));
 const SAYS_MAX = 200;
+let drawn = ''; // what the dialog was last filled with: the same content is not rebuilt (#851)
 let shown = null; // the request the dialog shows: every answer goes to this one (#331), as does a hold or a typed reason
 let reasonFor = null; // the request the reason field belongs to
 const arm = arming(); // the buttons answer a request only once it has been on screen for a moment (#334)
 const armed = [...['deny', 'allow', 'allow-fixed', 'allow-fallback', 'plan-adjust', 'plan-execute'].map((id) => /** @type {HTMLButtonElement} */ ($(id))), prefixElement()];
 for (const b of armed) arm.watch(b);
+// In the main chat of a work plan a sub-chat's request also stands in the waiting list above the input, and the dialog
+// lies over that list. "Later" puts the dialog away for what is listed; nothing is answered, and in the sub-chat itself
+// the dialog shows as always.
+const later = new Set();
+const listed = (x) => x.conversation !== st.conversation && !!st.workplan?.go?.some((g) => g.id === x.id);
 // Briefly gone during "Report this"; Claude's own questions have their card (ask-card.js).
-const shownRequests = () => st.permissions.filter(ofMe).filter((x) => !st.reportDelay?.has(x.id) && x.tool !== ASK_TOOL);
+const shownRequests = () => st.permissions.filter(ofMe).filter((x) => !st.reportDelay?.has(x.id) && x.tool !== ASK_TOOL && !(later.has(x.id) && listed(x)));
+const offerLater = (a) => $('permission-later').classList.toggle('hidden', !a || !listed(a));
 // The shell command of a request, null when it runs none: Monitor runs one like Bash does, unless it opens a WebSocket (#658).
 const commandOf = ({ tool, input }) => (tool === 'Bash' || (tool === 'Monitor' && !input?.ws) ? String(input?.command ?? '') : null);
 // The line under the machine. The command itself stands below it in full, so for a command this is Claude's own
 // description, labelled as such (#313).
 function describe(a) {
-  const title = st.conversations.find((g) => g.id === a.conversation)?.title;
+  const title = shownTitle(st.conversations.find((g) => g.id === a.conversation)?.title);
   const what = commandOf(a) !== null && a.input?.description ? t('Claude says: {d}', { d: visibleText(a.input.description).slice(0, SAYS_MAX) }) : a.captionV ? tvs(a.captionV) : a.caption;
-  return what + (a.fork ? t(' — from fork: {d}', { d: a.fork.caption || '?' }) : '') + (a.conversation !== st.conversation && title ? t(' (chat: {t})', { t: title }) : '');
+  return visibleText(what + (a.fork ? t(' — from fork: {d}', { d: a.fork.caption || '?' }) : '') + (a.conversation !== st.conversation && title ? t(' (chat: {t})', { t: title }) : ''));
 }
 export function showPermission() {
   const covered = showAsk(showPermission); // a question card lies on top: what is under it is not on screen
@@ -47,8 +55,14 @@ export function showPermission() {
   shown = a;
   arm.show(a?.id ?? null, armed);
   $('permission').classList.toggle('hidden', !a);
+  offerLater(a);
   if (!a) return;
   const plan = a.tool === 'ExitPlanMode';
+  $('permission-counter').textContent = !plan && my.length > 1 ? t('{n} more request(s) after this.', { n: my.length - 1 }) : '';
+  // Another request or another chat asking must not fold an opened diff up again: only the counter above changes.
+  const key = JSON.stringify([a, describe(a), targetText(a.machine), t('Allow')]);
+  if (key === drawn) { noButtonFocus(); return; }
+  drawn = key;
   nameAllButtons(a);
   $('permission-title').textContent = t(plan ? 'Plan ready: do you want it carried out?' : 'Permission requested');
   aimHelpMark($('permission').querySelector('.help-mark'), plan ? 'permission-plan' : 'permission');
@@ -57,11 +71,10 @@ export function showPermission() {
   for (const id of ['permission-plan', 'plan-buttons']) $(id).classList.toggle('hidden', !plan);
   $('permission-machine').textContent = targetText(a.machine);
   $('permission-description').textContent = describe(a);
-  if (plan) { markdown($('permission-plan'), String(a.plan || a.input?.plan || t('(Claude sent no plan text.)'))); $('permission-counter').textContent = ''; noButtonFocus(); return; }
+  if (plan) { markdown($('permission-plan'), visibleText(a.plan || a.input?.plan || t('(Claude sent no plan text.)'))); noButtonFocus(); return; }
   const count = fillDiff($('permission-input'), a.tool, a.input, a.formerly, a.context);
   $('permission-input').classList.toggle('diff', !!count);
   if (!count) $('permission-input').textContent = visibleText(commandOf(a) ?? `${a.tool}\n${JSON.stringify(a.input, null, 2)}`);
-  $('permission-counter').textContent = my.length > 1 ? t('{n} more request(s) after this.', { n: my.length - 1 }) : '';
   // Just like in the terminal: also "always allow on this machine" and "full auto"; not for a target outside the list
   // (the server says so with a.uncertain; requests without that field count as uncertain, so no rule).
   const adjustable = a.uncertain === false;
@@ -76,6 +89,13 @@ export function showPermission() {
   noButtonFocus();
 }
 
+// The list can arrive after the question, or change while the dialog is open: only then draw the dialog again.
+document.addEventListener('steward:go-list', () => { if ((shownRequests()[0]?.id ?? null) !== (shown?.id ?? null)) showPermission(); else offerLater(shown); });
+$('permission-later').addEventListener('click', () => {
+  for (const g of st.workplan?.go || []) later.add(g.id);
+  showPermission();
+  rearmGo();
+});
 const ALL_WARNING = 'WARNING: with "Everything free" Claude runs EVERYTHING in this chat without asking, with root on {m} and the rest. Only for this chat. Continue?';
 const targetNames = () => site.targets.slice(0, 4).join(', ') || t('every machine');
 // In the main chat of a running work plan the level reaches its items too: the warning names them and what is released.

@@ -23,7 +23,6 @@
       <button type="button" class="small" id="back" data-t>← Back</button>
       <div class="menu"><button type="button" class="menu-button" id="menu-button" aria-haspopup="true" aria-expanded="false" aria-controls="menu-list" aria-label="Menu" data-ta="aria-label">☰</button><div class="menu-list hidden" id="menu-list"><button type="button" id="menu-sign-out" class="menu-off" data-t>Log out</button></div></div>
     </nav>
-    <div id="notification" class="notification" role="status"></div>
     <div class="row"><h1 data-t>Users</h1></div>
     <p class="sub" data-t>Web users of Steward. Admins may do everything; users may chat and run work plans, but not use Everything free, free machine rules, settings, users or the terminal.</p>
     <table class="table"><thead><tr><th data-t>Name</th><th data-t>Role</th><th data-t>Status</th><th data-t>Passkeys</th><th data-t>Sessions</th><th></th></tr></thead><tbody id="list"></tbody></table>
@@ -35,6 +34,7 @@
       <button type="submit" class="small full" data-t>Create</button>
     </form>
     <p class="explanation" data-t>A new user enrols a passkey after the first login once an admin has opened the enrolment window in the container: steward user passkey-enroll NAME.</p>
+    <div id="notification" class="notification fixed" role="status"></div>
   </section>
 </main>
 </body>

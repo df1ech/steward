@@ -11,7 +11,8 @@ const auth = await import('../lib/auth.js');
 const { roleHook } = await import('../lib/roles.js');
 const agent = await import('../lib/agent.js');
 const { rulesOf } = await import('../lib/agent/rules.js');
-const { instructions } = await import('../lib/agent/prompts.js');
+const { instructions, instructionsLocal } = await import('../lib/agent/prompts.js');
+const { localOptions } = await import('../lib/agent/local.js');
 const profiles = await import('../lib/chat-profiles.js');
 const { profilePromptOf, profileBlock } = await import('../lib/agent/profile-prompt.js');
 const { default: Fastify } = await import('fastify');
@@ -82,6 +83,12 @@ ok(instructions(chat).includes('Always answer with a checklist.') && profileProm
 ok(profileBlock(null) === '' && profilePromptOf('no-such-chat') === '', 'no chat or an unknown chat gives no profile block');
 const other = agent.fresh('ask', '', '', { owner: alice.id });
 ok(!instructions(other).includes('Always answer with a checklist.') && !instructions(null).includes('Chat profile'), 'other chats do not get them');
+// #782: the local model gets them too, also in a chat that is switched to it later and for a side question.
+{
+  const PROFILE = 'Chat profile (instructions of the user for this chat)\nAlways answer with a checklist.';
+  ok(instructionsLocal(chat).includes(PROFILE) && !instructionsLocal(other).includes('Chat profile') && !instructionsLocal().includes('Chat profile'), '#782 the prompt of the local model holds the profile of that chat only');
+  ok(localOptions({}, {}, chat).systemPrompt.includes(PROFILE) && !localOptions({}, {}, other).systemPrompt.includes('Chat profile') && !localOptions({}, {}).systemPrompt.includes('Chat profile'), '#782 and so do the options its process starts with');
+}
 res = await call(admin, 'POST', `/api/chat-profiles/${adminProfile.id}/apply`, {});
 ok(res.statusCode === 200 && db.prepare('SELECT level FROM conversations WHERE id = ?').get(res.json().id).level === 'all', 'admin applying keeps Everything free');
 

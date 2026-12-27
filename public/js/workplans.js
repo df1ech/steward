@@ -2,7 +2,7 @@
 // with a status dot per item and a link to the subchat), edit them, show the difference with a previous version and
 // start them via the existing flow (new work plan chat with the 🔐 access popup). Address: #<name>, #<name>/edit, #<name>/difference.
 import { api, notification, notLoggedIn } from './api.js';
-import { t, tv, translatePage, applySiteLanguage } from './language.js';
+import { t, tv, translatePage } from './language.js';
 import { linkNavigation } from './back.js';
 import { linkMenu } from './menu.js';
 import { lineDiff, compact } from './lines-diff.js';
@@ -13,6 +13,7 @@ import { stepper } from './stepper.js';
 import { renderBoard, watchBoard } from './wp-board.js';
 import { pendingNow } from './bell.js';
 import { safeHtml } from './safe-html.js';
+import { siteReady } from './page-start.js';
 
 // editing: which plan (and which state of it) the text in the editor was taken from.
 const st = { plans: [], plan: null, dirty: false, board: false, editing: null, keepNotice: false };
@@ -165,6 +166,8 @@ async function openPlan(address) {
   if (!name) { st.plan = null; hideGemini(); showPart('list'); loadList(); return; }
   if (!st.plan || st.plan.name !== name || !box) {
     $('title').textContent = name; $('info').textContent = t('Loading...');
+    // Under the title of another plan nothing of the previous one can be started (#713).
+    if (st.plan && st.plan.name !== name) { st.plan = null; hideGemini(); for (const id of ['start', 'edit', 'difference', 'gemini']) $field(id).disabled = true; }
     let got;
     try { got = await api('GET', `/api/workplan-panel/${encodeURIComponent(name)}`); } catch (e) { if (current()) openFailed(e); return; }
     if (!current()) return;
@@ -186,7 +189,7 @@ function showHead(p) {
   $field('difference').disabled = !p.versions.length;
   $('difference').title = p.versions.length ? '' : t('No previous version yet (one is made the first time you save).');
   const lint = p.lint || [];
-  $field('start').disabled = !p.points.some((x) => !x.ready) || lint.length > 0 || p.status === 'busy';
+  $field('start').disabled = starting || !p.points.some((x) => !x.ready) || lint.length > 0 || p.status === 'busy';
   $('start').title = lint.length ? t('Fix the plan errors first') : '';
 }
 // The editor, the difference or the plan itself.
@@ -215,12 +218,12 @@ function fillVersions() {
   if (st.plan.versions.includes(old)) sel.value = old;
 }
 async function showDifference() {
-  const current = comparing();
+  const current = comparing(), name = st.plan.name;
   const v = $field('version').value;
   const pre = $('diff'); pre.replaceChildren(); $('difference-info').textContent = t('Loading...');
   let r;
   try { r = await api('GET', `/api/workplan-panel/${encodeURIComponent(st.plan.name)}/versions/${encodeURIComponent(v)}`); } catch (e) { if (current()) { $('difference-info').textContent = ''; error(e); } return; }
-  if (!current()) return;
+  if (!current() || st.plan?.name !== name) return; // back to the list meanwhile (#861)
   pre.replaceChildren();
   const diff = lineDiff(r.text, st.plan.text);
   const away = diff.filter((d) => d.s === '-').length, at = diff.filter((d) => d.s === '+').length;
@@ -238,25 +241,35 @@ async function savePlan() {
   const editing = st.editing;
   if (!editing || $field('save').disabled) return; // also for Ctrl+S while a save is under way
   $field('save').disabled = true;
+  const sent = $field('text').value, at = location.hash;
   try {
     // The name and the time of the text in the editor, not of a plan the board has fetched again since (#332).
-    const r = await api('PUT', `/api/workplan-panel/${encodeURIComponent(editing.name)}`, { text: $field('text').value, changed: editing.changed });
+    const r = await api('PUT', `/api/workplan-panel/${encodeURIComponent(editing.name)}`, { text: sent, changed: editing.changed });
+    if (location.hash === at && st.editing === editing && $field('text').value !== sent) {
+      // Typed on while saving (#709): stay in the editor, the next save builds on what was just written.
+      editing.changed = r.changed; st.dirty = true; $field('save').disabled = false;
+      notification($('notification'), 'ok', t('Saved; what you typed since is not saved yet.'));
+      return;
+    }
     st.dirty = false; st.editing = null;
     notification($('notification'), 'ok', r.unchanged ? t('Nothing changed.') : t('Saved; the previous version is kept.'));
+    if (location.hash !== at) { $field('save').disabled = false; return; } // moved on meanwhile: stay there
     st.plan = null; st.keepNotice = true;
     location.hash = encodeURIComponent(r.name);
   } catch (e) { error(e); }
   $field('save').disabled = false;
 }
+let starting = false; // a board refresh must not open the Start button again while the start runs
 async function start() {
-  if (!st.plan) return;
+  if (!st.plan || starting) return;
   if (st.plan.status === 'busy' && !confirm(t('This work plan is already running. Open a new work plan chat anyway?'))) return;
-  $field('start').disabled = true;
+  $field('start').disabled = true; starting = true;
   try {
     const r = await api('POST', `/api/workplan-panel/${encodeURIComponent(st.plan.name)}/start`, {});
     st.dirty = false;
     location.href = `/#g=${encodeURIComponent(r.id)}`; // that is where the 🔐 access popup comes; only after that choice does the plan start
   } catch (e) { error(e); $field('start').disabled = false; }
+  starting = false;
 }
 const to = (box) => { if (st.plan) location.hash = `${encodeURIComponent(st.plan.name)}${box ? `/${box}` : ''}`; };
 
@@ -270,10 +283,17 @@ $('save').addEventListener('click', savePlan);
 $('start').addEventListener('click', start);
 // Board (#157): the same plan as cards per state, kept current by the event stream of the bell.
 function showBoard() { if (st.plan) renderBoard($('board'), st.plan, pendingNow()); }
+// A refresh writes head and board together, and only for the plan that is still the open one (#713).
+const boardTurn = latest();
 async function refreshBoard() {
-  if (!st.plan) return;
-  try { st.plan = await api('GET', `/api/workplan-panel/${encodeURIComponent(st.plan.name)}`); } catch { return; }
-  showBoard();
+  const name = st.plan?.name;
+  if (!name) return;
+  const current = boardTurn();
+  let got;
+  try { got = await api('GET', `/api/workplan-panel/${encodeURIComponent(name)}`); } catch { return; }
+  if (!current() || st.plan?.name !== name) return;
+  st.plan = got;
+  showHead(got); showBoard();
 }
 $('board-toggle').addEventListener('click', () => {
   st.board = !st.board; $('board-toggle').setAttribute('aria-pressed', String(st.board));
@@ -294,5 +314,5 @@ addEventListener('hashchange', () => openPlan(location.hash.slice(1)));
 translatePage();
 linkNavigation();
 linkMenu();
-api('GET', '/api/settings').then((i) => applySiteLanguage(i)).catch(() => {})
+siteReady()
   .finally(() => openPlan(location.hash.slice(1)));

@@ -3,7 +3,7 @@
 import { t } from './language.js';
 import { api } from './api.js';
 import { $, st, errorText } from './chat-core.js';
-import { revealMessage } from './chat-open.js';
+import { revealMessage, showAll, unfoldInside } from './chat-open.js';
 import { stopFollow } from './chat-follow.js';
 import { register, registerEscape } from './commands.js';
 
@@ -14,6 +14,7 @@ let bar = null, input, count, prevBtn, nextBtn;
 let marks = [], cur = 0; // the marks of the current message, and which one is current
 const counts = new Map(); // message id -> number of marks seen so far (unvisited messages count as 1)
 let hits = [], base = 0, total = 0, index = 0, hitsFor = null, seq = 0, timer = null, wasFocused = null;
+let goSeq = 0; // the newest jump; an older one that still loads pages is dropped
 
 const isOpen = () => !!bar && !bar.classList.contains('hidden');
 
@@ -98,6 +99,7 @@ async function fetchHits(offset) {
   return true;
 }
 async function runSearch() {
+  goSeq++;
   clearMarks(); hits = []; total = 0; base = 0; index = 0; marks = []; cur = 0; counts.clear();
   if (input.value.trim().length < MIN_QUERY || !st.conversation) { seq++; showCount(); return; }
   if (!await fetchHits(0)) return;
@@ -125,16 +127,19 @@ async function step(d) {
   await go(d < 0);
 }
 async function go(fromEnd = false) {
+  const mine = ++goSeq;
   clearMarks(); marks = []; cur = 0;
   showCount();
   const id = hits[index];
-  if (!await revealMessage(id)) return;
+  try { if (!await revealMessage(id, () => mine === goSeq)) return; } catch (e) { if (mine === goSeq) showCount(e); return; }
   // A tool result has no row of its own: it sits in the row of its action (#134), found by data-result-id.
   const el = $('messages').querySelector(`[data-id="${id}"], [data-result-id="${id}"]`);
   if (!el) return;
-  // Unfold a folded long message first: unfolding sets its text again, which would drop marks made before (#143).
-  for (const c of el.querySelectorAll('[data-collapsible]')) c.dispatchEvent(new CustomEvent('steward:expand'));
-  marks = el === st.live ? [] : markIn(el); // a message that is still streaming changes under the marks
+  // Unfold first: unfolding sets the text again, which would drop marks made before (#143).
+  unfoldInside(el);
+  const marked = () => (el === st.live ? [] : markIn(el)); // a message that is still streaming changes under the marks
+  marks = marked();
+  if (!marks.length && showAll(el)) marks = marked();
   counts.set(id, marks.length || 1);
   cur = fromEnd ? Math.max(0, marks.length - 1) : 0;
   showMark();
@@ -145,10 +150,12 @@ export function openFind() {
   if (!isOpen()) wasFocused = document.activeElement;
   bar.classList.remove('hidden');
   input.focus(); input.select();
+  // Closing dropped the hits: search the word that is still in the field again, so Enter works (#834).
+  if (!total && input.value.trim()) runSearch().catch(showCount);
 }
 export function close() {
   if (!isOpen()) return;
-  clearTimeout(timer); seq++;
+  clearTimeout(timer); seq++; goSeq++;
   clearMarks();
   bar.classList.add('hidden');
   hits = []; total = 0; marks = []; cur = 0; counts.clear();

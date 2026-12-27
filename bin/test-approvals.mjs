@@ -5,6 +5,7 @@
 // allowed at once, refused at once, or goes to the dialog (the test answers every dialog with "deny").
 // Usage: node bin/test-approvals.mjs   (throwaway database, own permission socket, no network)
 import './fixtures/env.mjs';
+import fs from 'node:fs';
 import path from 'node:path';
 import net from 'node:net';
 import { tempData, counter } from './fixtures/harness.mjs';
@@ -12,6 +13,10 @@ import { tempData, counter } from './fixtures/harness.mjs';
 const tmp = tempData('approvals');
 const SOCKET = path.join(tmp, 'run', 'perm.sock');
 process.env.STEWARD_PERMISSION = SOCKET;
+const SERVICE_TOKEN = path.join(tmp, 'credentials', 'x.service', 'ha-token'); // what the service manager hands to the server
+process.env.CREDENTIALS_DIRECTORY = path.dirname(SERVICE_TOKEN);
+fs.mkdirSync(path.dirname(SERVICE_TOKEN), { recursive: true });
+fs.writeFileSync(SERVICE_TOKEN, 'x');
 const { ok, done } = counter();
 
 const { db } = await import('../lib/db.js');
@@ -109,6 +114,25 @@ for (const [what, [tool, input], ...expected] of MATRIX) {
 }
 
 {
+  // #747: the credentials of the service are asked for on every level but Everything free, in plan mode and under any rule on
+  // this machine; the read next to it stays free.
+  const readRule = agent.fresh('ask', ''), freeRule = agent.fresh('ask', '');
+  rules.setRules(readRule, { [SELF]: 'read' });
+  rules.setRules(freeRule, { [SELF]: 'free' });
+  const WHERE = [['Reading free', chats.read], ['plan mode', chats.plan], ['a read rule', readRule], ['a free rule', freeRule]];
+  /** @type {[string, object][]} */
+  const TOKEN = [['Read', { file_path: SERVICE_TOKEN }], ['Grep', { pattern: '.', path: tmp }], ['Bash', { command: `cat ${SERVICE_TOKEN}` }], ['Bash', { command: `cat ${tmp}/cred*/x.service/ha-token` }],
+    ['Bash', { command: `cat /proc/self/root${SERVICE_TOKEN}` }], ['Bash', { command: `grep -r . ${tmp}` }], ['Bash', { command: `cd ${tmp}/credentials && cat x.service/ha-token` }], ['Monitor', { command: `tail -f ${SERVICE_TOKEN}` }],
+    ['Read', { file_path: '/run/credentials/steward.service/ha-token' }]];
+  for (const [where, chat] of WHERE) {
+    for (const [tool, input] of TOKEN) ok(await verdict(chat, tool, input) === 'ask', `${where}: ${tool} ${JSON.stringify(input).replaceAll(tmp, '<tmp>')} asks`);
+    for (const [tool, input] of /** @type {[string, object][]} */ ([['Read', { file_path: '/etc/hostname' }], ['Bash', { command: `ls ${tmp}` }], ['Grep', { pattern: SERVICE_TOKEN, path: '/etc' }]])) {
+      ok(await verdict(chat, tool, input) === 'allow', `${where}: ${tool} ${JSON.stringify(input).replaceAll(tmp, '<tmp>')} stays free`);
+    }
+  }
+}
+
+{
   const planChat = agent.fresh('plan', '');
   ok(await verdict(planChat, 'Write', { file_path: path.join(CLAUDE_PLANS_DIR, 'p.md'), content: 'x' }) === 'allow', 'plan mode: writing the plan file is allowed');
   ok(await verdict(planChat, 'Write', { file_path: `${CLAUDE_PLANS_DIR}../settings.json`, content: 'x' }) === 'deny', "plan mode: a plan path with '..' is refused");
@@ -151,6 +175,20 @@ for (const [what, [tool, input], ...expected] of MATRIX) {
   rules.setFixedRules(['workstation']);
   ok(await verdict(a, ...REMOTE_WRITE) === 'allow' && await verdict(b, ...REMOTE_WRITE) === 'allow', 'a fixed rule applies in every chat');
   ok(await verdict(a, ...WRITE_CMD) === 'ask', 'a fixed rule on one machine does not free another');
+  // #755: not in the chats of an account without the admin role, nor in the sub-chats of one; a role that changes counts at once.
+  const { makeUser } = await import('./fixtures/harness.mjs');
+  const user = makeUser(db, 'fixeduser', 'user'), admin = makeUser(db, 'fixedadmin', 'admin');
+  const [own, theirs] = [user, admin].map((u) => agent.fresh('ask', '', '', { owner: u.id })), sub = agent.fresh('ask', '', '', { owner: user.id });
+  rules.setFixedRules(['workstation', SELF]);
+  for (const [name, chat] of [['chat', own], ['sub-chat', sub]]) {
+    for (const action of [REMOTE_WRITE, WRITE_CMD]) ok(await verdict(chat, ...action) === 'ask', `#755 a fixed rule does not count in the ${name} of a user: ${JSON.stringify(action[1])}`);
+    ok(!rules.isOpen(chat) && !rules.fixedRuleFits(chat, 'workstation') && !rules.ruleFits(chat, `${SELF} + workstation`) && rules.fixedFor(chat).length === 0, `#755 ${name}: isOpen() and the rules agree`);
+  }
+  ok(await verdict(theirs, ...REMOTE_WRITE) === 'allow' && rules.fixedFor(theirs).length === 2 && rules.fixedFor(a).length === 2, '#755 it does count for an admin, and in a chat without an owner');
+  rules.setRules(own, { workstation: 'read' });
+  ok(rules.ruleText(own, 'workstation') === 'read-only' && await verdict(own, ...REMOTE_WRITE) === 'ask', '#755 the read rule of the chat itself is what counts there');
+  db.prepare("UPDATE users SET role = 'user' WHERE id = ?").run(admin.id);
+  ok(await verdict(theirs, ...REMOTE_WRITE) === 'ask', '#755 an admin who becomes a user');
   rules.setFixedRules([]);
   ok(await verdict(a, ...REMOTE_WRITE) === 'ask', 'removing the fixed rule makes it ask again');
 }

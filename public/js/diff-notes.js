@@ -20,17 +20,21 @@ document.addEventListener('steward:diff-notes', () => {
 });
 
 // Adds a "Comment" switch and a send bar for one diff (pre.diff). In comment mode a click on a line opens a note form below it.
-export function addDiffNotes(host, pre) {
+// of = { file, id }: the path that was changed (the head line adds remarks in brackets) and the message the diff is in,
+// so that a redrawn chat can mark the same lines again (#842).
+export function addDiffNotes(host, pre, of) {
   const bar = document.createElement('div'); bar.className = 'buttons small diff-notes-bar';
   const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'choice'; toggle.textContent = t('💬 Comment on lines');
   const send = document.createElement('button'); send.type = 'button'; send.className = 'choice hidden';
   bar.append(toggle, send); host.append(bar);
-  const file = () => pre.querySelector('.head')?.textContent.replace(/ \(.*\)$/, '') || '?';
+  const rows = () => [...pre.querySelectorAll('.r:not(.note-form, .skipped)')];
+  const textOf = (row) => (row.querySelector('.x') || row).textContent.slice(2);
   const refresh = () => {
-    const n = readNotes(st.conversation).length;
+    const list = readNotes(st.conversation), n = list.length;
     send.classList.toggle('hidden', n === 0);
     send.textContent = t('Send {n} comments to Claude', { n });
-    if (n === 0) for (const r of pre.querySelectorAll('.r.noted')) r.classList.remove('noted');
+    const mine = list.filter((x) => x.at === of.id);
+    for (const r of rows()) r.classList.toggle('noted', mine.some((x) => x.line === textOf(r) && x.kind === (kindOf(r) || ' ')));
   };
   bar.addEventListener('steward:notes-refresh', refresh);
   const form = (row) => {
@@ -44,8 +48,8 @@ export function addDiffNotes(host, pre) {
       const list = readNotes(st.conversation);
       // .x = sign + text; the line numbers sit in their own cells
       if (list.length >= MAX_NOTES) { showError(t('No room for more than {n} comments: send these first.', { n: MAX_NOTES })); return; } // the form stays
-      list.push({ file: file(), kind: kindOf(row) || ' ', line: (row.querySelector('.x') || row).textContent.slice(2), text: text.slice(0, MAX_TEXT) });
-      writeNotes(st.conversation, list); f.remove(); row.classList.add('noted'); refresh(); announce();
+      list.push({ file: of.file, at: of.id, kind: kindOf(row) || ' ', line: textOf(row), text: text.slice(0, MAX_TEXT) });
+      writeNotes(st.conversation, list); f.remove(); refresh(); announce();
     };
     ok.addEventListener('click', add); cancel.addEventListener('click', () => f.remove());
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } else if (e.key === 'Escape') { e.preventDefault(); f.remove(); } });

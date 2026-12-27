@@ -20,7 +20,8 @@ function card() {
   return el;
 }
 
-const chosen = (a, i) => { const p = picks.get(a.id)?.[i]; return p ? [...p.set, ...(p.other.trim() ? [p.other.trim()] : [])] : []; };
+// off = an option was chosen after "Other" was typed: the text stays in the field but does not count until typed in again (#846).
+const chosen = (a, i) => { const p = picks.get(a.id)?.[i]; return p ? [...p.set, ...(!p.off && p.other.trim() ? [p.other.trim()] : [])] : []; };
 // The answers object of the request, or null while a question is still unanswered.
 export function answersOf(a) {
   const out = {};
@@ -32,29 +33,35 @@ export function answersOf(a) {
   return out;
 }
 
-function renderQuestion(a, q, i, redraw) {
+// A choice only changes the marks in place: rebuilding the card would jump to the top and drop what was typed (#846).
+function renderQuestion(a, q, i, changed) {
   const box = document.createElement('fieldset'); box.className = 'ask-question';
   const legend = document.createElement('legend');
   legend.textContent = (q.header ? `${q.header}: ` : '') + q.question;
   box.append(legend);
   const state = picks.get(a.id)[i];
+  const buttons = new Map();
+  const other = document.createElement('input'); other.type = 'text'; other.className = 'ask-other'; other.maxLength = 2000;
+  const mark = () => {
+    for (const [label, b] of buttons) { b.setAttribute('aria-pressed', String(state.set.has(label))); b.classList.toggle('on', state.set.has(label)); }
+    other.classList.toggle('unused', !!state.off && !!state.other.trim());
+  };
   const pick = (label) => {
-    if (q.multiSelect) { if (!state.set.delete(label)) state.set.add(label); } else { state.set.clear(); state.set.add(label); state.other = ''; }
-    redraw();
+    if (q.multiSelect) { if (!state.set.delete(label)) state.set.add(label); } else { state.set.clear(); state.set.add(label); state.off = true; }
+    mark(); changed();
   };
   for (const o of q.options) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'ask-option';
-    b.setAttribute('aria-pressed', String(state.set.has(o.label)));
-    b.classList.toggle('on', state.set.has(o.label));
+    buttons.set(o.label, b);
     const strong = document.createElement('strong'); strong.textContent = o.label; b.append(strong);
     if (o.description) { const d = document.createElement('span'); d.textContent = o.description; b.append(d); }
     b.addEventListener('click', (e) => { if (realClick(e)) pick(o.label); else e.preventDefault(); });
     box.append(b);
   }
-  const other = document.createElement('input'); other.type = 'text'; other.className = 'ask-other'; other.maxLength = 2000;
   other.placeholder = t('Other…'); other.value = state.other; other.setAttribute('aria-label', t('Other…'));
-  other.addEventListener('input', () => { state.other = other.value; if (!q.multiSelect && other.value.trim()) state.set.clear(); redraw(true); });
+  other.addEventListener('input', () => { state.other = other.value; state.off = false; if (!q.multiSelect && other.value.trim()) state.set.clear(); mark(); changed(); });
   box.append(other);
+  mark();
   return box;
 }
 
@@ -81,14 +88,13 @@ export function showAsk(again) {
   if (el.dataset.request === key) return true;
   el.dataset.request = key;
   if (!picks.has(a.id)) picks.set(a.id, (a.questions || []).map(() => ({ set: new Set(), other: '' })));
-  const draw = (keepFocus = false) => {
-    const sub = /** @type {HTMLButtonElement | null} */ (el.querySelector('.ask-submit'));
-    if (keepFocus && sub) { sub.disabled = !answersOf(a); return; } // typing in "Other": do not rebuild the field under the cursor
+  const changed = () => { const sub = /** @type {HTMLButtonElement | null} */ (el.querySelector('.ask-submit')); if (sub) sub.disabled = !answersOf(a); };
+  const draw = () => {
     const inner = document.createElement('div'); inner.className = 'window-card';
     const h = document.createElement('h2'); h.textContent = t('Claude asks you'); inner.append(h);
     const title = st.conversations.find((g) => g.id === a.conversation)?.title;
     if (title && a.conversation !== st.conversation) { const p = document.createElement('p'); p.className = 'sub'; p.textContent = title; inner.append(p); }
-    for (const [i, q] of (a.questions || []).entries()) inner.append(renderQuestion(a, q, i, draw));
+    for (const [i, q] of (a.questions || []).entries()) inner.append(renderQuestion(a, q, i, changed));
     const row = document.createElement('div'); row.className = 'buttons';
     const skip = document.createElement('button'); skip.type = 'button'; skip.className = 'deny'; skip.textContent = t('Skip');
     skip.addEventListener('click', (e) => { if (realClick(e) && arm.ok(e)) send(a, false); else e.preventDefault(); });

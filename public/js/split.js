@@ -2,10 +2,11 @@
 // (/?paneel=N) with its own conversation, live stream, permission dialog and queue. Which conversations are in which panels
 // is remembered by this page (localStorage); the panels report their conversation with postMessage.
 import { api, notLoggedIn } from './api.js';
-import { t, translatePage, applySiteLanguage } from './language.js';
+import { t, translatePage } from './language.js';
 import { linkMenu } from './menu.js';
 import { remember } from './back.js';
 import { $ } from './util.js';
+import { siteReady } from './page-start.js';
 
 const KEY = 'steward-split';
 const st = { count: 2, conversations: [null, null, null], active: 0 };
@@ -113,7 +114,7 @@ remember();
 linkMenu();
 // First check whether this window is unlocked (otherwise api() asks for the passkey for the whole window); then the panels.
 api('GET', '/api/me')
-  .then(() => api('GET', '/api/settings').then((i) => { if (applySiteLanguage(i)) translatePage(); }).catch(() => {}))
+  .then(siteReady)
   .then(char)
   .catch((e) => {
     if (notLoggedIn(e)) { location.href = '/login'; return; }

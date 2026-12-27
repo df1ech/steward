@@ -53,13 +53,14 @@ When a rename or migration is finished, the old name, alias, fallback or flag is
 - Bad: a migration that still runs a check on every start long after every installation has run it.
 
 ## 10. Tests
-Every `lib/` module with logic has `bin/test-<module>.mjs` (plain Node, no framework, no dependency). Tests never touch the live database or network: they set `STEWARD_DATA` / `STEWARD_CONFIG_DIR` to a temporary directory. A bug fix comes with the test that would have caught it.
+Every `lib/` module with logic has `bin/test-<module>.mjs` (plain Node, no framework, no dependency). Tests never touch the live database or network (checks against real sites run only with `STEWARD_TEST_INTERNET=1`): they set `STEWARD_DATA` / `STEWARD_CONFIG_DIR` to a temporary directory. A bug fix comes with the test that would have caught it.
 - Good: `bin/test-shq.mjs` for `lib/shell-quote.js`.
 - Bad: a large module that is only tested indirectly.
 
 ## 11. The gate
 Before every commit: all `bin/test-*.mjs` green, `bin/test-code-hygiene.mjs` green, and
-`codecheck --all --tests 'bin/test-*.mjs' .` without new findings. The per-file overrides in `biome.json` and the
+`codecheck --tests 'bin/test-*.mjs' .` without new findings. Coverage, when wanted:
+`NODE_V8_COVERAGE=<folder> node bin/run-tests.mjs --fast`. The per-file overrides in `biome.json` and the
 allowlist of `bin/test-code-hygiene.mjs` are the baseline: they may only shrink, and a cleaned-up file is removed from them in the same commit.
 
 ## Test servers

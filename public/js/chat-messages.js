@@ -84,7 +84,7 @@ function answerActions(buttons) {
     if (!open) return;
     wrap.classList.add('open'); more.setAttribute('aria-expanded', 'true');
     // Upwards, unless the top of the log would cut the menu off.
-    const top = wrap.closest('.log')?.getBoundingClientRect().top ?? 0;
+    const top = wrap.closest('#messages')?.getBoundingClientRect().top ?? 0;
     wrap.classList.toggle('below', more.getBoundingClientRect().top - menu.offsetHeight - MENU_GAP < top);
   });
   more.className = 'answer-more'; more.setAttribute('aria-label', t('Actions')); more.setAttribute('aria-expanded', 'false');
@@ -134,7 +134,7 @@ function actionMessage(b, d) {
   if (count) { pre.className = 'diff'; s.append(countEl(count)); }
   else pre.textContent = b.details?.tool === 'Bash' ? b.details.input?.command : JSON.stringify(b.details?.input, null, 2);
   const det = detailsOf(s, pre); d.append(det);
-  if (count) addDiffNotes(det, pre);
+  if (count) addDiffNotes(det, pre, { file: b.details.input.file_path, id: b.id });
   const filePath = b.details?.input?.file_path || b.details?.input?.notebook_path || (b.details?.tool === 'Read' ? b.details?.input?.path : null);
   if (typeof filePath === 'string' && filePath.startsWith('/')) {
     const open = document.createElement('button'); open.type = 'button'; open.className = 'copy inline open-bestand'; open.textContent = '📄'; open.title = t('Open in the file viewer');
@@ -156,7 +156,7 @@ function resultMessage(b, d) {
   const pre = document.createElement('pre'); pre.textContent = b.text + (b.details?.shortened ? `\n${t('… (truncated)')}` : '');
   d.append(detailsOf(s, pre));
   if (b.details?.attachments?.length) d.append(shownAttachments(b.details.attachments)); // #129 browser screenshots
-  const edits = bashEditDiffView(b.details?.bashEditDiff);
+  const edits = bashEditDiffView(b.details?.bashEditDiff, b.details?.bashEditMore);
   // The normal view hides result rows; one with file edits stays visible, showing only the edits (style.css feat-20).
   if (edits) { d.classList.add('has-bash-edit'); d.append(edits); }
 }

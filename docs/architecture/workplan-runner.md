@@ -21,6 +21,8 @@ weekly limit.
   That wait and the one for a running background task go before the "context full" question.
 - An item that ends without ✓ also ends the CLI process of its sub-chat (`endProcess` in `lib/agent/state.js`), so its
   background task cannot work on beside the next attempt, which waits for that. The session stays: a message resumes it.
+- Disabling an account stops its plans and chats (`lib/disabled-work.js`); a plan of a disabled account found after a restart
+  ends as stopped (#767).
 - After a restart `recover.js` resumes every running item in its own sub-chat, at most 5 times in quick succession (10
   minutes); one broken row only ends its own plan. `holdOf()` in `lib/workplan-status.js` names the waits that survive a
   restart: `lib/restart.js` does not wait for them. A new wait that survives belongs there.
@@ -34,18 +36,33 @@ weekly limit.
   the user chooses there also reaches the running items, stricter or looser, also when it was already shown; machine rules
   withdrawn there are withdrawn from them. Plan mode, approving a plan and an automatic lowering concern only the main
   chat: the items keep what they have, a line says so, and `run.itemAccess` holds what later items get meanwhile (never
-  plan mode). "Allow everything" as the answer to a question of an item counts for the whole plan; a level or rule set in
-  a sub-chat in another way stays there. The 🔐 start popup always asks for the level.
+  plan mode). "Allow everything" as the answer to a question of an item counts for all items of the plan, never for the
+  main chat, until the user chooses another level there or the plan ends; a level or rule set in a sub-chat in another way
+  stays there. The 🔐 start popup always asks for the level.
 - Limits: measured utilisation first (`/api/oauth/usage` of the CLI login), the CSV in `paths.measurements` as fallback.
-  `stop` = no new item until the reset, `serial` = one item at a time, `sonnetOnly` = no Opus while the week runs ahead.
+  `stop` = no new item until the reset, `serial` = one item at a time (over all plans), `sonnetOnly` = no Opus while the
+  week runs ahead. Items of one round that do not fit beside what the running items are still expected to use wait; a
+  smaller item behind a too large one still starts. Parallel processes report older states out of order, so tokens per
+  percent count only rises above the highest state of a window.
+- No item starts, in any plan, while an item waits for a restart of Steward that it announced (`WAIT: restart`), at most
+  35 minutes.
+- Scheduled tasks and messages for later that need a model wait for the reset while the limit is full (`stop`).
 - Model per item: `auto.pointChoice` (load line + risk signal). An item line `Model: <family|id> [effort] [- reason]`
   or `Effort: <level> [- reason]` (`lib/workplan/force.js`), or the per-item choice of the 🔐 start popup (stored in
   `run.open[].force`), goes above it and is marked `forced`: `withoutOpus`, `lastChoice` and escalation never lower it;
-  an active usage limit is named in the system line. An invalid line is a warning (panel, popup), not a lint error.
+  an active usage limit is named in the system line. An invalid line, or one behind a list dash or in bold, is a warning
+  (panel, popup, a line in the main chat at the start and after `workplan_edit`), not a lint error.
 - Attempts: `currentResults(run)` (`lib/workplan-outcomes.js`) leaves out the attempts before a re-run; count and judge
   with it. A retry never has a lower effort than the failed attempt, and while the week runs ahead only a step to Opus
-  is left out. "Retry at end" waits until nothing is left to start. The outcome is kept with the sub-chat
+  is left out. "Retry at end" needs an unattended plan (lint error otherwise) and waits until nothing is left to start. A
+  later attempt says so in the title of its sub-chat. The outcome is kept with the sub-chat
   (`switches.workplanOutcome`): a failed Sonnet attempt since the last success makes the next one Opus.
+- Ending: a good RESULT line counts also when the turn ended with an error afterwards. While the `Check:` command or the
+  ticket check of an item runs, it cannot be paused and the watchdog leaves it alone. A named ticket without text fails
+  the item only when it was made during the item, otherwise it is a warning. Deleting the main chat stops the plan;
+  deleting the sub-chat of a running item ends that item as stopped, without another attempt.
+- Wait watchdog: its investigation chat is never looser than the main chat (Strict or plan mode: every read is asked).
+  A long lock wait is reported on an idle host, or when the holder did nothing between two scans.
 - Reports: a report left by an earlier run or attempt is renamed (`<n>.before-rerun-<k>.md`, `<n>.poging<k>.md`),
   never overwritten.
 - Changing a running plan (`lib/workplan/edit.js`, `rerun.js`): numbers never shift (a checklist line in a text is refused),

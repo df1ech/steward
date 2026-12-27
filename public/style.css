@@ -9,7 +9,7 @@
  * Text          --text, --soft (secondary), --on-accent (text on --accent-fill/--error-fill/--good-fill; those fills
  *               are darker than --accent/--error/--good so that white stays readable, #453),
  *               --on-warning / --on-warning-strong / --on-warning-deep (text on --warning fills).
- * Status        --accent, --accent2 (hover), --good, --error, --warning, --info and their -text/-hover/-strong
+ * Status        --accent (--accent-text for text on the grey surfaces), --good, --error, --warning, --info and their -text/-hover/-strong
  *               variants for text on a neutral surface. --*-rgb hold the channels ("95 163 106") for translucent
  *               tints: rgb(var(--good-rgb) / .15).
  * Overlays      --shade-rgb (backdrops, shadows), --hover-rgb (hover tint on menus).
@@ -25,13 +25,13 @@
 :root {
   --background: #1f1e1d; --area: #2b2a27; --area2: #34322e; --rand: #45423c;
   --on-shade: #ecebe7; /* text on the always-dark overlay (lightbox), the same in both themes */
-  --text: #ecebe7; --soft: #a8a49b; --accent: #d97757; --accent2: #c4613f;
+  --text: #ecebe7; --soft: #a8a49b; --accent: #d97757; --accent-text: #e8916f;
   --good: #5fa36a; --error: #d9534f; --warning: #d9a441; --info: #6ea8fe;
   --accent-rgb: 217 119 87; --good-rgb: 95 163 106; --error-rgb: 217 83 79; --warning-rgb: 217 164 65; --info-rgb: 110 168 254;
   --accent-fill: #b85636; --accent-fill-hover: #9c4529; --good-fill: #3f7f4a; --good-fill-hover: #336b3d; --error-fill: #c0392b;
   --on-accent: #fff; --on-warning: #111; --on-warning-strong: #000; --on-warning-deep: #1d1b17;
   --good-text: #7ee787; --error-text: #ffb3b0; --error-soft: #f2a7a7; --info-text: #9ec5fe; --warning-strong: #e3a008; --warning-hover: #e3b152;
-  --good-hover: #4e8c58; --stop-bg: #c0392b; --stop-hover: #e74c3c;
+  --stop-bg: #c0392b; --stop-hover: #e74c3c;
   --shade-rgb: 0 0 0; --hover-rgb: 255 255 255;
   --sidebar-bg: #191817; --terminal-bg: #161514; --terminal-selection: #5a4a40; --log-bg: #141312;
   --code-bg: #0d1117; --code-muted: #7d8590;
@@ -41,25 +41,27 @@
   --log-text: #c9d1d9; --log-cmd: #7ee787; --log-err: #ff7b72;
   --sub-handoff: #b48ead; --sub-handoff-text: #cfa8e0; --sub-workplan: #5aa9e6; --sub-workplan-text: #8cc4f0; --sub-fork: #d08770; --sub-fork-text: #e8a98f;
   --model-sonnet: #d8c584; --model-sonnet-rgb: 216 197 132; --model-haiku: #f2a9a9; --model-haiku-rgb: 242 169 169;
+  --a-black: var(--code-muted);
   --ansi-0: #484f58; --ansi-1: #ff7b72; --ansi-2: #3fb950; --ansi-3: #d29922; --ansi-4: #58a6ff; --ansi-5: #bc8cff; --ansi-6: #39c5cf; --ansi-7: #b1bac4;
   --ansi-8: #6e7681; --ansi-9: #ffa198; --ansi-10: #56d364; --ansi-11: #e3b341; --ansi-12: #79c0ff; --ansi-13: #d2a8ff; --ansi-14: #56d4dd; --ansi-15: #f0f6fc;
   --series-1: #d97757; --series-2: #6ea8fe; --series-3: #5fa36a; --series-4: #d9a441; --series-5: #b48ead; --series-6: #56b6c2; --series-7: #e06c75; --series-8: #98c379; --series-9: #c678dd; --series-10: #8b949e;
   --hljs-text: #c9d1d9; --hljs-keyword: #ff7b72; --hljs-title: #d2a8ff; --hljs-attr: #79c0ff; --hljs-string: #a5d6ff; --hljs-builtin: #ffa657;
-  --hljs-comment: #8b949e; --hljs-name: #7ee787; --hljs-section: #1f6feb; --hljs-bullet: #f2cc60;
+  --hljs-comment: #8b949e; --hljs-name: #7ee787; --hljs-section: #58a6ff; --hljs-bullet: #f2cc60;
   --hljs-add: #aff5b4; --hljs-add-bg: #033a16; --hljs-del: #ffdcd7; --hljs-del-bg: #67060c;
   --print-bg: #fff; --print-text: #000; --print-code-bg: #f3f3f3; --print-rule: #999; --print-border: #ccc; --print-quote: #555;
   color-scheme: dark;
 }
 /* Light theme: only what differs. Switched on by theme-boot.js (Settings: Dark / Light / System). */
 [data-theme=light] {
+  --a-black: var(--ansi-0);
   --background: #f7f6f3; --area: #ffffff; --area2: #efede8; --rand: #cfcabf;
-  --text: #1f1e1d; --soft: #5c5850; --accent: #b0502d; --accent2: #8f3f22;
+  --text: #1f1e1d; --soft: #5c5850; --accent: #b0502d; --accent-text: #98431f;
   --good: #2c7a3b; --error: #b3302c; --warning: #8a5a00; --info: #1a5fc2;
   --accent-fill: #b0502d; --accent-fill-hover: #8f3f22; --good-fill: #2c7a3b; --good-fill-hover: #226030; --error-fill: #b3302c;
   --accent-rgb: 176 80 45; --good-rgb: 44 122 59; --error-rgb: 179 48 44; --warning-rgb: 138 90 0; --info-rgb: 26 95 194;
   --on-warning: #fff; --on-warning-strong: #fff; --on-warning-deep: #fff;
-  --good-text: #1a7f37; --error-text: #9c2622; --error-soft: #a52a26; --info-text: #1a4fa0; --warning-strong: #8a5a00; --warning-hover: #734a00;
-  --good-hover: #226030; --stop-bg: #b3302c; --stop-hover: #8f2320;
+  --good-text: #176f30; --error-text: #9c2622; --error-soft: #a52a26; --info-text: #1a4fa0; --warning-strong: #8a5a00; --warning-hover: #734a00;
+  --stop-bg: #b3302c; --stop-hover: #8f2320;
   --shade-rgb: 0 0 0; --hover-rgb: 0 0 0;
   --sidebar-bg: #ece9e2; --terminal-bg: #ffffff; --terminal-selection: #c9dcf5; --log-bg: #f6f8fa;
   --code-bg: #f6f8fa; --code-muted: #5c646d;
@@ -147,7 +149,7 @@ table.checks td { padding: 7px 6px; }
 table.checks td.char { width: 2em; text-align: center; font-weight: 700; font-size: 1.05rem; }
 td.char.ok { color: var(--good); }
 td.char.warn { color: var(--warning); }
-td.char.error { color: var(--error); }
+td.char.error { color: var(--error-text); }
 table.checks td.name { white-space: nowrap; }
 .soft { color: var(--soft); }
 td.soft { font-size: .86rem; }
@@ -183,7 +185,7 @@ button.small.other { margin-top: 12px; width: 100%; }
 /* Settings for notifications, fixed rules and scheduled tasks */
 .fixed-rule { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--rand); }
 .planning { border: 1px solid var(--rand); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
-.planning.off { opacity: .6; }
+.planning.off, .planning.off strong { color: var(--soft); }
 .planning-assignment { margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .planning .buttons { flex-wrap: wrap; align-items: center; }
 .small-link { font-size: .85rem; margin-left: 6px; }
@@ -333,7 +335,7 @@ dialog.lightbox:not([open]) { display: none; }
 .lightbox.zoomed .lightbox-image { cursor: grab; }
 .lightbox-bar { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: rgb(var(--shade-rgb) / .55); }
 .lightbox-caption { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lightbox-count { color: var(--soft); }
+.lightbox-count { color: var(--on-accent); } /* the picture viewer is dark in both themes */
 .lightbox-button { width: auto; margin: 0; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 12px; border: 1px solid var(--rand); border-radius: 8px; background: var(--area); color: var(--text); font-size: 1.1rem; text-decoration: none; cursor: pointer; }
 .lightbox-button[hidden] { display: none; }
 .lightbox-prev, .lightbox-next { position: absolute; top: 50%; margin-top: -22px; font-size: 1.6rem; }
@@ -398,6 +400,7 @@ dialog.lightbox:not([open]) { display: none; }
 
 /* A closing menu or window is still displayed for --motion-close: it takes no more clicks (#454). */
 .menu-list.hidden, .bell-panel.hidden, .mcp-menu.hidden, .at-full-menu.hidden, .slash.hidden, .attachments.hidden, .window.hidden, .panel.hidden, .local-window.hidden { pointer-events: none; }
+@media (max-width: 800px) { .choices:not(.open) { pointer-events: none; } }
 
 /* Role user: no Everything free and no admin controls (the server refuses them as well) */
 body[data-role="user"] option[value="all"], body[data-role="user"] #allow-all,
@@ -424,12 +427,22 @@ body[data-role="user"] .change-restore { display: none; }
 .toast-close { width: auto; margin: 0 0 0 8px; padding: 2px 6px; background: none; color: var(--soft); font-weight: 400; }
 .toast-close:hover { background: none; color: var(--text); }
 
+#new-user { display: grid; gap: 10px; }
+#new-user button { margin: 0; }
 /* Task list boxes made by Markdown, not the full-width text field (#474). */
 .content li input[type=checkbox], .wp-format li input[type=checkbox], .issue-preview li input[type=checkbox] { width: auto; margin: 0 6px 0 0; }
 /* Phone: long values wrap and the users table scrolls inside its card (#475). */
 table.checks td.soft { overflow-wrap: anywhere; }
 .table td.actions { display: flex; gap: 6px; flex-wrap: wrap; }
-@media (max-width: 600px) { .table { display: block; overflow-x: auto; } }
+@media (max-width: 600px) {
+  /* One block per row, the buttons on a line of their own (#734). The head stays for screen readers only. */
+  .table, .table tbody { display: block; }
+  .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .table tr { display: flex; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--rand); }
+  .table td { border: 0; overflow-wrap: anywhere; }
+  .table td[data-label]::before { content: attr(data-label) ": "; color: var(--soft); }
+  .table td.actions { flex: 0 0 100%; }
+}
 /* The bell next to the menu on pages with a header bar, instead of floating over the content (#642). */
 .bell-button.global.docked { position: static; flex: none; opacity: 1; padding: 4px 8px; border-radius: 8px; border-right: 1px solid var(--rand); font-size: 1rem; }
 .bell-button.global.docked.some { border-color: var(--warning); }

@@ -41,7 +41,7 @@ script_words = ["firewall"]
 serial_devices = ["/dev/ttyUSB0"]
 tmux_sessions = ["firewall-console"]
 ssh_user = "admin"
-fallback.kind = "pfsense-config"            # copies /cf/conf/config.xml to paths.backups
+fallback.kind = "pfsense-config"            # copies /cf/conf/config.xml to paths.backups, kept 30 days
 
 [target.homeassistant]
 name = "HomeAssistant"

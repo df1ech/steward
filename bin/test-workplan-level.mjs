@@ -94,7 +94,9 @@ if (AFTER_RESTART) {
   const one = p.finish(1);
   ok(p.sub(3) && levelOf(p.sub(3)) === 'all', 'an item that starts later has the new level');
   p.set('read');
-  ok(levelOf(one) === 'all' && levelOf(p.sub(2)) === 'read', 'a finished item keeps its level');
+  ok(levelOf(one) === 'read' && levelOf(p.sub(2)) === 'read', '#741 a stricter level reaches the finished item too');
+  p.set('all');
+  ok(levelOf(one) === 'read' && levelOf(p.sub(2)) === 'all', '#741 a finished item never gets a wider level');
 }
 
 // ---------- #315: Strict after plan mode, chosen or through the approval of a plan ----------
@@ -198,6 +200,27 @@ for (const [level, want] of [['all', 'all'], ['plan', 'ask']]) {
   ok(p.lines(/running item 1, 2 are cleared/).length === 1, '#483 ... with a line in the main chat');
 }
 
+// ---------- #741: the sub-chat of a finished item only ever gets stricter ----------
+{
+  const rules = { pfSense: 'free', 'Proxmox-host': 'free' };
+  const p = plan({ level: 'all', rules });
+  const one = p.finish(1);
+  agent.setAllRules(p.parent, { 'Proxmox-host': 'read' });
+  ok(JSON.stringify(rulesOf(one)) === '{"Proxmox-host":"read"}', '#741 a rule withdrawn in the main chat is withdrawn from a finished item', JSON.stringify(rulesOf(one)));
+  ok(p.lines(/withdrawn from finished item 1: pfSense, Proxmox-host/).length === 1, '#741 ... with a line in the main chat', p.lines(/withdrawn/).join('|'));
+  agent.setAllRules(p.parent, rules);
+  ok(JSON.stringify(rulesOf(one)) === '{"Proxmox-host":"read"}', '#741 a rule given again is not passed on to it');
+  agent.clearRules(p.parent);
+  ok(JSON.stringify(rulesOf(one)) === '{}' && p.lines(/rules of finished item 1 are cleared/).length === 1, '#741 clearing all rules clears those of a finished item', JSON.stringify(rulesOf(one)));
+  p.set('plan');
+  ok(levelOf(one) === 'all', '#741 plan mode is about the main chat only');
+  p.set('read');
+  p.set('ask');
+  ok(levelOf(one) === 'ask' && p.lines(/also applies to finished item 1: /).length === 2, '#741 every stricter level reaches it', levelOf(one));
+  p.set('read');
+  ok(levelOf(one) === 'ask', '#741 and no wider one', levelOf(one));
+}
+
 // ---------- an automatic lowering is not a choice of the user ----------
 {
   const p = plan({ level: 'all', rules: { pfSense: 'free' } });
@@ -212,15 +235,36 @@ for (const [level, want] of [['all', 'all'], ['plan', 'ask']]) {
 }
 
 // ---------- #308: Everything free as the answer to a question of an item ----------
-{
-  const p = plan({ level: 'read' });
-  const q = question(p.sub(1)), waits = question(p.sub(2));
+// #740: it counts for the items of the plan only; the main chat keeps its level, its rules and its open question.
+for (const level of ['ask', 'read']) {
+  const p = plan({ level });
+  const q = question(p.sub(1)), waits = question(p.sub(2)), own = question(p.parent);
   agent.decision(q.id, true, 'all', 'jan');
-  ok(levelOf(p.parent) === 'all' && p.levels() === 'all,all', '#308 it counts for the main chat and the running items', `${levelOf(p.parent)} ${p.levels()}`);
+  ok(levelOf(p.parent) === level && p.levels() === 'all,all', `#740 main chat on ${level}: it keeps that level, the running items get Everything free`, `${levelOf(p.parent)} ${p.levels()}`);
   ok(waits.verdict() === 'allow', '#308 an open question of another item is released');
+  ok(own.verdict() === null, '#740 an open question of the main chat itself stays open', String(own.verdict()));
   ok(p.lines(/item 1 got Everything free in its sub-chat \(jan\)/).length === 1, '#308 a line in the main chat says which item and who');
   p.finish(1);
   ok(levelOf(p.sub(3)) === 'all', '#308 the next item starts without asking');
+  const two = p.finish(2);
+  p.finish(3); p.finish(4);
+  ok(W.state(p.parent) === null && levelOf(p.parent) === level, `#740 after the plan the main chat is still on ${level}`, `${levelOf(p.parent)} ${levelOf(two)}`);
+}
+// What the user does in the main chat after the grant: [name, action, level of an item that starts later]
+for (const [name, act, later] of /** @type {[string, (p: any) => unknown, string][]} */ ([
+  ['a rule given', (p) => agent.setAllRules(p.parent, { pfSense: 'read' }), 'all'],
+  ['rules cleared', (p) => agent.clearRules(p.parent), 'all'],
+  ['plan mode', (p) => p.set('plan'), 'all'],
+  ['plan mode and a rule', (p) => { p.set('plan'); agent.setAllRules(p.parent, { pfSense: 'read' }); }, 'all'],
+  ['Strict chosen', (p) => p.set('ask'), 'ask'],
+  ['Read free chosen', (p) => p.set('read'), 'read'],
+  ['plan mode, then Strict', (p) => { p.set('plan'); p.set('ask'); }, 'ask'],
+])) {
+  const p = plan({ level: 'read' });
+  agent.decision(question(p.sub(1)).id, true, 'all', 'jan');
+  act(p);
+  p.finish(1);
+  ok(levelOf(p.sub(3)) === later, `#740 after the grant, ${name}: an item that starts later runs on ${later}`, levelOf(p.sub(3)));
 }
 {
   const p = plan({ level: 'read' });
@@ -248,6 +292,30 @@ for (const [level, want] of [['all', 'all'], ['plan', 'ask']]) {
   agent.decision(question(p.parent, { tool: 'ExitPlanMode', input: {} }).id, true, 'run', 'jan');
   const one = p.finish(1);
   ok(p.sub(2) === one && levelOf(one) === 'ask', 'an item bundled into a looser sub-chat runs on the level of the main chat', `${p.sub(2) === one} ${levelOf(one)}`);
+}
+
+// #756: a bundled item takes the rules of the main chat, and the sub-chat says so when that changes something.
+/** @type {[string, object, (sub: string, p: any) => void, RegExp[], RegExp | null][]} */
+const BUNDLED = [
+  ['rules the user took away in the sub-chat', { pfSense: 'free', workstation: 'read' }, (sub) => agent.setLevel(sub, 'ask'), [/^Machine rules for the next item, taken from the main chat of the work plan: pfSense: everything, workstation: read-only$/], /rules of the main chat set for the next item \(pfSense: free, workstation: read\)/],
+  ['one rule less', { pfSense: 'free', workstation: 'read' }, (sub) => setRules(sub, { workstation: 'read' }), [/taken from the main chat/], /set for the next item/],
+  ['a rule of the sub-chat itself', {}, (sub) => setRules(sub, { pfSense: 'free' }), [/^The next item starts without machine rules/], /\(none\)/],
+  ['a prefix rule', { pfSense: 'free' }, (sub) => prefixRule(sub), [/^Prefix rules given for the item before this one are removed: ls \(lokaal \(CT 116\)\)$/], /prefix rule \d+ removed/],
+  ['a prefix rule and a rule', {}, (sub) => { prefixRule(sub); setRules(sub, { pfSense: 'read' }); }, [/^Prefix rules given/, /^The next item starts without/], /\(none\)/],
+  ['nothing', { pfSense: 'free', workstation: 'read' }, () => {}, [], null],
+  ['only the order', { pfSense: 'free', workstation: 'read' }, (sub) => setRules(sub, { workstation: 'read', pfSense: 'free' }), [], null],
+];
+const prefixRule = (sub) => addPrefixRule(sub, { tool: 'Bash', input: { command: 'ls /srv' }, machine: 'lokaal (CT 116)' }, 'ls', 'jan');
+for (const [kind, rules, change, said, logged] of BUNDLED) {
+  const small = 'klein (~0.1 M) · bundel', p = plan({ level: 'read', rules, items: [['one', 'geen', small], ['two', '1', small]] }), sub = p.sub(1);
+  change(sub, p);
+  const texts = () => db.prepare("SELECT text FROM messages WHERE conversation = ? AND role = 'system' ORDER BY id").all(sub).map((r) => r.text).filter((x) => /next item|item before this one/.test(x));
+  const events = db.prepare('SELECT COALESCE(MAX(id), 0) n FROM events').get().n;
+  p.finish(1);
+  const lines = texts(), log = db.prepare('SELECT text FROM events WHERE id > ?').all(events).map((r) => r.text).filter((x) => x.includes(sub) && /machine rules of the main chat|prefix rule/.test(x));
+  ok(p.sub(2) === sub && JSON.stringify(Object.entries(rulesOf(sub)).sort()) === JSON.stringify(Object.entries(rules).sort()) && listPrefixRules(sub).length === 0, `#756 ${kind}: the next item has the rules of the main chat and no prefix rule`, JSON.stringify(rulesOf(sub)));
+  ok(lines.length === said.length && said.every((re, i) => re.test(lines[i])), `#756 ${kind}: ${said.length ? 'the sub-chat says so' : 'no line'}`, lines.join(' | '));
+  ok(logged ? log.some((x) => logged.test(x)) : log.length === 0, `#756 ${kind}: ${logged ? 'it is in the log' : 'nothing in the log'}`, log.join(' | '));
 }
 
 console.log(`${good} OK, ${bad} FAIL`);

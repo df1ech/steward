@@ -259,6 +259,19 @@ const status = (fn) => { try { fn(); return 'ok'; } catch (e) { return e.statusC
     ok(lines.every((l) => !/k9x|plainword|abcdef1234567890abcd/.test(l.logged)) && /srv/.test(lines[0].logged) && /example\.test/.test(lines[1].logged), 'mcp: the event names the server without the secrets in its arguments or address', lines.map((l) => l.logged).join(' | '));
     ok(/k9x/.test(lines[0].seen) && /plainword/.test(lines[0].seen) && /k9x/.test(lines[1].seen), 'mcp: the preview still shows what will run');
   }
+  { // #817: a key in an address goes, wherever the address stands, and the host stays
+    const KEY = 'FAKEkey0123456789abcd', at = (args, command = 'npx') => ({ command, args });
+    const cases = { http: { type: 'http', url: `https://h.example/mcp/${KEY}` }, frag: { type: 'http', url: `https://h.example/mcp#${KEY}` }, sse: { type: 'sse', url: `https://h.example/${KEY}/sse?x=${KEY}` },
+      loose: at(['mcp-remote', `https://h.example/mcp/${KEY}`]), named: at(['srv', '--token', 'plainword', '--url', `https://h.example/mcp/${KEY}`]), pair: at(['srv', `--url=https://h.example/mcp/${KEY}/x`]), query: at(['mcp-remote', `https://h.example/mcp?k=${KEY}&b=${KEY}`]),
+      hash: at(['mcp-remote', `https://h.example/#${KEY}`]), user: at(['x', `postgres://me:${KEY}@h.example/db`]), shell: at(['-c', `curl -s https://h.example/hook/${KEY} | jq . ; curl 'http://h.example/${KEY}?a=1'`], 'bash'), ws: at(['x', `wss://h.example/${KEY}`]), json: at(['x', `{"url":"https://h.example/mcp/${KEY}"}`]) };
+    const logged = Object.entries(cases).map(([name, c]) => {
+      const seen = mcpEdit.preview(`k-${name}`, c);
+      mcpEdit.add(`k-${name}`, c, seen.confirm, 'admin'); mcpEdit.remove(`k-${name}`, `k-${name}`, 'admin');
+      return { name, whole: seen.command.includes(KEY), text: db.prepare("SELECT text FROM events WHERE kind = 'settings' AND text LIKE ? ORDER BY id DESC LIMIT 1").get(`%added MCP server k-${name}:%`).text };
+    });
+    const bad = logged.filter((l) => l.text.includes(KEY) || l.text.includes('plainword') || !l.text.includes('h.example') || !l.whole);
+    ok(!bad.length, `mcp: ${logged.length} places of a key in an address are masked in the event, not in the preview`, bad.map((l) => l.text).join(' | '));
+  }
   ok(status(() => mcpEdit.remove('constructor', 'constructor', 'admin')) === 404, 'mcp: a prototype name is not a server');
   const imp = mcpEdit.previewImport(JSON.stringify({ mcpServers: { a: { command: 'a' }, steward: { command: 'b' }, h: { type: 'http', url: 'https://example.test/mcp', headers: { Authorization: 'Bearer abcdefghijklmnop1234' } } } }));
   ok(imp.length === 3 && imp[0].ok && !imp[1].ok && imp[2].ok && !JSON.stringify(imp).includes('abcdefghijklmnop1234'), 'mcp: import previews each server, refuses a reserved name, masks headers');

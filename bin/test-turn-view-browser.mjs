@@ -6,6 +6,7 @@
 import './fixtures/env.mjs';
 import fs from 'node:fs';
 import { launch, VIEWPORTS, ok, finish, now, act, res, api, context, open } from './fixtures/turn-view.mjs';
+import { shotPath } from './fixtures/browser.mjs';
 
 const done = [
   { id: 'u1', role: 'user', text: 'check things', time: now - 60000 },
@@ -83,7 +84,7 @@ for (const [name, viewport] of VIEWPORTS) {
     ok(!(await page.locator('#messages .work').isVisible()), `${name}: the concise view hides the work block`);
     await page.evaluate(() => { document.getElementById('messages').className = 'messages view-normal'; });
     ok(await page.locator('#messages .work').isVisible(), `${name}: the normal view shows the block`);
-    await page.screenshot({ path: `shots/turn-view-${name}.png` });
+    await page.screenshot({ path: shotPath(`turn-view-${name}.png`) });
     await ctx.close();
   }
   // ---- a running chat with subagents
@@ -138,7 +139,7 @@ for (const [name, viewport] of VIEWPORTS) {
       await full.click();
       ok(await q('.work-fold').evaluate((f) => f.open) && await q('.work').evaluate((s) => s.classList.contains('full')), `${name}: on a shut block the button opens it at full length`);
     }
-    await page.screenshot({ path: `shots/turn-live-${name}.png` });
+    await page.screenshot({ path: shotPath(`turn-live-${name}.png`) });
     await ctx.close();
   }
   // ---- live over the stream: folds when the answer arrives, the footer comes with its own event

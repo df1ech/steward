@@ -17,12 +17,21 @@ const CSS_FILE = /\.css$/;
 // nosemgrep: regex_dos — anchored constant patterns on a file name and the first line of an own source file
 const HASH_FILE = (rel, src) => /\.(sh|service|timer|toml|example)$|(^|\/)sudoers[^/]*$/.test(rel) || (!/\.[a-z]+$/.test(path.basename(rel)) && /^#!\/bin\/(ba)?sh/.test(src));
 const LOGGER = 'lib/log.js';
-const RULES = ['history-comment', 'console-in-lib', 'commented-code', 'file-size', 'todo-without-ref', 'duplicate-helper', 'vacuous-assertion'];
-// An assertion that can never fail (#631).
-const VACUOUS = /^\s*(?!\/\/).*\bok\(.*\|\|\s*true\b\s*\)?\s*[,)]/;
+const RULES = ['history-comment', 'console-in-lib', 'commented-code', 'file-size', 'todo-without-ref', 'duplicate-helper', 'vacuous-assertion', 'network-in-test'];
+// An assertion that can never fail (#631, #889): "or true", "or the variable is unset" and a count of at least nothing.
+const VACUOUS = /^\s*(?!\/\/).*\bok\(.*(\|\|\s*true\b\s*\)?\s*[,)]|\|\|\s*process\.env\.\w+ === undefined|\.(n|length|size)\s*>=\s*0\s*\)?\s*[,)])/;
 function scanAssertions(f, src, add) {
   if (!/^bin\/test-.*\.mjs$/.test(f)) return;
   src.split('\n').forEach((line, i) => { if (VACUOUS.test(line)) add('vacuous-assertion', f, i + 1, line.trim().slice(0, 100)); });
+}
+
+// A test that fetches a real site makes the gate depend on the network (#727). A file that asks STEWARD_TEST_INTERNET
+// keeps such calls behind that switch; an expected refusal (denies, fails) needs no network.
+const PUBLIC_FETCH = /\b(fetch|webFetch)\(\s*['"`]https?:\/\/([a-z0-9-]+\.)+(com|org|net|io|dev|nl|be)\b/i;
+export const fetchesPublic = (src) => (src.includes('STEWARD_TEST_INTERNET') ? [] : src.split('\n')
+  .map((line, i) => ({ line: i + 1, what: line.trim().slice(0, 100) })).filter((h) => PUBLIC_FETCH.test(h.what) && !/\b(denies|fails)\(|^\/\//.test(h.what)));
+function scanNetwork(f, src, add) {
+  if (/^bin\/test-(?!code-hygiene).*\.mjs$/.test(f)) for (const h of fetchesPublic(src)) add('network-in-test', f, h.line, h.what);
 }
 
 const HISTORY = [
@@ -204,6 +213,7 @@ export function scan(dir) {
     scanComments(f, src, add);
     scanConsole(f, src, add);
     scanAssertions(f, src, add);
+    scanNetwork(f, src, add);
     collectHelpers(f, src, helpers);
   }
   reportDuplicates(helpers, add);

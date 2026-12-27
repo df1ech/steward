@@ -30,7 +30,8 @@ export function counter() {
     },
     done() {
       console.log(`\n${good} OK, ${bad} FAIL`);
-      process.exit(bad ? 1 : 0);
+      if (!good && !bad) console.log('FAIL no check ran');
+      process.exit(bad || !good ? 1 : 0);
     },
   };
 }

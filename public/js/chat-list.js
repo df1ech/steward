@@ -4,6 +4,7 @@ import { ownStatus, summaryOf } from './sidebar-marks.js';
 import { api } from './api.js';
 import { t } from './language.js';
 import { LOCAL } from './menu.js';
+import { latest } from './util.js';
 import { $, $field, act, button, paragraph, st, titleOf } from './chat-core.js';
 
 const MS_PER_DAY = 86_400_000;
@@ -78,8 +79,10 @@ function rowActions(g, children) {
   return wrap;
 }
 
+let waiting = null; // the answer that is not drawn yet because a row menu is open (#847)
 function closeRowMenus() {
   for (const m of document.querySelectorAll('.conversation .actions.open')) { m.classList.remove('open'); m.removeAttribute('style'); }
+  if (waiting) draw(waiting);
 }
 
 // Fixed position so the scrolling list does not clip the menu; corrected afterwards for a transformed ancestor.
@@ -166,9 +169,20 @@ function appendRow(nav, g, sub, { children, activeSub }) {
 // The sidebar loads the chats that are not archived; the archive comes in pages (Show more raises the count).
 const ARCHIVE_PAGE = 100;
 let archiveCount = ARCHIVE_PAGE;
+const listing = latest(); // only the newest request is shown: an older one can answer later (#847)
 export async function loadList() {
+  const current = listing();
   const r = await api('GET', st.archive ? `/api/conversations?view=archive&limit=${archiveCount}` : '/api/conversations?view=active');
+  if (!current()) return;
   st.conversations = r.conversations;
+  const shown = st.conversations.find((g) => g.id === st.conversation);
+  if (shown) setTitle(titleOf(shown.title));
+  // Redrawing would take an open menu away under the finger: it is done as soon as the menu closes.
+  if (document.querySelector('#conversations .actions.open')) waiting = r;
+  else draw(r);
+}
+function draw(r) {
+  waiting = null;
   const nav = $('conversations');
   nav.replaceChildren();
   const visible = st.conversations.filter((g) => !!g.archived === st.archive);
@@ -191,8 +205,6 @@ export async function loadList() {
     more.addEventListener('click', () => { archiveCount += ARCHIVE_PAGE; loadList(); });
     nav.append(more);
   }
-  const current = st.conversations.find((g) => g.id === st.conversation);
-  if (current) setTitle(titleOf(current.title));
 }
 $field('sort').value = st.sort;
 $('sort').addEventListener('change', () => { st.sort = $field('sort').value; try { localStorage.setItem(SORT, st.sort); } catch { /* no storage */ } loadList(); });

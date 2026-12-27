@@ -1,10 +1,11 @@
 // Message streaming and the live connection.
 import { parkWhenHidden } from './stream-park.js';
 import { setDot } from './status-dot.js';
-import { api, notLoggedIn, ticketUrl } from './api.js';
+import { api, notLoggedIn, ticketUrl, toLogin } from './api.js';
+import { watchSilence } from './stream-watch.js';
 import { bellFeed, bellLoad } from './bell.js';
 import { $, busy, st } from './chat-core.js';
-import { followNow, kick } from './chat-follow.js';
+import { kick } from './chat-follow.js';
 import { showSwitches } from './chat-options.js';
 import { accessQuestionMay } from './chat-access.js';
 import { fullQuestionMay } from './chat-fullq.js';
@@ -38,11 +39,11 @@ const RECONNECT_CHECK_AFTER = 3; // failed reconnects before asking the server w
 function add(b) {
   logLine(b); // Results are also in the chat, but only visible in the extended view
   if ($('messages').querySelector(`[data-id="${b.id}"]`)) return;
-  $('messages').querySelector('.empty')?.remove();
+  $('messages').querySelector('.empty:not(.open-failed)')?.remove();
   // Place first: the answer takes the place of the live text, then the live element goes (#196).
   placeMessage($('messages'), b);
   if (b.role === 'assistant' && st.live) dropLive();
-  if (b.role === 'user') followNow(); else kick();
+  kick(); // only while following: a message from elsewhere leaves a reader where they are (own sends follow in sendText, #842)
   if (b.role === 'action' || b.details?.restored) changesChanged();
   if (b.role === 'action') noteAction(b);
   if (b.details?.fullChoice) fullQuestionMay(b);
@@ -55,8 +56,15 @@ function add(b) {
 const json = (fn) => (ev) => fn(JSON.parse(ev.data));
 // Events about the open conversation keep their order with its history (load-queue.js).
 const ordered = (fn) => (ev) => { const d = JSON.parse(ev.data); inOrder(d.conversation, Number(ev.lastEventId), () => fn(d)); };
-// Only for events about the open conversation.
-const forThis = (fn) => ordered((d) => { if (d.conversation === st.conversation) fn(d); });
+// Only for events about the open conversation. A live event of a chat that could not be opened shows that the server
+// answers again: fetch the chat instead of putting one message where the history belongs (#701).
+const RETRY_OPEN_MS = 5000;
+let retried = 0;
+const forThis = (fn) => ordered((d) => {
+  if (d.conversation !== st.conversation) return;
+  if (!$('messages').querySelector('.open-failed')) { fn(d); return; }
+  if (Date.now() - retried > RETRY_OPEN_MS) { retried = Date.now(); open(st.conversation); }
+});
 const reloadAll = () => { loadList(); if (st.conversation) open(st.conversation); dropAnswered(); };
 // Events were missed (gap in the stream, restart): questions of any chat that are no longer open go away (#420).
 async function dropAnswered() {
@@ -83,7 +91,7 @@ function onStatus(d) {
 // Event name → handler of the event.
 const STREAM_EVENTS = {
   pending: (ev) => { try { bellFeed(JSON.parse(ev.data).items); } catch { /* ignore */ } },
-  'logged-out': () => { top.location.href = '/login'; },
+  'logged-out': toLogin,
   reload: reloadAll,
   conversations: () => loadList(),
   level: forThis((d) => showLevel(d.level)),
@@ -122,7 +130,7 @@ async function failed() {
   errors += 1;
   $('connection').classList.remove('hidden');
   if (errors >= RECONNECT_CHECK_AFTER) {
-    try { await api('GET', '/api/me'); } catch (e) { if (notLoggedIn(e)) { top.location.href = '/login'; return; } }
+    try { await api('GET', '/api/me'); } catch (e) { if (notLoggedIn(e)) { toLogin(); return; } }
   }
   setTimeout(connect, STREAM_RETRY_MS);
 }
@@ -137,7 +145,7 @@ export async function connect() {
 async function openStream() {
   let url;
   try { url = await ticketUrl('/api/stream'); } catch (e) {
-    if (notLoggedIn(e)) { top.location.href = '/login'; return; }
+    if (notLoggedIn(e)) { toLogin(); return; }
     failed();
     return;
   }
@@ -152,7 +160,9 @@ async function openStream() {
     if (errors) { $('connection').classList.add('hidden'); if (resumed) { loadList(); dropAnswered(); } else reloadAll(); }
     errors = 0;
   });
-  es.onerror = () => { es.close(); stream = null; failed(); };
+  const lost = () => { es.close(); stream = null; failed(); };
+  es.onerror = lost;
+  watchSilence(es, Object.keys(STREAM_EVENTS), lost);
   for (const [name, handler] of Object.entries(STREAM_EVENTS)) {
     es.addEventListener(name, (ev) => { lastId = Number(ev.lastEventId) || lastId; handler(ev); });
   }

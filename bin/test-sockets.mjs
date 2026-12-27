@@ -56,6 +56,42 @@ await guarded.close();
 ok(!fs.existsSync(p2), 'close() leaves no socket file behind');
 hijackServer.close();
 
+// --- a line that is no request never stops the server, and the connection goes on (#666) ---
+{
+  const said = [], path3 = path.join(tmp, 'run', 'p3.sock');
+  const odd = await permission.start((_c, tool) => { if (tool === 'Throws') throw new Error('odd'); return { behavior: 'allow' }; },
+    { socket: path3, checkMs: 3_600_000, log: (t) => said.push(t), info: async (_c, op) => { if (typeof op !== 'string') throw new Error('odd op'); return 'fine'; } });
+  // The lines on one connection, then a good request → the answer to that one, or null when the server is gone.
+  const after = (lines) => new Promise((resolve) => {
+    const c = net.connect(path3);
+    let buf = '';
+    const stop = (v) => { clearTimeout(timer); c.destroy(); resolve(v); };
+    const timer = setTimeout(() => stop(null), 3000);
+    c.on('error', () => stop(null)); c.on('close', () => stop(null));
+    c.on('data', (d) => { buf += d; const hit = buf.split('\n').filter(Boolean).map((l) => JSON.parse(l)).find((v) => v.id === 'good'); if (hit) stop(hit.answer?.behavior); });
+    c.write(`${[...lines, JSON.stringify({ id: 'good', conversation: 'c', tool_name: 'Read', input: {} })].join('\n')}\n`);
+  });
+  const LINES = ['null', '1', '-0.5', 'true', 'false', '"x"', '""', '[]', '[null]', '{}', '{"op":null}', '{"op":1}', '{"op":{}}', '{"op":"x","input":null}', '{"id":null,"conversation":null}', '{"tool_name":null}', '{"tool_name":{},"input":[]}',
+    '{"conversation":{"a":1},"tool_name":"Read","input":"x"}', '{"tool_name":"Throws"}', '{"__proto__":null}', 'nonsense', '{', '\u0000', '   '];
+  for (const line of LINES) ok(await after([line]) === 'allow', `permission socket: after the line ${JSON.stringify(line)} the next request is answered`);
+  ok(await after(LINES) === 'allow', 'permission socket: all these lines on one connection');
+  ok(said.some((t) => /no request/.test(t)) && said.some((t) => /no JSON/.test(t)), 'the odd lines are logged', said.slice(0, 2).join(' | '));
+  await odd.close();
+  // The reader itself: a handler that throws loses its own line only, for every program that reads such lines.
+  const { onJsonLines, serveMcpStdio } = await import('../lib/util.js');
+  const { PassThrough } = await import('node:stream');
+  const input = new PassThrough(), handled = [], refused = [];
+  onJsonLines(input, (v) => { if (v === null) throw new Error('no object'); handled.push(v); }, (line, e) => refused.push([line, e?.message]));
+  input.write('1\nnull\nx\n2\n');
+  await new Promise((r) => setImmediate(r));
+  ok(JSON.stringify([handled, refused]) === '[[1,2],[["null","no object"],["x",null]]]', 'onJsonLines: a throwing handler reports the line and reads on', JSON.stringify([handled, refused]));
+  const stdin = new PassThrough(), sent = [];
+  serveMcpStdio({ name: 't', tools: [], call: () => {}, input: stdin, output: { write: (t) => sent.push(JSON.parse(t)) } });
+  stdin.write('null\n7\n[]\n{"id":3,"method":"tools/list"}\n');
+  await new Promise((r) => setImmediate(r));
+  ok(sent.length === 1 && sent[0].id === 3, 'an MCP server skips what is no message', JSON.stringify(sent));
+}
+
 await first.close();
 ok(!fs.existsSync(permission.SOCKET), 'stop closes the permission server and removes its file');
 

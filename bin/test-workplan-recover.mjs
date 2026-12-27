@@ -4,7 +4,7 @@
 import './fixtures/env.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
-import { planData, counter } from './fixtures/harness.mjs';
+import { planData, counter, makeUser } from './fixtures/harness.mjs';
 const { tmp, plans } = planData('wp-recover');
 const { ok, done } = counter();
 const { db } = await import('../lib/db.js');
@@ -23,9 +23,9 @@ const HOUR = 3_600_000, now = Date.now();
 const item = (t, na = 'geen') => `- [ ] ${t}\n  Na: ${na}\n  Last: klein (~0,1 M) · subchat\n  Machines: geen\n`;
 const fileOf = (name) => path.join(plans, `${name}.md`);
 // What a stopped process left: the plan, the main chat, the sub-chat of item 1 and the row of the run.
-function left(name, { slot = {}, items = ['one', 'two'], session = 'sess', extra = {}, status = 'running', answer = null, assignment = 'ASSIGNMENT of item 1', attended = false } = {}) {
+function left(name, { slot = {}, items = ['one', 'two'], session = 'sess', extra = {}, status = 'running', answer = null, assignment = 'ASSIGNMENT of item 1', attended = false, owner = null } = {}) {
   fs.writeFileSync(fileOf(name), `# Werkplan: ${name}\n\nOnbewaakt: ${attended ? 'nee' : 'ja'}\n\n${items.map((t, i) => item(t, i ? '1' : 'geen')).join('')}`);
-  const parent = agent.fresh('all', 'auto', '');
+  const parent = agent.fresh('all', 'auto', '', { owner });
   const sub = agent.newSub(parent, 1, 'one', name, { last: 'small', text: 'one' });
   db.prepare('UPDATE conversations SET sdk_session = ? WHERE id = ?').run(session, sub);
   const pointStart = Date.now() - 1000;
@@ -59,6 +59,16 @@ keep(question.sub, 'user', 'which?'); keep(question.sub, 'assistant', 'lib/x.js'
 const reset = left('r-reset', { slot: null, extra: { sessionWait: { number: 1, reset: now + HOUR } }, status: 'waiting' });
 db.prepare('INSERT INTO limit_measurements (time, win, util, reset, tokens, source) VALUES (?, ?, ?, ?, ?, ?)').run(now, 'five_hour', 0.99, now + HOUR, 1e6, 'usage');
 
+// #767: the account of the user was disabled while Steward did not run
+const gone = makeUser(db, 'gone', 'user'), stays = makeUser(db, 'stays', 'user');
+db.prepare('UPDATE users SET disabled = 1 WHERE id = ?').run(gone.id);
+const disabled = {
+  'an item was running': left('r-gone', { owner: gone.id }), 'nothing was running yet': left('r-gone-empty', { owner: gone.id, slot: null }),
+  'an item waits for the usage limit': left('r-gone-limit', { owner: gone.id, slot: { limitUntil: now + HOUR } }), 'an item is paused': left('r-gone-paused', { owner: gone.id, slot: { paused: 'paused' } }),
+  'the plan waits for the reset': left('r-gone-reset', { owner: gone.id, slot: null, extra: { sessionWait: { number: 1, reset: now + HOUR } }, status: 'waiting' }),
+};
+const active = left('r-stays', { owner: stays.id });
+
 // ---- #534: a start before the recovery ----
 {
   let e = null, e2 = null;
@@ -72,6 +82,9 @@ db.prepare('INSERT INTO limit_measurements (time, win, util, reset, tokens, sour
 
 let thrown = null;
 try { W.recover({ send }); } catch (e) { thrown = e; }
+for (const [name, x] of Object.entries(disabled)) ok(rowOf(x).status === 'stopped' && !W.state(x.parent) && !sentTo(x).length, `#767 user disabled meanwhile, ${name}: the plan ends as stopped and nothing is sent`, `${rowOf(x).status} ${sentTo(x).length}`);
+ok(/account of its user was disabled/.test(messagesOf(disabled['an item was running'])), '#767 the main chat says why', messagesOf(disabled['an item was running']).slice(-200));
+ok(sentTo(active).length === 1 && Boolean(W.state(active.parent)), '#767 control: the plan of an active user goes on');
 
 // ---- #662: a When-full wait that 1.95 stored over "WAIT: restart" ----
 ok(sentTo(fullRestart).length === 1 && slotOf(fullRestart).wait === null, '#662 the restart it waited for resumes the item', JSON.stringify([sentTo(fullRestart), slotOf(fullRestart).wait]));

@@ -11,7 +11,8 @@ import { closeWindow, openWindow, showHelp } from './chat-layout.js';
 import { loadList } from './chat-list.js';
 import { open } from './chat-open.js';
 import { contextCard } from './chat-context.js';
-import { register } from './commands.js';
+import { register, registerEscape } from './commands.js';
+import { bigOpen } from './composer-big.js';
 
 // Input field active on return.
 // Window clicked or switched to → be able to type right away. Not on touch screens (the keyboard would pop up),
@@ -57,6 +58,11 @@ function besideConversation(step) {
   const target = r[Math.max(0, Math.min(r.length - 1, i < 0 ? 0 : i + step))];
   if (target) open(target.dataset.id);
 }
+// Windows, the command list and side panels lie above the large editor: Escape closes them before the editor (#715).
+registerEscape('popup', () => bigOpen() && !$('slash').classList.contains('hidden'), () => $('slash').classList.add('hidden'));
+registerEscape('windows', () => bigOpen() && !!openWindow(), () => closeWindow(openWindow()));
+registerEscape('windows', () => bigOpen() && (!$('task-panel').classList.contains('hidden') || changeOpen()), () => { if (!$('task-panel').classList.contains('hidden')) setTaskPanel(false); if (changeOpen()) setChangePanel(false); });
+registerEscape('windows', () => bigOpen() && !$('outline').classList.contains('hidden'), () => $('outline-close').click());
 document.addEventListener('keydown', (e) => {
   // In a panel Alt+1/2/3 jumps to the first, second or third panel.
   if (PANEL && e.altKey && !e.ctrlKey && !e.metaKey && /^[1-3]$/.test(e.key)) { e.preventDefault(); parent.postMessage({ kind: 'steward-focus', panel: e.key }, location.origin); return; }

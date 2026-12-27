@@ -35,7 +35,7 @@ function fakeAgent() {
 function harness({ runs, collect = undefined, roots, except = () => new Set(), spec = '' }) {
   let t = 1_000_000_000_000;
   const out = { reports: [], notes: [], ha: [], logs: [], timers: [], agent: fakeAgent() };
-  out.w = createWaitAlert({ runs: () => runs, agent: out.agent, collect, roots, except, spec: () => out.spec ?? spec, now: () => t,
+  out.w = createWaitAlert({ runs: () => runs, agent: out.agent, levelOf: (id) => out.levels?.[id] || 'read', collect, roots, except, spec: () => out.spec ?? spec, now: () => t,
     report: (id, text, details) => out.reports.push({ id, text, details }), notify: (kind, p) => out.notes.push({ kind, ...p }),
     notifyHA: (title, text) => out.ha.push({ title, text }), setTimer: (fn, ms) => out.timers.push({ fn, ms }), log: (...a) => out.logs.push(a) });
   out.at = (ms) => { t = ms; };
@@ -202,6 +202,14 @@ try {
   ok(instructions(sub).includes(SUBCHAT_WAIT_RULE) && !instructions(plain).includes(SUBCHAT_WAIT_RULE) && !instructions(null).includes(SUBCHAT_WAIT_RULE), 'only work plan sub-chats get the rule');
   saveSwitches(sub, { ...switchesOf(sub), kind: 'code' });
   ok(instructions(sub).includes(SUBCHAT_WAIT_RULE) && instructions(sub).includes('# Code item'), 'a code item sub-chat gets it too');
+}
+
+// ---- #907: the investigation chat is never looser than the main chat ----
+for (const [main, want] of [['ask', 'ask'], ['plan', 'ask'], ['read', 'read'], ['all', 'read']]) {
+  const h = harness({ runs: [run('s', [{ current: 1, sub: 'S' }])], roots: () => [], collect: () => ({ findings: [{ kind: 'deadlock', chat: 'S', args: 'x', summary: 'stuck' }], trees: [], problems: [] }) });
+  h.levels = { 'main-s': main };
+  h.w.tick(true);
+  ok(h.agent.made[0]?.level === want, `#907 main chat on ${main}: investigation on ${want}`, String(h.agent.made[0]?.level));
 }
 
 console.log(`\n${good} OK, ${bad} failed`);
