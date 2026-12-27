@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title data-t>Claude configuration · Steward</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#2b2a27">
+<script src="/static/js/theme-boot.js"></script>
+<link rel="icon" href="/static/icon/favicon-48.png" sizes="48x48">
+<link rel="apple-touch-icon" href="/static/icon/apple-touch-icon.png">
+<script type="module" src="/static/js/pwa.js"></script>
+<link rel="stylesheet" href="/static/style.css">
+<script type="module" src="/static/js/commands.js"></script>
+<script type="module" src="/static/js/palette.js"></script>
+<script type="module" src="/static/js/claude-config.js"></script>
+</head>
+<body>
+<main class="middle above">
+  <section class="card wide">
+    <nav class="page-nav" aria-label="Navigation" data-ta="aria-label">
+      <button type="button" class="small" id="back" data-t>← Back</button>
+      <div class="menu"><button type="button" class="menu-button" id="menu-button" aria-haspopup="true" aria-expanded="false" aria-controls="menu-list" aria-label="Menu" data-ta="aria-label">☰</button><div class="menu-list hidden" id="menu-list"><button type="button" id="menu-sign-out" class="menu-off" data-t>Log out</button></div></div>
+    </nav>
+    <div class="row">
+      <h1 data-t>Claude configuration</h1>
+    </div>
+    <p class="sub" id="cc-loads"></p>
+
+    <div class="tabs" role="tablist" aria-label="Claude configuration sections" data-ta="aria-label">
+      <button type="button" class="tab" role="tab" id="cc-tab-mcp" aria-controls="cc-mcp" aria-selected="true" data-cc-tab="mcp" data-t>MCP servers</button>
+      <button type="button" class="tab" role="tab" id="cc-tab-files" aria-controls="cc-files" aria-selected="false" data-cc-tab="files" data-t>Commands, skills, agents</button>
+      <button type="button" class="tab" role="tab" id="cc-tab-md" aria-controls="cc-md" aria-selected="false" data-cc-tab="md">CLAUDE.md</button>
+      <button type="button" class="tab" role="tab" id="cc-tab-hooks" aria-controls="cc-hooks" aria-selected="false" data-cc-tab="hooks" data-t>Hooks</button>
+    </div>
+
+    <section class="tab-panel" id="cc-mcp" role="tabpanel" aria-labelledby="cc-tab-mcp">
+      <p class="explanation" id="cc-mcp-file"></p>
+      <ul id="cc-mcp-list" class="memory-list"></ul>
+      <h2 data-t>Add a server</h2>
+      <p class="explanation" data-t>Paste one server as JSON, for example {"command": "npx", "args": ["-y", "some-mcp-server"]} or {"type": "http", "url": "https://…"}. Steward shows the full command before anything is saved.</p>
+      <input id="cc-mcp-name" maxlength="64" placeholder="name" aria-label="Name of the server" data-ta="placeholder,aria-label" autocomplete="off">
+      <textarea id="cc-mcp-json" rows="6" spellcheck="false" class="memory-text" aria-label="Server as JSON" data-ta="aria-label"></textarea>
+      <div class="buttons">
+        <button type="button" class="small full" id="cc-mcp-check" data-t>Check and show command</button>
+        <button type="button" class="small" id="cc-mcp-import" data-t>Import several ({"mcpServers": …})</button>
+      </div>
+      <div id="cc-mcp-preview" class="hidden">
+        <p class="explanation" data-t>This command starts in every new chat that has the server on. Values of env and headers are hidden (***).</p>
+        <ul id="cc-mcp-preview-list" class="memory-list"></ul>
+      </div>
+    </section>
+
+    <section class="tab-panel hidden" id="cc-files" role="tabpanel" aria-labelledby="cc-tab-files">
+      <p class="explanation" data-t>Files in the Claude folder. Frontmatter with allowed-tools, hooks, permissionMode or permissions is always refused: it would let tools run without Steward's approval dialog. A change applies to newly started Claude processes.</p>
+      <div class="row links">
+        <select id="cc-kind" aria-label="Kind" data-ta="aria-label">
+          <option value="command" data-t>Slash commands</option>
+          <option value="skill" data-t>Skills</option>
+          <option value="agent" data-t>Subagents</option>
+        </select>
+        <button type="button" class="small" id="cc-new" data-t>+ New</button>
+      </div>
+      <ul id="cc-file-list" class="memory-list"></ul>
+    </section>
+
+    <section class="tab-panel hidden" id="cc-md" role="tabpanel" aria-labelledby="cc-tab-md">
+      <p class="explanation" data-t>CLAUDE.md files in the order in which Claude Code loads them (user, project, local; nested ones when Claude works in that folder). Only files inside the file viewer's allowed folders.</p>
+      <ul id="cc-md-list" class="memory-list"></ul>
+    </section>
+
+    <section class="tab-panel hidden" id="cc-hooks" role="tabpanel" aria-labelledby="cc-tab-hooks">
+      <p class="explanation" data-t>Read only. Hooks that can approve a tool call, or hold up every action, are marked.</p>
+      <div id="cc-hooks-list"></div>
+    </section>
+
+    <div id="cc-edit" class="hidden">
+      <div class="row">
+        <h2 id="cc-edit-name" class="memory-name" data-t>Edit</h2>
+        <button type="button" class="small" id="cc-edit-close" data-t>← Back to the list</button>
+      </div>
+      <p class="explanation" id="cc-edit-info"></p>
+      <input id="cc-edit-new-name" class="hidden" maxlength="64" placeholder="name" aria-label="Name" data-ta="placeholder,aria-label" autocomplete="off">
+      <textarea id="cc-edit-text" rows="20" spellcheck="false" class="memory-text" aria-label="Content" data-ta="aria-label"></textarea>
+      <div class="buttons">
+        <button type="button" class="small full" id="cc-edit-save" data-t>Save</button>
+        <select id="cc-edit-versions" class="hidden" aria-label="Earlier versions" data-ta="aria-label"></select>
+        <button type="button" class="small hidden" id="cc-edit-restore" data-t>Restore version</button>
+        <button type="button" class="small danger hidden" id="cc-edit-remove" data-t>Delete</button>
+      </div>
+    </div>
+    <div id="notification" class="notification fixed" role="status"></div>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,205 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
+  "files": {
+    "includes": [
+      "**",
+      "!**/node_modules",
+      "!**/.git",
+      "!**/vendor",
+      "!**/coverage",
+      "!**/*.min.js",
+      "!docs/manual/help",
+      "!docs/manual/style"
+    ]
+  },
+  "formatter": {
+    "enabled": false
+  },
+  "assist": {
+    "enabled": false
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "correctness": {
+        "noUnusedVariables": {
+          "level": "error",
+          "options": {
+            "ignoreRestSiblings": true
+          }
+        },
+        "noUnusedImports": "error",
+        "noUndeclaredVariables": "error",
+        "noUnusedFunctionParameters": {
+          "level": "error",
+          "options": {
+            "ignoreRestSiblings": true
+          }
+        },
+        "noUnsafeFinally": "error"
+      },
+      "style": {
+        "useConst": "error",
+        "useTemplate": "off",
+        "noDescendingSpecificity": "off"
+      },
+      "complexity": {
+        "noExcessiveCognitiveComplexity": {
+          "level": "error",
+          "options": {
+            "maxAllowedComplexity": 20
+          }
+        }
+      },
+      "suspicious": {
+        "noAssignInExpressions": "error",
+        "noControlCharactersInRegex": "error",
+        "noDuplicateObjectKeys": "error",
+        "noShadowRestrictedNames": "error",
+        "useIterableCallbackReturn": "error",
+        "noConsole": "off"
+      },
+      "a11y": {
+        "noNoninteractiveElementToInteractiveRole": "error",
+        "useAriaPropsSupportedByRole": "error",
+        "useHeadingContent": "error",
+        "useSemanticElements": "error"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": [
+        "public/settings.html"
+      ],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "noNoninteractiveElementToInteractiveRole": "warn"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "public/app.html",
+        "public/terminal.html"
+      ],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "useAriaPropsSupportedByRole": "warn"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "public/app.html",
+        "public/memory.html",
+        "public/workplans.html"
+      ],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "useHeadingContent": "warn"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "public/app.html",
+        "public/split.html"
+      ],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "useSemanticElements": "warn"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "bin/steward.js",
+        "lib/changes.js",
+        "lib/report.js",
+        "lib/roles.js",
+        "lib/settings.js",
+        "lib/users-routes.js",
+        "lib/web-mcp.mjs",
+        "public/js/chat*.js",
+        "public/js/head-overflow.js",
+        "public/js/menu.js",
+        "public/js/lines-diff.js",
+        "public/js/settings.js",
+        "public/js/status.js"
+      ],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noExcessiveCognitiveComplexity": {
+              "level": "warn",
+              "options": {
+                "maxAllowedComplexity": 20
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "bin/test-pending.mjs",
+        "bin/test-web.mjs",
+        "lib/changes.js"
+      ],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noAssignInExpressions": "warn"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "public/js/notification.js"
+      ],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noControlCharactersInRegex": "warn"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "public/js/back.js"
+      ],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noShadowRestrictedNames": "warn"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "public/js/head-overflow.js",
+        "public/js/workplans.js"
+      ],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "useIterableCallbackReturn": "warn"
+          }
+        }
+      }
+    }
+  ]
+}

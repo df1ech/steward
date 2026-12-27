@@ -1,0 +1,26 @@
+# /etc/steward/machines.toml (root:root 0644): the sources for deploy/helpers/steward-machines, which writes
+# /etc/steward/machines.json. Steward adds the machines on that list to the [target.*] tables of targets.toml, so that
+# their address or host name is recognised in a command and the permission dialog names the machine. Install:
+#   install -m 0755 deploy/helpers/steward-machines /usr/local/sbin/
+#   install -m 0644 deploy/config/machines.example.toml /etc/steward/machines.toml   # then edit it
+#   install -m 0644 deploy/steward-machines.service deploy/steward-machines.timer /etc/systemd/system/
+#   steward-machines --dry-run && systemctl enable --now steward-machines.timer && systemctl start steward-machines
+# A rule in a chat names a machine by its name on this list: rename one and its rules no longer fit.
+
+# The guests of a Proxmox host or cluster: "<name> (VM <id>)" / "<name> (CT <id>)" with their fixed addresses.
+# root needs a key for this login and the host key in its known_hosts. Without ssh the command runs on this machine;
+# without this table there are only the machines below.
+# [proxmox]
+# ssh = "root@192.0.2.240"
+
+# A machine that is no guest. A device whose address changes gets only its host name.
+# [[machine]]
+# name = "nas"
+# ip = ["192.0.2.10"]
+# hostnames = ["nas"]
+# ssh_key = "id_ed25519_nas"    # optional, see lib/ssh-identity.js
+
+# More about a guest: with its number the entry adds to it (e.g. an address from a DHCP reservation).
+# [[machine]]
+# guest = 101
+# ip = ["192.0.2.252"]

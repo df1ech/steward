@@ -1,0 +1,36 @@
+#!/bin/sh
+# /usr/local/sbin/steward-start-watcher (root:root 0755). Called through sudo by lib/restart.js startWatcher when Steward
+# does not run as root. Usage: steward-start-watcher <seconds> <conversation-id|-> <force|->
+# Starts the transient unit steward-herstart-rustig that waits until Steward is calm and then restarts it.
+# Exit 3: such a unit is already waiting. It keeps its own seconds, conversation and force; these arguments are not used.
+set -eu
+# Node: STEWARD_NODE from /etc/steward/env (root-owned), else node from PATH.
+NODE=
+[ -r /etc/steward/env ] && NODE=$(sed -n 's/^STEWARD_NODE=//p' /etc/steward/env | tail -n 1)
+[ -n "$NODE" ] || NODE=$(command -v node || true)
+[ -x "$NODE" ] || { echo "no node: set STEWARD_NODE in /etc/steward/env" >&2; exit 1; }
+BIN=/opt/steward/app/bin/steward.js
+[ $# -eq 3 ] || { echo "usage: $0 <seconds> <conversation-id|-> <force|->" >&2; exit 2; }
+S=$1; E=$2; F=$3
+case $S in ''|*[!0-9]*) echo "bad seconds" >&2; exit 2;; esac
+[ "${#S}" -le 6 ] || { echo "bad seconds" >&2; exit 2; }
+case $E in -) ;; *[!0-9a-fA-F-]*|'') echo "bad conversation id" >&2; exit 2;; esac
+case $F in -|force) ;; *) echo "bad force flag" >&2; exit 2;; esac
+if systemctl is-active --quiet steward-herstart-rustig; then exit 3; fi
+systemctl reset-failed steward-herstart-rustig 2>/dev/null || true
+set -- "--unit=steward-herstart-rustig" --collect --quiet "--property=RuntimeMaxSec=$((S + 600))"
+# The waiter runs as the user Steward runs as: the app tree can be delivered by that user (steward-lever), so its code
+# must never run as root. The restart itself then goes through sudo (planRestart). Which user that is comes only from
+# /etc/steward/env (root-owned, STEWARD_USER, default steward), not from the owner of a file that user can move away.
+U=
+[ -r /etc/steward/env ] && U=$(sed -n 's/^STEWARD_USER=//p' /etc/steward/env | tail -n 1)
+U=${U:-steward}
+H=$(getent passwd "$U" | cut -d: -f6)
+[ -n "$H" ] || { echo "no OS user $U: set STEWARD_USER in /etc/steward/env" >&2; exit 1; }
+if [ "$U" != root ]; then
+  set -- "$@" "--uid=$U" "--gid=$U" "--setenv=HOME=$H" "--setenv=TMUX_TMPDIR=/var/lib/steward" "--working-directory=$H"
+fi
+set -- "$@" "$NODE" "$BIN" herstart --wachter --max "${S}s"
+[ "$E" = - ] || set -- "$@" --except "$E"
+[ "$F" = - ] || set -- "$@" --force
+exec /usr/bin/systemd-run "$@"

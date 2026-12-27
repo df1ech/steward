@@ -1,0 +1,5 @@
+#!/bin/sh
+# /usr/local/sbin/claude-terminal (root:root 0755): what ttyd starts per connection (deploy/claude-ttyd.service): the tmux
+# session "claude", made first if it is missing.
+/usr/local/sbin/claude-tmux-start
+exec tmux attach-session -t '=claude'

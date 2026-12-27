@@ -1,0 +1,4 @@
+# /etc/sudoers.d/steward-target (root:root 0440) - exact commands for Steward's fixed codepaths on a target machine.
+# The user is the ssh_user of that target in Steward's targets.toml (example: steward). Script names = LLM_MODELS.
+steward ALL=(root) NOPASSWD: /usr/local/sbin/steward-backup-root init, /usr/local/sbin/steward-backup-root prune, /usr/local/sbin/steward-backup-root prune [1-9]*, /usr/local/sbin/steward-backup-root put steward-*.tar.gz, /usr/local/sbin/steward-backup-root put steward-*.tar.gz [0-9a-f]*
+steward ALL=(root) NOPASSWD: /usr/local/sbin/steward-llm start start-example.sh, /usr/local/sbin/steward-llm stop

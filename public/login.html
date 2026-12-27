@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Steward</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#2b2a27">
+<script src="/static/js/theme-boot.js"></script>
+<link rel="icon" href="/static/icon/favicon-48.png" sizes="48x48">
+<link rel="apple-touch-icon" href="/static/icon/apple-touch-icon.png">
+<script type="module" src="/static/js/pwa.js"></script>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/vendor/simplewebauthn.js" defer></script>
+<script type="module" src="/static/js/login.js"></script>
+</head>
+<body>
+<main class="middle">
+  <section class="card">
+    <div class="login-language"><select id="language-choice" class="language-choice" data-language-select aria-label="Interface language" data-ta="aria-label"><option value="nl">NL</option><option value="en">EN</option></select></div>
+    <h1 data-t>Steward</h1>
+    <p class="sub" id="login-host"></p>
+
+    <form id="step-password" autocomplete="on">
+      <label for="user" data-t>Username</label>
+      <input id="user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      <label for="password" data-t>Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <button type="submit" id="button-password" data-t>Next</button>
+    </form>
+
+    <div id="step-passkey" class="hidden">
+      <p id="step-passkey-explanation" data-t>Confirm with your passkey (fingerprint, screen lock or the Google Password Manager PIN).</p>
+      <button type="button" id="button-passkey" data-t>Use passkey</button>
+      <button type="button" id="button-otherwise" class="small hidden other" data-t>Log out and log in again</button>
+    </div>
+
+    <div id="step-enroll" class="hidden">
+      <p data-t>There is no passkey yet. Enrolment is open: create one on this device now.</p>
+      <label for="passkey-name" data-t>Name of this passkey</label>
+      <input id="passkey-name" maxlength="60" placeholder="e.g. Google Password Manager" data-ta="placeholder">
+      <button type="button" id="button-enroll" data-t>Create passkey</button>
+    </div>
+
+    <div id="notification" class="notification" role="status"></div>
+  </section>
+</main>
+</body>
+</html>

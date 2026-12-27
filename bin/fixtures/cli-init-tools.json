@@ -1,0 +1,11 @@
+{
+  "_": "The tool names in the system/init message of the Claude CLI, as recorded. bin/test-target-tools.mjs compares them with lib/target/tools.js. Record again with: claude -p --input-format stream-json --output-format stream-json --verbose (field tools of the init line).",
+  "headless": {
+    "claude_code_version": "2.1.357",
+    "tools": ["Task", "Bash", "CronCreate", "CronDelete", "CronList", "Edit", "EnterWorktree", "ExitWorktree", "ListAgents", "Monitor", "NotebookEdit", "PushNotification", "Read", "ReportFindings", "ScheduleWakeup", "SendMessage", "Skill", "TaskCreate", "TaskGet", "TaskList", "TaskStop", "TaskUpdate", "ToolSearch", "WebFetch", "WebSearch", "Workflow", "Write"]
+  },
+  "chat": {
+    "claude_code_version": "2.1.357",
+    "tools": ["Agent", "AskUserQuestion", "Bash", "CronCreate", "CronDelete", "CronList", "Edit", "EnterPlanMode", "EnterWorktree", "ExitPlanMode", "ExitWorktree", "ListAgents", "McpTaskCheck", "Monitor", "NotebookEdit", "PushNotification", "Read", "RemoteTrigger", "ReportFindings", "SavePlugin", "ScheduleWakeup", "SendMessage", "SendToProject", "SendToProjectContext", "Skill", "TaskCreate", "TaskGet", "TaskList", "TaskStop", "TaskUpdate", "ToolSearch", "WebFetch", "WebSearch", "Write", "mcp__steward__chat_info", "mcp__steward__offer_file"]
+  }
+}

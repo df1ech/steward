@@ -1,0 +1,375 @@
+<p>This chapter takes you from an empty Debian or Ubuntu machine to the first sign-in, and then shows how to add the optional parts. An installer does most of the work; you can also do every step by hand. The chapter is meant for the administrator: you need root access and some experience with the command line. Ordinary users only need <a class="ref" href="#install-steward-on-your-devices">Install Steward on your devices</a>.</p>
+<h2 id="overview"><span class="num">13.1</span> Overview</h2>
+<figure class="desk small" id="figure-13-1"><a class="zoom" href="/help/img/4e18ff4c5f4f77c5/13/parts.svg"><img src="/help/img/4e18ff4c5f4f77c5/13/parts.svg" alt="The Steward service sits between your browser, Claude Code and your machines. Dashed parts are optional." width="960" height="640" loading="lazy"></a><figcaption><b>Figure 13.1</b> The Steward service sits between your browser, Claude Code and your machines. Dashed parts are optional.</figcaption></figure>
+<ul>
+<li>The <strong>Steward service</strong> gives you the web pages. It runs as its own user, <code>steward</code>, without administrator rights.</li>
+<li><strong>Claude Code</strong> is the program of Anthropic that does the work. Steward starts one process for each active chat. Before each action, Claude Code asks Steward whether it is allowed.</li>
+<li>The <strong>data</strong> is in one folder: the database with chats and users, and the attachments.</li>
+<li>The <strong>configuration</strong> and the program files belong to root. A chat can therefore not change its own rules.</li>
+<li><strong>Root helpers</strong> are small programs for the few jobs that need root, such as a restart. The service may start only those, with fixed arguments.</li>
+<li><strong>Your machines</strong> are reached over SSH, with keys that you make.</li>
+</ul>
+<h2 id="requirements"><span class="num">13.2</span> Requirements</h2>
+<div class="table c2"><table><thead><tr><th>What</th><th>Details</th></tr></thead><tbody><tr><td>Machine</td><td>A physical machine, virtual machine or container with Linux and systemd. The installer needs Debian 12 or newer, or Ubuntu 22.04 or newer, on an <code>x86_64</code> or <code>aarch64</code> processor</td></tr><tr><td>Memory and disk</td><td>2 GB of memory or more is advised, and the installer needs 1.5 GB of free space in <code>/opt</code>. Every active chat runs its own Claude Code process, so plan several gigabytes if you use work plans with parallel items</td></tr><tr><td>Claude</td><td>A Claude subscription or an API key of your own. You sign in once, for the user <code>steward</code></td></tr><tr><td>Host name</td><td>A fixed name, for example <code>steward.example.lan</code>. An IP address is not enough, because passkeys need a name</td></tr><tr><td>Certificate</td><td>A TLS certificate for that name that your browsers trust. The installer can make one</td></tr><tr><td>Internet</td><td>The installation downloads from the Debian or Ubuntu servers, nodejs.org, registry.npmjs.org, claude.ai and, for the terminal, github.com</td></tr><tr><td>Browser</td><td>A current browser that supports passkeys</td></tr></tbody></table></div>
+<p>Steward also needs Node.js 24 or newer, Claude Code and some packages. The installer adds what is missing.</p>
+<aside class="box note"><p class="box-title">Note</p><p>Steward does not contain Claude Code or access to Claude. It starts the program of Anthropic with your own sign-in, under your own agreement with Anthropic. Everybody who uses this Steward works through that one sign-in, and a subscription is meant for the person who bought it. With other people on the same Steward, use an API key and check Anthropic&#39;s <a href="https://code.claude.com/docs/en/legal-and-compliance" target="_blank" rel="noopener noreferrer">terms for Claude Code</a>.</p>
+</aside>
+<aside class="box warning"><p class="box-title">Warning</p><p>Claude can work on every machine for which you give Steward a key. Use a separate machine or container for Steward, and do not put it on the internet.</p>
+</aside>
+<h3 id="installer-or-by-hand">Installer or by hand</h3>
+<div class="table c2"><table><thead><tr><th>Way</th><th>Use it when</th></tr></thead><tbody><tr><td><a class="ref" href="#install-with-the-installer">The installer</a></td><td>The machine has Debian or Ubuntu. This is the normal way</td></tr><tr><td><a class="ref" href="#install-by-hand">By hand</a></td><td>You have another distribution, or want to do each step yourself</td></tr></tbody></table></div>
+<p>Choose one way and keep to it. The installer does not touch a Steward that was installed by hand.</p>
+<h2 id="install-with-the-installer"><span class="num">13.3</span> Install with the installer</h2>
+<h3 id="start-the-installer">Start the installer</h3>
+<p>Get the source of Steward, and start the installer in that folder as root. A fresh system may not have <code>git</code> yet; install it with <code>sudo apt install git</code>.</p>
+<pre><code class="lang-bash">git clone https://github.com/df1ech/steward.git steward
+cd steward
+sudo ./install.sh</code></pre>
+<p>If you have an archive instead of a repository, unpack it and start <code>install.sh</code> in the new folder. To look first, add <code>--dry-run</code>: the installer then checks the machine and shows the plan, and changes nothing. In that case it asks nothing either, so give at least the name:</p>
+<pre><code class="lang-bash">sudo ./install.sh --dry-run --host steward.example.lan</code></pre>
+<h3 id="the-questions">The questions</h3>
+<p>The value between square brackets is what you get with <kbd>Enter</kbd>.</p>
+<div class="table c2"><table><thead><tr><th>Question</th><th>What to answer</th></tr></thead><tbody><tr><td><strong>Name the browser will use</strong></td><td>The full host name, for example <code>steward.example.lan</code>. Choose it with care: passkeys belong to this name</td></tr><tr><td><strong>HTTPS port</strong></td><td>Normally <code>443</code></td></tr><tr><td><strong>Networks that may reach Steward, separated by commas</strong></td><td>Your home network, for example <code>192.0.2.0/24</code>. The installer proposes the network of this machine when that is a private network. Other addresses get no access</td></tr><tr><td><strong>Certificate</strong></td><td><code>local</code>, <code>certbot</code> or <code>files</code>; see the table below</td></tr><tr><td><strong>Name of the first admin</strong></td><td>The user name of the first administrator, for example <code>alice</code></td></tr><tr><td><strong>Password for …</strong></td><td>At least 8 characters, typed twice</td></tr></tbody></table></div>
+<div class="table c3"><table><thead><tr><th>Certificate</th><th>What it does</th><th>What you need</th></tr></thead><tbody><tr><td class="key"><code>local</code></td><td>Makes a small certificate authority on this machine, only for this one name</td><td>You import one certificate on every device that uses Steward</td></tr><tr><td class="key"><code>certbot</code></td><td>Gets a certificate from Let&#39;s Encrypt. The installer also asks for your e-mail address</td><td>The name must be public, and port 80 of this machine must be reachable from the internet, also for each renewal</td></tr><tr><td class="key"><code>files</code></td><td>Uses a certificate that you already have. The installer asks for the file with the certificate and its chain, and for the file with the private key</td><td>The key must have no passphrase, and the certificate must be valid for the name</td></tr></tbody></table></div>
+<p>For a Steward that is only reachable at home, <code>local</code> is the simplest choice.</p>
+<p>Then you see the plan:</p>
+<pre><code class="lang-text">==&gt; Plan
+  Install Steward 1.99
+  Address       https://steward.example.lan
+  Reachable by  192.0.2.0/24 (and this machine)
+  Certificate   local
+  Admin         alice
+  Terminal tab  yes
+  Folders       /opt/steward/app, /etc/steward, /var/lib/steward, /home/steward
+  Also: Debian packages, Node.js 24 if missing, Claude Code for user steward, systemd units, limited sudo rules</code></pre>
+<p>Until you answer <strong>Go on?</strong> with <code>y</code>, nothing is changed.</p>
+<h3 id="what-the-installer-does">What the installer does</h3>
+<p>It installs the missing packages, makes the user <code>steward</code>, and puts Node.js, Claude Code, the program, the configuration, the certificate, the commands and the services in place. Then it makes the first administrator, starts Steward and waits until it answers. At the end it can start the sign-in to Claude: it shows a link that you open in a browser.</p>
+<p>If a step fails, the installer stops and shows the last lines of the output. The complete output is in <code>/var/log/steward-install.log</code>. Solve the cause and start the installer again; it goes on with what is there. The messages are explained in <a class="ref" href="/help/troubleshooting#the-installer-stops">The installer stops</a>.</p>
+<h3 id="what-you-still-have-to-do">What you still have to do</h3>
+<p>The installer ends with a list of what is left. It contains only the items that apply to you:</p>
+<ol>
+<li><p><strong>The name.</strong> Let your DNS server, or the hosts file of your devices, point the host name to the machine.</p>
+</li>
+<li><p><strong>The certificate.</strong> With <code>local</code>, import the file <code>/etc/steward/tls/ca/ca.pem</code> on every device; see <a class="ref" href="#trust-the-local-certificate-authority">Trust the local certificate authority</a>.</p>
+</li>
+<li><p><strong>Claude.</strong> If you did not sign in during the installation:</p>
+<pre><code class="lang-bash">sudo -iu steward /home/steward/.local/bin/claude auth login</code></pre>
+</li>
+<li><p><strong>The first passkey.</strong> Open Steward, sign in and make a passkey within 60 minutes. See <a class="ref" href="#first-sign-in">First sign-in</a>. If you are later than that, open the enrolment again:</p>
+<pre><code class="lang-bash">sudo steward user passkey-enroll alice</code></pre>
+</li>
+<li><p><strong>The firewall.</strong> The installer does not change your firewall. If <code>ufw</code> is on, allow the port of Steward from your network. See <a class="ref" href="#network-and-firewall">Network and firewall</a>.</p>
+</li>
+</ol>
+<p>Then check the result with <a class="ref" href="#verify-the-installation">Verify the installation</a>.</p>
+<h3 id="settings-after-the-installation">Settings after the installation</h3>
+<p>The installer writes a short <code>/etc/steward/steward.toml</code> with your answers, and an empty <code>/etc/steward/targets.toml</code>: Claude then knows only this machine. Add your other machines as in <a class="ref" href="/help/configuration-reference#add-a-machine">Add a machine</a>, and the other parts as in <a class="ref" href="#optional-parts">Optional parts</a>. Examples of every setting are in the folder <code>/opt/steward/app/deploy/config</code>; all settings are explained in the <a class="ref" href="/help/configuration-reference">Configuration reference</a>.</p>
+<p>The installer asks its questions about the name, the port and the networks only once. Change them later in <code>steward.toml</code>, and run <code>steward config check</code> and <code>steward restart</code>. If you change the port, change <code>server.port</code>, <code>server.public_url</code> and <code>auth.origin</code> together.</p>
+<h3 id="install-without-questions">Install without questions</h3>
+<p>With <code>--yes</code>, the installer asks nothing. Give the options yourself; the installer stops when a necessary one is missing:</p>
+<pre><code class="lang-bash">sudo ./install.sh --yes --host steward.example.lan --tls local --admin alice --password-file ~/steward-password</code></pre>
+<p>The first line of the file <code>steward-password</code> is the password of the administrator. Keep that file outside the folder with the source, readable only for you (<code>chmod 600</code>), and remove it afterwards.</p>
+<div class="table c2"><table><thead><tr><th>Option</th><th>Meaning</th></tr></thead><tbody><tr><td class="key"><code>--host NAME</code></td><td>Name that the browser uses</td></tr><tr><td class="key"><code>--port N</code></td><td>HTTPS port. Default 443</td></tr><tr><td class="key"><code>--lan CIDR[,CIDR]</code></td><td>Networks that may reach Steward. Default: the private network of this machine</td></tr><tr><td class="key"><code>--tls MODE</code></td><td><code>local</code>, <code>certbot</code> or <code>files</code>. Default <code>local</code></td></tr><tr><td><code>--cert FILE</code>, <code>--key FILE</code></td><td>With <code>files</code>: the certificate with its chain, and the private key</td></tr><tr><td class="key"><code>--email ADDRESS</code></td><td>With <code>certbot</code>: address for messages about the certificate</td></tr><tr><td class="key"><code>--admin NAME</code></td><td>First administrator. Default <code>admin</code></td></tr><tr><td class="key"><code>--password-file FILE</code></td><td>File with the password of the first administrator</td></tr><tr><td class="key"><code>--no-terminal</code></td><td>Leaves out the page <strong>Terminal</strong> (<code>tmux</code> and <code>ttyd</code>)</td></tr><tr><td><code>-y</code>, <code>--yes</code></td><td>Asks nothing</td></tr><tr><td class="key"><code>--dry-run</code></td><td>Shows the plan and changes nothing</td></tr><tr><td class="key"><code>--uninstall</code></td><td>Removes the program; see <a class="ref" href="/help/maintenance-and-recovery#remove-steward">Remove Steward</a></td></tr><tr><td class="key"><code>--purge</code></td><td>With <code>--uninstall</code>: also removes the configuration and all data</td></tr><tr><td><code>-h</code>, <code>--help</code></td><td>Shows the options</td></tr></tbody></table></div>
+<h3 id="run-the-installer-again">Run the installer again</h3>
+<p>You can safely run the installer again:</p>
+<ul>
+<li>from the source of a <strong>newer version</strong>, to update; see <a class="ref" href="/help/maintenance-and-recovery#with-the-installer">With the installer</a>;</li>
+<li>from the source of the <strong>same version</strong>, to repair. It puts missing commands and service files back, and restarts Steward at once, without waiting for busy chats.</li>
+</ul>
+<p>Your configuration, data and users stay. If you changed an installed file by hand, for example a service file, the installer keeps your file, puts the new one next to it with the ending <code>.steward-new</code>, and tells you so.</p>
+<h2 id="install-by-hand"><span class="num">13.4</span> Install by hand</h2>
+<p>If you used the installer, go on with <a class="ref" href="#first-sign-in">First sign-in</a>.</p>
+<p>Do all steps as root, unless the text says otherwise. The examples use the name <code>steward.example.lan</code>, the address 192.0.2.73 and the home network 192.0.2.0/24. Replace them by your own.</p>
+<h3 id="1-install-the-packages-and-node-js">1. Install the packages and Node.js</h3>
+<pre><code class="lang-bash">apt update
+apt install sudo git openssh-client openssl tar xz-utils curl ssl-cert build-essential python3</code></pre>
+<p><code>build-essential</code> and <code>python3</code> are only used when the database library has no ready-made version for your system.</p>
+<p>Download the Linux archive of Node.js 24 from nodejs.org, check its checksum, and unpack it:</p>
+<pre><code class="lang-bash">mkdir -p /opt/node
+tar -xJf node-v24.*-linux-x64.tar.xz -C /opt/node --strip-components=1
+export PATH=/opt/node/bin:$PATH
+node --version</code></pre>
+<p>The last command must show version 24 or newer.</p>
+<h3 id="2-make-the-user-and-the-data-folder">2. Make the user and the data folder</h3>
+<pre><code class="lang-bash">useradd --system --create-home --home-dir /home/steward --shell /bin/bash steward
+install -d -o steward -g steward -m 0700 /var/lib/steward</code></pre>
+<h3 id="3-install-claude-code-and-sign-in">3. Install Claude Code and sign in</h3>
+<p>Work as the user <code>steward</code> for this step:</p>
+<pre><code class="lang-bash">su - steward
+curl -fsSL https://claude.ai/install.sh | bash
+~/.local/bin/claude</code></pre>
+<p>Claude Code starts and asks you to sign in. Follow the steps, close the program with <code>/exit</code>, and go back to root with <code>exit</code>. Steward uses this sign-in for all chats.</p>
+<h3 id="4-install-the-program">4. Install the program</h3>
+<p>Unpack the Steward release in a temporary folder and go to that folder. Then:</p>
+<pre><code class="lang-bash">install -d -m 0755 /opt/steward/app
+cp -r . /opt/steward/app/
+cd /opt/steward/app
+npm ci --omit=dev</code></pre>
+<p>The folder must belong to root, so that the service cannot change its own program. Stay in this folder for the next steps.</p>
+<h3 id="5-make-the-configuration">5. Make the configuration</h3>
+<pre><code class="lang-bash">sh deploy/install-config.sh --dry-run
+sh deploy/install-config.sh</code></pre>
+<p>The first command only shows what will happen. The second makes the folder <code>/etc/steward</code> with example files. It never overwrites an existing file, so you can run it again safely.</p>
+<p>Edit <code>/etc/steward/steward.toml</code>. Set at least:</p>
+<pre><code class="lang-toml">[server]
+public_url = &quot;https://steward.example.lan&quot;
+tls.cert_dir = &quot;/etc/steward/tls&quot;
+status_services = [&quot;steward&quot;]
+
+[auth]
+rp_id = &quot;steward.example.lan&quot;
+
+[self]
+name = &quot;steward&quot;
+addresses = [&quot;192.0.2.73&quot;]
+hostnames = [&quot;steward&quot;]
+
+[network]
+lan_cidrs = [&quot;192.0.2.0/24&quot;]
+vpn_cidrs = []
+domains = [&quot;example.lan&quot;]</code></pre>
+<p>The example file also contains example values for optional parts, such as a backup target, a local model and Home Assistant. <strong>Remove or comment out the sections that you do not use yet.</strong></p>
+<p>Then edit <code>/etc/steward/targets.toml</code>: replace the example machines by your own. You can start with one machine and add more later. All settings are explained in the <a class="ref" href="/help/configuration-reference">Configuration reference</a>; a complete example is in <a class="ref" href="/help/configuration-reference#add-a-machine">Add a machine</a>.</p>
+<h3 id="6-install-the-certificate">6. Install the certificate</h3>
+<p>Steward needs a folder with the files <code>fullchain.pem</code> (certificate with chain) and <code>privkey.pem</code> (private key). See <a class="ref" href="#certificate">Certificate</a> for ways to get a certificate.</p>
+<p>The command <code>steward-cert</code> checks your files and puts them in <code>/etc/steward/tls</code>:</p>
+<pre><code class="lang-bash">install -m 0755 deploy/steward-cert /usr/local/sbin/
+steward-cert install steward.example.lan /path/to/fullchain.pem /path/to/privkey.pem</code></pre>
+<p>If you have no certificate, let this machine make one instead of the second line: <code>steward-cert local steward.example.lan</code>. See <a class="ref" href="#your-own-certificate-authority">Your own certificate authority</a>.</p>
+<h3 id="7-install-the-commands-and-the-helpers">7. Install the commands and the helpers</h3>
+<pre><code class="lang-bash">install -m 0755 deploy/steward-cli /usr/local/sbin/steward
+install -m 0755 deploy/steward-start-watcher deploy/steward-lever /usr/local/sbin/
+install -m 0755 deploy/helpers/steward-fallback deploy/helpers/steward-change-log /usr/local/sbin/
+visudo -cf deploy/sudoers.steward &amp;&amp; install -m 0440 deploy/sudoers.steward /etc/sudoers.d/steward</code></pre>
+<div class="table c3"><table><thead><tr><th>Program</th><th>What it is for</th><th>Without it</th></tr></thead><tbody><tr><td class="key"><code>steward</code></td><td>Management command for the administrator</td><td>You need this one</td></tr><tr><td class="key"><code>steward-start-watcher</code></td><td>Restarts Steward when no chat is busy</td><td>No calm restart</td></tr><tr><td class="key"><code>steward-lever</code></td><td>Installs a new version, with checks and a way back</td><td>You update by hand</td></tr><tr><td class="key"><code>steward-cert</code></td><td>Checks and installs the certificate (step 6)</td><td>You copy the files by hand</td></tr><tr><td class="key"><code>steward-fallback</code></td><td>Makes the local copy for <strong>Allow + rollback point first</strong></td><td>No copies of files on this machine</td></tr><tr><td class="key"><code>steward-change-log</code></td><td>Adds a line to the change log</td><td>No change log</td></tr></tbody></table></div>
+<p>Tell Steward where Node.js is:</p>
+<pre><code class="lang-bash">printf 'STEWARD_NODE=%s\n' &quot;$(command -v node)&quot; &gt; /etc/steward/env
+chown root:steward /etc/steward/env
+chmod 0640 /etc/steward/env</code></pre>
+<h3 id="8-check-the-configuration">8. Check the configuration</h3>
+<pre><code class="lang-bash">steward config check</code></pre>
+<p>Solve every line that starts with <code>error</code>, until the last line says <code>config OK</code>. Warnings do not stop the installation. See <a class="ref" href="/help/configuration-reference#check-the-configuration">Check the configuration</a>.</p>
+<h3 id="9-make-the-first-administrator">9. Make the first administrator</h3>
+<pre><code class="lang-bash">steward user add alice --admin</code></pre>
+<p>The command asks for a password of at least 8 characters. There is no standard password.</p>
+<h3 id="10-start-steward">10. Start Steward</h3>
+<pre><code class="lang-bash">install -m 0644 deploy/steward.service /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now steward
+systemctl status steward</code></pre>
+<p>The service file expects the system group <code>ssl-cert</code>, which comes with the package of the same name. The service also limits itself to 3000 processes and slows down above 16 GB of memory. To change this for your machine, make a drop-in, for example <code>/etc/systemd/system/steward.service.d/local.conf</code>, and never edit an installed file:</p>
+<pre><code class="lang-ini">[Service]
+MemoryHigh=6G</code></pre>
+<h3 id="11-open-the-enrolment-of-a-passkey">11. Open the enrolment of a passkey</h3>
+<pre><code class="lang-bash">steward user passkey-enroll alice</code></pre>
+<p>Alice can now make her first passkey during 15 minutes. For another period, add the number of minutes (1 to 60): <code>steward user passkey-enroll alice 30</code>.</p>
+<h2 id="first-sign-in"><span class="num">13.5</span> First sign-in</h2>
+<ol>
+<li>Open <code>https://steward.example.lan</code> in the browser. The page <strong>Log in to steward.example.lan</strong> appears.</li>
+<li>The first time, the page may be in Dutch. Choose <strong>EN</strong> at the top right.</li>
+<li>Type the <strong>Username</strong> and the <strong>Password</strong>, and choose <strong>Next</strong>.</li>
+<li>Give the passkey a name, and choose <strong>Create passkey</strong>. Follow the instructions of your device: a fingerprint, face, screen lock or security key.</li>
+</ol>
+<figure class="desk small" id="figure-13-2"><a class="zoom" href="/help/img/fbd23e8c6aef58cd/13-install/enrol.webp"><img src="/help/img/fbd23e8c6aef58cd/13-install/enrol.webp" alt="The first sign-in: make a passkey on this device." width="702" height="605" loading="lazy"></a><figcaption><b>Figure 13.2</b> The first sign-in: make a passkey on this device.</figcaption></figure>
+<ol>
+<li><strong>Name of this passkey</strong>: a name by which you recognise the device later.</li>
+<li><strong>Create passkey</strong>: starts the window of your browser or device.</li>
+<li>The language of the page.</li>
+</ol>
+<p>After an installation with the installer, the enrolment is open for 60 minutes. It closes as soon as the first passkey exists. You make more passkeys, for example for your telephone, in <a class="ref" href="/help/settings">Settings</a>. Make a second passkey soon: with only one, you are locked out when that device is lost.</p>
+<p>Everyone who uses Steward needs an account. An administrator makes the others on the page <strong>Users</strong>, or with <code>steward user add bob</code>; a person without <code>--admin</code> gets the role <em>user</em>.</p>
+<h3 id="first-sign-in-on-the-phone" class="phone-head">On the phone</h3>
+<p>The same steps work on a telephone. The passkey is then stored in the password manager of the telephone. If your password manager shares passkeys between devices, you can use the same passkey on your computer.</p>
+<div class="images n2"><figure class="phone" id="figure-13-3"><a class="zoom" href="/help/img/4f0878209610acd9/13-install/signin-phone.webp"><img src="/help/img/4f0878209610acd9/13-install/signin-phone.webp" alt="The sign-in page on a phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 13.3</b> The sign-in page on a phone.</figcaption></figure><figure class="phone" id="figure-13-4"><a class="zoom" href="/help/img/e341598da39d1fd7/13-install/enrol-phone.webp"><img src="/help/img/e341598da39d1fd7/13-install/enrol-phone.webp" alt="Making the first passkey on a phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 13.4</b> Making the first passkey on a phone.</figcaption></figure></div>
+<h2 id="install-steward-on-your-devices"><span class="num">13.6</span> Install Steward on your devices</h2>
+<p>You can use Steward as an app: with its own icon, in its own window and without the address bar. The app is the same website; nothing is stored on the device except a small page for when there is no connection.</p>
+<ul>
+<li><strong>Chrome or Edge on a computer:</strong> open Steward, and choose the install icon in the address bar, or the item to install the page in the browser menu.</li>
+<li><strong>Chrome on Android:</strong> open Steward, open the browser menu (three dots), and choose the item to install the app or add it to the home screen.</li>
+<li><strong>Safari on an iPhone or iPad:</strong> open Steward, choose the share button, and choose <strong>Add to Home Screen</strong>.</li>
+</ul>
+<p>The names of these items belong to the browser and can differ per version.</p>
+<div class="phone-sec"><div class="phone-text"><h3 id="install-steward-on-your-devices-on-the-phone" class="phone-head">On the phone</h3>
+<p>When you hold the icon of the installed app on Android, two shortcuts appear: <strong>Terminal</strong> and <strong>Status</strong>. The icon can show a number: the chats that wait for you or have a new answer. For messages on your phone, also switch on notifications; see <a class="ref" href="/help/notifications-and-scheduled-tasks">Notifications and scheduled tasks</a>.</p>
+<p>If the phone is outside the house, it must first connect through your VPN. Without a connection, the app shows a page that says so, with a link to try again.</p>
+
+</div><figure class="phone" id="figure-13-5"><a class="zoom" href="/help/img/dd4dc7fa0cf362c4/02a-signin/phone-offline.webp"><img src="/help/img/dd4dc7fa0cf362c4/02a-signin/phone-offline.webp" alt="The page without a connection. It is partly in Dutch; the English text is at the bottom." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 13.5</b> The page without a connection. It is partly in Dutch; the English text is at the bottom.</figcaption></figure></div>
+<h2 id="certificate"><span class="num">13.7</span> Certificate</h2>
+<p>A browser accepts passkeys only on a page with a certificate that the device trusts. There are two common ways: a public certificate, or your own certificate authority.</p>
+<h3 id="a-public-certificate">A public certificate</h3>
+<p>You own a domain name, and use a name in that domain. With the choice <code>certbot</code>, the installer asks Let&#39;s Encrypt for the certificate. Let&#39;s Encrypt then connects to port 80 of the machine, so that port must be reachable from the internet.</p>
+<p>If you do not want that, use a program that proves with a DNS record that the domain is yours. Steward then does not have to be reachable from the internet, and only your own DNS server has to know the name. Give the result to the installer with <code>--tls files</code>, and renew it as in <a class="ref" href="#renew-automatically">Renew automatically</a>.</p>
+<h3 id="your-own-certificate-authority">Your own certificate authority</h3>
+<p>With the choice <code>local</code>, or the command <code>steward-cert local steward.example.lan</code>, the machine makes its own small certificate authority. It signs the certificate of Steward. The authority is valid for ten years and only for this one host name, so it cannot be misused for other websites. Its private key stays in <code>/etc/steward/tls/ca</code>, which only root can open.</p>
+<p>If you already have a certificate authority at home, use a certificate from that one with <code>--tls files</code>.</p>
+<h3 id="trust-the-local-certificate-authority">Trust the local certificate authority</h3>
+<p>Every device must trust the authority once. Without that, the browser gives a warning and passkeys do not work.</p>
+<ol>
+<li><p>Show the certificate of the authority on the Steward machine, and save the text as <code>steward-ca.pem</code>:</p>
+<pre><code class="lang-bash">sudo cat /etc/steward/tls/ca/ca.pem</code></pre>
+</li>
+<li><p>Copy that file to the device. It is not secret. Never copy the file <code>ca.key</code>.</p>
+</li>
+<li><p>Import it on the device as a <strong>trusted certificate authority</strong> (root certificate). The place differs per system: on a computer in the certificate settings of the system or the browser, on Android under the security settings as a CA certificate. On an iPhone or iPad, install the profile and then also switch on full trust for the certificate in the settings.</p>
+</li>
+<li><p>Close the browser, open it again and go to Steward. There must be no warning.</p>
+</li>
+</ol>
+<p>When the certificate of Steward is renewed, the devices need nothing: the authority stays the same.</p>
+<h3 id="the-steward-cert-command">The steward-cert command</h3>
+<p>Use this command as root. It works on the certificate in <code>/etc/steward/tls</code>.</p>
+<div class="table c2"><table><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>steward-cert check steward.example.lan</code></td><td>Says whether the certificate fits the name, and until when it is valid</td></tr><tr><td><code>steward-cert install steward.example.lan CERT KEY</code></td><td>Checks a certificate with its chain and the private key, and puts them in place</td></tr><tr><td><code>steward-cert local steward.example.lan</code></td><td>Signs a new certificate with the authority of this machine. Makes the authority if there is none</td></tr><tr><td class="key"><code>steward-cert renew</code></td><td>Renews a certificate of that authority if it ends within 30 days</td></tr></tbody></table></div>
+<p><code>install</code> refuses a certificate that has expired, that is for another name, or that does not belong to the key. A running Steward reads the new certificate at once, without a restart, so running chats continue.</p>
+<h3 id="renew-automatically">Renew automatically</h3>
+<div class="table c2"><table><thead><tr><th>Certificate</th><th>Renewal</th></tr></thead><tbody><tr><td class="key"><code>local</code></td><td>A certificate is valid for 397 days. The timer <code>steward-cert.timer</code> looks once a week, and renews it when it ends within 30 days. The installer switches this on</td></tr><tr><td class="key"><code>certbot</code></td><td>Certbot renews the certificate, and the installer has made a script that gives the new one to Steward</td></tr><tr><td class="key"><code>files</code></td><td>You arrange this yourself: let your program run <code>steward-cert install</code> after each renewal</td></tr></tbody></table></div>
+<p>If you installed by hand and use your own authority, switch on the timer:</p>
+<pre><code class="lang-bash">cd /opt/steward/app
+install -m 0644 deploy/steward-cert.service deploy/steward-cert.timer /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now steward-cert.timer</code></pre>
+<p>If you run certbot yourself, save this script as <code>/etc/letsencrypt/renewal-hooks/deploy/steward</code>, and make it executable. Another program for certificates can use the same command:</p>
+<pre><code class="lang-bash">#!/bin/sh
+exec /usr/local/sbin/steward-cert install steward.example.lan &quot;$RENEWED_LINEAGE/fullchain.pem&quot; &quot;$RENEWED_LINEAGE/privkey.pem&quot;</code></pre>
+<p>The status page gives a warning 7 days before the certificate ends, and an error on the last day.</p>
+<h2 id="network-and-firewall"><span class="num">13.8</span> Network and firewall</h2>
+<ul>
+<li><strong>Only open port 443, and only for the home network and the VPN.</strong> Do not forward the port from the internet.</li>
+<li>Steward has its own check as well. It answers only the machine itself and the networks in <code>network.lan_cidrs</code> and <code>network.vpn_cidrs</code>. Any other address gets <strong>No access from this network.</strong></li>
+<li><strong>Do not put a proxy in front of Steward.</strong> Steward would then see the address of the proxy for every visitor, and could no longer tell the networks apart.</li>
+<li>For access outside the house, use a VPN such as WireGuard. Add its network to <code>vpn_cidrs</code>; see <a class="ref" href="/help/configuration-reference#allow-a-vpn-network">Allow a VPN network</a>.</li>
+<li>Your local DNS server must know the host name.</li>
+</ul>
+<p>Steward itself needs these connections to the outside:</p>
+<div class="table c3"><table><thead><tr><th>To</th><th>Port</th><th>For</th></tr></thead><tbody><tr><td>Anthropic</td><td>443</td><td>Claude Code and the use of your subscription</td></tr><tr><td>Your machines</td><td>22</td><td>SSH</td></tr><tr><td>Push services of the browser makers</td><td>443</td><td>Browser notifications, if you use them</td></tr><tr><td>Other services that you configure</td><td>depends</td><td>Optional parts</td></tr></tbody></table></div>
+<p>An example with nftables on the Steward machine:</p>
+<pre><code class="lang-text">table inet filter {
+  chain input {
+    type filter hook input priority 0; policy drop;
+    iif &quot;lo&quot; accept
+    ct state established,related accept
+    meta l4proto { icmp, ipv6-icmp } accept
+    ip saddr { 192.0.2.0/24, 198.51.100.0/24 } tcp dport { 22, 443 } accept
+  }
+}</code></pre>
+<aside class="box warning"><p class="box-title">Warning</p><p>Test firewall rules while you still have another way in, for example the console of the virtual machine.</p>
+</aside>
+<h2 id="optional-parts"><span class="num">13.9</span> Optional parts</h2>
+<p>Everything here can be added later. After each change of the configuration, run <code>steward config check</code> and <code>steward restart</code>.</p>
+<h3 id="terminal">Terminal</h3>
+<p>The installer sets up the terminal, unless you used <code>--no-terminal</code>. To add it by hand: the page <strong>Terminal</strong> needs the programs <code>tmux</code> and <code>ttyd</code> and two extra services. Put <code>ttyd</code> in <code>/usr/local/bin</code>.</p>
+<pre><code class="lang-bash">apt install tmux
+cd /opt/steward/app
+install -m 0755 deploy/claude-tmux-start deploy/claude-terminal /usr/local/sbin/
+install -m 0644 deploy/claude-tmux.service deploy/claude-ttyd.service /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now claude-tmux claude-ttyd</code></pre>
+<p>To see the two services on the status page, add <code>&quot;claude-tmux&quot;</code> and <code>&quot;claude-ttyd&quot;</code> to <code>server.status_services</code>. Without these parts, the rest of Steward works, and the page says that the terminal cannot be reached.</p>
+<h3 id="ssh-keys-per-machine">SSH keys per machine</h3>
+<p>A separate key per machine, and if you like per purpose, lets you take away access to one machine without touching the others. Run the helper script as the user <code>steward</code>. <code>NODE</code> is the path of Node.js, which you find in <code>/etc/steward/env</code>; after the installer it is often <code>/opt/steward/node/bin/node</code>:</p>
+<pre><code class="lang-bash">su - steward
+NODE=/opt/node/bin/node bash /opt/steward/app/bin/ssh-keys-per-target.sh list
+NODE=/opt/node/bin/node bash /opt/steward/app/bin/ssh-keys-per-target.sh generate nas
+NODE=/opt/node/bin/node bash /opt/steward/app/bin/ssh-keys-per-target.sh generate nas_backup</code></pre>
+<p><code>list</code> shows which key each machine uses, <code>generate</code> makes a key, and <code>config</code> shows a matching SSH configuration. Then add the public key to the other machine. See <a class="ref" href="/help/configuration-reference#ssh-keys">SSH keys</a> for the order in which Steward looks for a key.</p>
+<h3 id="machine-list">Machine list</h3>
+<p>The installer does not set up this part. Steward recognises the machines in <code>targets.toml</code>. With the machine list, it also recognises other devices and the guests of a Proxmox host, so that the permission window can name them. The list is made by root every night at 02:20.</p>
+<pre><code class="lang-bash">cd /opt/steward/app
+install -m 0755 deploy/helpers/steward-machines /usr/local/sbin/
+install -m 0644 deploy/config/machines.example.toml /etc/steward/machines.toml
+install -m 0644 deploy/steward-machines.service deploy/steward-machines.timer /etc/systemd/system/
+systemctl daemon-reload</code></pre>
+<p>Edit <code>/etc/steward/machines.toml</code>:</p>
+<pre><code class="lang-toml">[proxmox]
+ssh = &quot;root@192.0.2.240&quot;
+
+[[machine]]
+name = &quot;workstation&quot;
+ip = [&quot;192.0.2.200&quot;]
+hostnames = [&quot;workstation&quot;]</code></pre>
+<p>For the part <code>[proxmox]</code>, root needs an SSH key for that host and must have connected to it once. Then test the list and switch it on:</p>
+<pre><code class="lang-bash">steward-machines --dry-run
+systemctl enable --now steward-machines.timer
+systemctl start steward-machines</code></pre>
+<p>If a source cannot be reached, the old list stays. Steward ignores the list if anyone other than root can change it.</p>
+<h3 id="backup-target">Backup target</h3>
+<p>Steward makes a backup every night. To copy it to another machine, such as the NAS:</p>
+<ol>
+<li><p>On the NAS, install the programs from the folder <code>deploy/remote</code> of the release: <code>steward-backup-root</code> in <code>/usr/local/sbin</code>, <code>steward-backup-ssh</code> in <code>/usr/local/bin</code>, the settings file as <code>/etc/default/steward-target</code>, and the sudoers file as <code>/etc/sudoers.d/steward-target</code> (check it first with <code>visudo -cf</code>).</p>
+</li>
+<li><p>In <code>/etc/default/steward-target</code>, set the folder for the backups (<code>BACKUP_DIR</code>), its owner (<code>BACKUP_OWNER</code>) and how many to keep (<code>BACKUP_KEEP</code>). If the folder is on a separate disk, also set <code>BACKUP_MOUNT</code>: without that disk, no backup is written.</p>
+</li>
+<li><p>On the Steward machine, make the key <code>nas_backup</code> as described above. In the file <code>authorized_keys</code> on the NAS, let this key start only <code>steward-backup-ssh</code>:</p>
+<pre><code class="lang-text">restrict,command=&quot;/usr/local/bin/steward-backup-ssh&quot; ssh-ed25519 AAAA… steward</code></pre>
+</li>
+<li><p>Add to the configuration of Steward:</p>
+<pre><code class="lang-toml">[backup]
+target = &quot;nas&quot;
+path = &quot;/srv/backup/steward&quot;
+time = &quot;03:30&quot;
+keep = 21</code></pre>
+</li>
+<li><p>After the restart, choose <strong>Back up now</strong> on the page <strong>Status</strong>, and check that the backup arrives.</p>
+</li>
+</ol>
+<p>What a backup contains and how to restore it, is in <a class="ref" href="/help/maintenance-and-recovery#back-up">Maintenance and recovery</a>.</p>
+<h3 id="browser-notifications-and-other-channels">Browser notifications and other channels</h3>
+<p>Browser notifications need only a contact address for the push services:</p>
+<pre><code class="lang-toml">[notify.push]
+vapid_subject = &quot;mailto:admin@example.lan&quot;</code></pre>
+<p>Each administrator then switches notifications on per device in <a class="ref" href="/help/settings">Settings</a>. For ntfy, Telegram, Gotify or a webhook, make a channel; see <a class="ref" href="/help/configuration-reference#add-a-notification-channel">Add a notification channel</a>.</p>
+<h3 id="home-assistant">Home Assistant</h3>
+<p>Steward can start a script in Home Assistant, for example to send a message to your telephone. In Home Assistant, make a script and a long-lived access token. Save the token as the credential <code>ha-token</code> (see <a class="ref" href="/help/configuration-reference#credentials">Credentials</a>), and add:</p>
+<pre><code class="lang-toml">[notify.ha]
+url = &quot;https://homeassistant.example.lan&quot;
+script = &quot;steward_message&quot;</code></pre>
+<h3 id="issue-tracker">Issue tracker</h3>
+<p>With a Forgejo server, users can report a bug or request a feature from the menu. Make an access token that has only the permission to write issues, save it as the credential <code>forgejo-token</code>, and add:</p>
+<pre><code class="lang-toml">[forgejo]
+url = &quot;https://git.example.lan&quot;
+repos = [&quot;homelab/steward&quot;]</code></pre>
+<p>If Forgejo uses a certificate of your own authority, also set <code>ca_file</code>.</p>
+<h3 id="voice">Voice</h3>
+<p>The microphone button appears when you name a speech-to-text server, for example a whisper server on your own network. The recording goes to that server only.</p>
+<pre><code class="lang-toml">[voice]
+stt_url = &quot;http://192.0.2.200:9000/inference&quot;</code></pre>
+<h3 id="local-model">Local model</h3>
+<p>Steward can start and use a language model on your own machine with a graphics card, through the program <code>llama-server</code>. On that machine, install <code>steward-llm</code> from <code>deploy/remote</code> in <code>/usr/local/sbin</code>, and fill in the <code>LLM_</code> lines in <code>/etc/default/steward-target</code>. In the configuration of Steward, add one section per model:</p>
+<pre><code class="lang-toml">[local_llm]
+target = &quot;workstation&quot;
+url = &quot;http://192.0.2.200:8080&quot;
+models_dir = &quot;/srv/llm&quot;
+run_user = &quot;llm&quot;
+
+[local_llm.model.example-7b]
+label = &quot;Example 7B&quot;
+script = &quot;start-example.sh&quot;
+log = &quot;llama-server-example.log&quot;
+vram_mib = 6144</code></pre>
+<p>Only administrators can use the local model. See <a class="ref" href="/help/terminal-local-model-and-developer-tools">Terminal, local model and developer tools</a>.</p>
+<h2 id="verify-the-installation"><span class="num">13.10</span> Verify the installation</h2>
+<ol>
+<li><p>Check the configuration and the service:</p>
+<pre><code class="lang-bash">steward config check
+systemctl status steward
+journalctl -u steward -n 50</code></pre>
+</li>
+<li><p>Ask whether the service is healthy. This works without signing in, from a permitted network:</p>
+<pre><code class="lang-bash">curl https://steward.example.lan/healthz</code></pre>
+<p>The answer contains <code>&quot;ok&quot;:true</code> and the version.</p>
+</li>
+<li><p>Sign in as administrator, open <strong>Status</strong> from the menu, and look at every line. A line with ✓ is in order, <code>!</code> needs attention, ✗ is an error, and – means that the part is off.</p>
+<figure class="desk" id="figure-13-6"><a class="zoom" href="/help/img/f24719a10a5768c7/13-install/status.webp"><img src="/help/img/f24719a10a5768c7/13-install/status.webp" alt="The status page of a healthy installation: every line has a check mark, and the local model is off." width="1008" height="1521" loading="lazy"></a><figcaption><b>Figure 13.6</b> The status page of a healthy installation: every line has a check mark, and the local model is off.</figcaption></figure>
+</li>
+<li><p>On the same page, choose <strong>Run the CLI smoke test</strong>. Steward starts Claude Code once and checks that it asks for permission as it should.</p>
+</li>
+<li><p>If the line <strong>Claude transcripts</strong> gives a warning, choose <strong>Set to 365 days</strong>. Otherwise Claude Code deletes old conversations after 30 days, and you can then no longer rewind or fork them.</p>
+</li>
+<li><p>Start a chat, and ask &quot;What is the name of this machine?&quot;. An answer means that Claude Code and your subscription work.</p>
+</li>
+<li><p>Ask in a chat on level <strong>Strict</strong> for something on one of your machines. The permission window must appear and name the right machine.</p>
+</li>
+</ol>
+<aside class="box note"><p class="box-title">Note</p><p>The line <strong>Claude CLI program</strong> normally gives a warning, because the installer of Claude Code puts the program in the home folder of the user <code>steward</code>. A chat could then replace it. If you want to exclude this, install a copy that belongs to root, and name it in <code>paths.claude.bin</code>. You then have to update that copy yourself.</p>
+</aside>
+<p>If something does not work, go to <a class="ref" href="/help/troubleshooting#for-administrators">Troubleshooting</a>.</p>

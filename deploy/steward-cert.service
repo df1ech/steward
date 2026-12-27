@@ -1,0 +1,12 @@
+# Runs deploy/steward-cert as root (install as /etc/systemd/system/steward-cert.service).
+[Unit]
+Description=Renew the certificate of Steward's local authority
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/steward-cert renew
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/etc/steward/tls
+ProtectHome=yes
+PrivateTmp=yes

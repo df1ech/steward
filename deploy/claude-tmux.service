@@ -1,0 +1,33 @@
+# Example unit: creates the tmux session "claude" if it does not exist, as OS user `steward`.
+# The tmux socket is kept in TMUX_TMPDIR=/var/lib/steward (same value in all three units), so PrivateTmp is harmless.
+[Unit]
+Description=claude-tmux: create tmux session "claude" if missing
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=steward
+Group=steward
+Environment=HOME=/home/steward TERM=xterm-256color LANG=C.UTF-8 TMUX_TMPDIR=/var/lib/steward
+WorkingDirectory=/home/steward
+ExecStart=/usr/local/sbin/claude-tmux-start
+# Do NOT close the tmux server when this unit stops.
+KillMode=process
+# Hardening as in steward.service: sudo works in the sessions (so no NoNewPrivileges) and Claude Code runs in them.
+# The same in claude-tmux.service and claude-ttyd.service, because either may be the one that starts the tmux server.
+# No PrivateDevices here: another session of this tmux server may hold a serial port (deploy/examples/serial-console).
+CapabilityBoundingSet=CAP_SETUID CAP_SETGID CAP_AUDIT_WRITE CAP_SYS_RESOURCE CAP_CHOWN CAP_FOWNER CAP_DAC_OVERRIDE
+ProtectSystem=full
+ProtectHome=read-only
+PrivateTmp=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+ReadWritePaths=/home/steward /var/lib/steward
+
+[Install]
+WantedBy=multi-user.target

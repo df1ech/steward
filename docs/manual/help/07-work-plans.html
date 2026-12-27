@@ -1,0 +1,280 @@
+<p>A work plan divides a large job into steps that Claude carries out one by one, or side by side. This chapter shows how to have a plan made, check it, start it with the right permissions, follow it, and change it while it runs.</p>
+<h2 id="what-a-work-plan-is"><span class="num">7.1</span> What a work plan is</h2>
+<p>A work plan is a text file with a list of items. Steward gives each item its own <em>sub-chat</em>: a separate chat below the main chat. An item starts with only the plan&#39;s general information and its own task. So Claude does not have to remember the whole job, and one long chat does not fill up.</p>
+<p>Use a work plan when:</p>
+<ul>
+<li>the job has several parts that you can describe separately;</li>
+<li>parts can run at the same time;</li>
+<li>the job takes hours, or has to go on while you are away;</li>
+<li>you want a report of each part.</li>
+</ul>
+<p>For a small job, an ordinary chat is quicker and uses less of your limit. If you only want to approve the approach first, use the level <strong>Plan first</strong>; see <a class="ref" href="/help/permissions-and-safety#approving-a-plan">Approving a plan</a>.</p>
+<p>The way from idea to result:</p>
+<ol>
+<li>Ask Claude for a plan.</li>
+<li>Read it, and change what you want.</li>
+<li>Start it and choose what it may do.</li>
+<li>Answer the questions of the items, or let it run.</li>
+<li>Read the summary and the reports.</li>
+</ol>
+<p>Work plans do not run on the local model.</p>
+<h2 id="asking-claude-for-a-plan"><span class="num">7.2</span> Asking Claude for a plan</h2>
+<ol>
+<li>Switch on <strong>📋 Work plan</strong> above the input box.</li>
+<li>Describe the job: the goal, the machines, and what must not happen.</li>
+<li>Claude investigates and writes the plan. When it is ready, a line in the chat says so.</li>
+<li>Choose <strong>📂 Open work plan in new chat</strong>.</li>
+</ol>
+<figure class="desk" id="figure-7-1"><a class="zoom" href="/help/img/13a822bb1afc5bde/07b-run/ready.webp"><img src="/help/img/13a822bb1afc5bde/07b-run/ready.webp" alt="Claude has written a plan; the button under the last line opens it." width="1920" height="1200" loading="lazy"></a><figcaption><b>Figure 7.1</b> Claude has written a plan; the button under the last line opens it.</figcaption></figure>
+<p>A new chat opens with a summary: the general information, the items, and for each item what it waits for. This chat becomes the <em>main chat</em> of the plan. Nothing runs yet.</p>
+<figure class="desk" id="figure-7-2"><a class="zoom" href="/help/img/5b4a22494cd90e94/07b-run/summary.webp"><img src="/help/img/5b4a22494cd90e94/07b-run/summary.webp" alt="The summary of a plan in its own chat, with the start button at the bottom right." width="1500" height="1389" loading="lazy"></a><figcaption><b>Figure 7.2</b> The summary of a plan in its own chat, with the start button at the bottom right.</figcaption></figure>
+<p>Read the items. Then choose <strong>▶ Start work plan</strong>, or first change the plan on the <a class="ref" href="#the-work-plans-page">Work plans page</a>.</p>
+<p>If you say clearly that Claude must start the plan too (&quot;make a plan and start it&quot;), the new chat is opened for you and <strong>↗ Open chat</strong> takes you there. You still choose the access first, unless the plan is <a class="ref" href="#unattended-plans">unattended</a> and the chat already has enough access.</p>
+<p>Plans that exist already do not need the switch. Ask, for example, &quot;open the work plan web-server-upgrade&quot;.</p>
+<div class="phone-sec"><div class="phone-text"><h3 id="asking-claude-for-a-plan-on-the-phone" class="phone-head">On the phone</h3>
+<p><strong>📋 Work plan</strong> is behind ⚙ next to the input box. The dot on ⚙ shows that something is switched on there. The rest is the same.</p>
+
+</div><figure class="phone" id="figure-7-3"><a class="zoom" href="/help/img/43b4ee7d942a8447/07b-run/ready-phone.webp"><img src="/help/img/43b4ee7d942a8447/07b-run/ready-phone.webp" alt="The finished plan on the phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 7.3</b> The finished plan on the phone.</figcaption></figure></div>
+<h2 id="the-work-plans-page"><span class="num">7.3</span> The Work plans page</h2>
+<p>Open ☰ and choose <strong>Work plans</strong>. You see all plans, with the state, the number of finished items and the date of the last change. The numbered circles are the items; a ✓ is a finished one. Type in <strong>Filter by name or title</strong> to find a plan.</p>
+<figure class="desk" id="figure-7-4"><a class="zoom" href="/help/img/84a894164f0f92df/07a-page/list.webp"><img src="/help/img/84a894164f0f92df/07a-page/list.webp" alt="The list of work plans." width="1092" height="908" loading="lazy"></a><figcaption><b>Figure 7.4</b> The list of work plans.</figcaption></figure>
+<p>Choose a plan to open it.</p>
+<figure class="desk" id="figure-7-5"><a class="zoom" href="/help/img/4914f8afbeea0b96/07a-page/plan.webp"><img src="/help/img/4914f8afbeea0b96/07a-page/plan.webp" alt="An open plan." width="1092" height="1707" loading="lazy"></a><figcaption><b>Figure 7.5</b> An open plan.</figcaption></figure>
+<ol>
+<li><strong>▶ Start work plan</strong> opens a new main chat with the window for the access. It is off when the plan has errors, is running, or has no open items.</li>
+<li><strong>✎ Edit</strong> opens the text of the plan.</li>
+<li><strong>⇄ Diff</strong> compares the plan with an earlier version. It is off as long as there is none.</li>
+<li><strong>🔍 Gemini Review</strong> has the plan checked by another model; see <a class="ref" href="#a-review-by-gemini">A review by Gemini</a>.</li>
+<li><strong>Reload</strong> reads the file again.</li>
+<li><strong>▦ Board</strong> shows the items as cards; see <a class="ref" href="#the-board">The board</a>.</li>
+<li>The dot of an item shows its state: open, busy, ready, or failed or stopped. Point at it to read the state.</li>
+</ol>
+<p><strong>← All work plans</strong> goes back to the list. <strong>↗ Main chat</strong> appears when the plan has a main chat.</p>
+<p>After a run, an item also shows <strong>↗ sub-chat</strong>, its result, and how full its chat became (&quot;peak 90k&quot;). &quot;2× compacted&quot; means that the chat was summarised twice on the way. <strong>⚠ load estimate too low</strong> appears above 200,000 tokens: divide such an item next time.</p>
+<p>A line with ℹ names the items that have no <code>Check:</code> line, so that Steward cannot verify their result itself. This is only information.</p>
+<h3 id="editing-a-plan">Editing a plan</h3>
+<p>Choose <strong>✎ Edit</strong>, change the text and choose <strong>Save</strong>, or press <kbd>Ctrl</kbd>+<kbd>S</kbd>. <strong>Cancel</strong> leaves the text as it was.</p>
+<figure class="desk" id="figure-7-6"><a class="zoom" href="/help/img/9604b9bbcb0b60fd/07a-page/edit.webp"><img src="/help/img/9604b9bbcb0b60fd/07a-page/edit.webp" alt="The editor." width="1041" height="1115" loading="lazy"></a><figcaption><b>Figure 7.6</b> The editor.</figcaption></figure>
+<ul>
+<li>Every save keeps the previous version.</li>
+<li>If Claude or a running plan changed the file in the meantime, Steward does not overwrite it. Copy your change, choose <strong>Reload</strong> and make it again.</li>
+<li>A plan can be up to 512 kB. An empty plan, or a text with something that looks like a password or key, is refused.</li>
+<li>A plan that already contains such a secret is shown with the secret hidden, and cannot be edited here.</li>
+</ul>
+<h3 id="comparing-versions">Comparing versions</h3>
+<p>Choose <strong>⇄ Diff</strong> and pick a version under <strong>Compare with</strong>. Red lines were removed, green lines were added.</p>
+<figure class="desk" id="figure-7-7"><a class="zoom" href="/help/img/ab0b968c92d5beb9/07a-page/diff.webp"><img src="/help/img/ab0b968c92d5beb9/07a-page/diff.webp" alt="The difference with the previous version." width="1041" height="932" loading="lazy"></a><figcaption><b>Figure 7.7</b> The difference with the previous version.</figcaption></figure>
+<p>To go back to an older version by hand, copy the lines you need from the comparison into the editor.</p>
+<h3 id="errors-in-a-plan">Errors in a plan</h3>
+<p>Steward checks every plan. As long as there are errors, the plan cannot start.</p>
+<figure class="desk" id="figure-7-8"><a class="zoom" href="/help/img/fa8107796c2c3113/07a-page/lint.webp"><img src="/help/img/fa8107796c2c3113/07a-page/lint.webp" alt="A plan with two errors." width="1041" height="969" loading="lazy"></a><figcaption><b>Figure 7.8</b> A plan with two errors.</figcaption></figure>
+<p>Each line names the item and what is wrong. Correct the text, or ask Claude to do it. <a class="ref" href="#the-plan-file">The plan file</a> explains every line.</p>
+<h3 id="the-board">The board</h3>
+<p><strong>▦ Board</strong> shows the items in four columns: <strong>Busy</strong>, <strong>Waiting for you</strong>, <strong>Ready</strong> and <strong>Failed or stopped</strong>. The board follows a running plan by itself.</p>
+<figure class="desk" id="figure-7-9"><a class="zoom" href="/help/img/6196cba7ae6537ca/07b-run/board.webp"><img src="/help/img/6196cba7ae6537ca/07b-run/board.webp" alt="The board of a running plan: item 2 waits for permission." width="1041" height="857" loading="lazy"></a><figcaption><b>Figure 7.9</b> The board of a running plan: item 2 waits for permission.</figcaption></figure>
+<p>A card shows the model, the time, the tokens used and the result. Choose a card to open the sub-chat. Items that have not started are not on the board. Choose <strong>▦ Board</strong> again to return to the text.</p>
+<aside class="box note"><p class="box-title">Note</p><p>A person with the <code>user</code> role can read plans, compare versions and start a plan. <strong>✎ Edit</strong> is missing, and only an administrator can start a Gemini review.</p>
+</aside>
+<h3 id="the-work-plans-page-on-the-phone" class="phone-head">On the phone</h3>
+<p>The page is the same, with the buttons in two columns. On the board, the columns are below each other.</p>
+<div class="images n2"><figure class="phone" id="figure-7-10"><a class="zoom" href="/help/img/91d4608bb378ae9e/07a-page/list-phone.webp"><img src="/help/img/91d4608bb378ae9e/07a-page/list-phone.webp" alt="The list on the phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 7.10</b> The list on the phone.</figcaption></figure><figure class="phone" id="figure-7-11"><a class="zoom" href="/help/img/fb60b7be580fb427/07b-run/board-phone.webp"><img src="/help/img/fb60b7be580fb427/07b-run/board-phone.webp" alt="The board on the phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 7.11</b> The board on the phone.</figcaption></figure></div>
+<h2 id="the-plan-file"><span class="num">7.4</span> The plan file</h2>
+<p>You do not have to write a plan yourself; Claude does it. This section helps you to read one, and to change one line with confidence.</p>
+<p>Plans are text files whose names end in <code>.md</code>, in the work plans folder of the server. This is a complete example:</p>
+<pre><code class="lang-markdown"># Clean up the NAS
+
+Goal: at least 25% free space on the NAS, without losing a photo.
+The photos are in /srv/photos. Never delete anything that has no copy.
+
+Total: ~1.6 M
+Machines: NAS, steward
+Unattended: no
+Level: reading free
+
+- [ ] Measure which folders use the most space
+  After: none
+  Load: small (~0.1 M) · subchat
+  Machines: NAS (read)
+- [ ] Find duplicate photos and list them
+  Compare the contents of the files, not only the names.
+  After: 1
+  Load: large (~0.8 M) · subchat
+  Machines: NAS (read)
+- [ ] Write a script that moves duplicates to /srv/trash
+  After: 1
+  Load: medium (~0.4 M) · subchat
+  Machines: steward
+  Kind: code
+  Model: opus high - a mistake here can cost photos
+  Check: test -s /home/steward/homelab/scripts/move-duplicates.sh @steward
+- [ ] Run the script and check the result
+  After: 2, 3
+  Load: small (~0.2 M) · subchat
+  Machines: NAS
+- [ ] Describe the new layout in the notes
+  After: 4
+  Load: small (~0.1 M) · bundle
+  Machines: steward</code></pre>
+<h3 id="the-head-of-the-plan">The head of the plan</h3>
+<p>The first line is the title. Everything between the title and the first item is the <em>context</em>: every item reads it. Put the goal, the facts and the limits there, in at most 24,000 characters. These lines in the head have a special meaning. All of them are optional.</p>
+<div class="table c3"><table><thead><tr><th>Line</th><th>Meaning</th><th>Dutch word that also works</th></tr></thead><tbody><tr><td class="key"><code>Total: ~1.6 M</code></td><td>Estimate for the whole plan, in millions of tokens. Used when the items have no estimate.</td><td>–</td></tr><tr><td class="key"><code>Machines: NAS, steward</code></td><td>Machines that the plan needs in general. They appear in the access window.</td><td>–</td></tr><tr><td><code>Unattended: yes</code> or <code>no</code></td><td><code>yes</code>: nobody will answer questions; see <a class="ref" href="#unattended-plans">Unattended plans</a>.</td><td><code>Onbewaakt: ja</code> or <code>nee</code></td></tr><tr><td><code>Level: strict</code>, <code>reading free</code> or <code>everything free</code></td><td>The permission level the plan is meant for. It can make the level stricter at the start, never freer.</td><td><code>Niveau: streng</code>, <code>lezen vrij</code>, <code>alles vrij</code></td></tr><tr><td><code>Retry at end: yes</code> or <code>no</code></td><td><code>yes</code>: in an unattended plan, failed items get one more chance at the end.</td><td><code>Opnieuw bij einde: ja</code> or <code>nee</code></td></tr><tr><td class="key"><code>Worktree: /path/to/repository</code></td><td>For code in Git: each item works in its own copy of this repository.</td><td>–</td></tr></tbody></table></div>
+<p>Other lines, such as <code>Go:</code> with what you have agreed to, have no effect of their own. The items read them like the rest of the context. A Gemini review never changes a <code>Go:</code> line.</p>
+<h3 id="the-items">The items</h3>
+<p>An item begins with <code>- [ ]</code> at the start of a line. A finished item has <code>- [x]</code>. The first line is its title. The lines below it belong to the item and must be indented by two spaces.</p>
+<p>Items have no number in the file: their place is the number. If you do write a number, it must be the right one.</p>
+<div class="table c4"><table><thead><tr><th>Line</th><th>Needed</th><th>Meaning</th><th>Dutch word that also works</th></tr></thead><tbody><tr><td class="key"><code>After: 2, 3</code></td><td>yes</td><td>Starts when these items are done. Use numbers, ranges such as <code>1-4</code>, or <code>none</code>.</td><td><code>Na:</code>, <code>geen</code></td></tr><tr><td><code>Load: medium (~0.6 M) · subchat</code></td><td>yes</td><td>How heavy it is: <code>small</code>, <code>medium</code> or <code>large</code>, with an estimate in millions of tokens. <code>bundle</code> allows Steward to do small items after each other in one sub-chat; <code>subchat</code> gives it its own.</td><td><code>Last:</code>, <code>klein</code>, <code>middel</code>, <code>groot</code>, <code>bundel</code></td></tr><tr><td class="key"><code>Machines: NAS (read), steward</code></td><td>yes</td><td>The machines it touches, or <code>none</code>. <code>(read)</code> means that it only reads there.</td><td><code>(lezen)</code></td></tr><tr><td><code>Kind: code</code> or <code>admin</code></td><td>no</td><td><code>code</code>: only programming. The item then has no memory, no internet and no extra tools. Without this line it is <code>admin</code>.</td><td><code>Soort:</code>, <code>beheer</code></td></tr><tr><td class="key"><code>Model: opus high - reason</code></td><td>no</td><td>Forces the model, and if you like the effort.</td><td>–</td></tr><tr><td class="key"><code>Effort: high - reason</code></td><td>no</td><td>Forces only the effort: <code>low</code>, <code>medium</code>, <code>high</code>, <code>xhigh</code> or <code>max</code>.</td><td>–</td></tr><tr><td class="key"><code>Check: command @machine</code></td><td>no</td><td>A command that Steward runs itself when the item says it is done.</td><td><code>Controle:</code></td></tr></tbody></table></div>
+<p><strong>Items at the same time.</strong> Items that do not wait for each other can run side by side. In the example, items 2 and 3 both wait only for item 1.</p>
+<p><strong>Model.</strong> Write <code>haiku</code>, <code>sonnet</code>, <code>opus</code> or <code>fable</code>, or the full name of a model. Without the line, Steward chooses: Sonnet as a rule, Opus for difficult or risky work, Haiku for small items that only read. With only <code>Effort: xhigh</code> or <code>max</code>, it takes at least Opus. A line that Steward does not understand gives a warning, and the item uses the automatic choice.</p>
+<p><strong>Check.</strong> The command may only read, and it runs on Steward&#39;s own machine for at most two minutes. If it ends without an error, the item is done; otherwise it has failed. A check for another machine is skipped.</p>
+<aside class="box tip"><p class="box-title">Tip</p><p>A name that Steward does not know under <code>Machines:</code> is not an error, but that machine will ask for every step. Use the names from the machine list.</p>
+</aside>
+<h3 id="common-errors">Common errors</h3>
+<div class="table c2"><table><thead><tr><th>Message</th><th>What to do</th></tr></thead><tbody><tr><td>Missing &quot;After:&quot; line …</td><td>Add <code>After: none</code>, or the items it waits for.</td></tr><tr><td>&quot;After:&quot; names item …, which does not exist …</td><td>Correct the number.</td></tr><tr><td>&quot;After:&quot; forms a cycle …</td><td>Two items wait for each other. Remove one of the two.</td></tr><tr><td>Missing or malformed &quot;Load:&quot; line …</td><td>Add the line as in the example.</td></tr><tr><td>&quot;Load:&quot; has no estimate …</td><td>Add for example <code>(~0.2 M)</code>.</td></tr><tr><td>Missing &quot;Machines:&quot; line …</td><td>Add the machines, or <code>Machines: none</code>.</td></tr><tr><td>&quot;Check:&quot; can never run …</td><td>The message gives the reason. Use a command that only reads.</td></tr></tbody></table></div>
+<p>Text that is not indented, two open items with the same first line, and a context that is too long are errors as well.</p>
+<div class="phone-sec"><div class="phone-text"><h3 id="the-plan-file-on-the-phone" class="phone-head">On the phone</h3>
+<p>The file is the same everywhere. You can read and edit it on the phone on the Work plans page, but long lines wrap. For larger changes, it is easier to ask Claude.</p>
+
+</div><figure class="phone" id="figure-7-12"><a class="zoom" href="/help/img/8acf2705e8852e6a/07a-page/plan-phone.webp"><img src="/help/img/8acf2705e8852e6a/07a-page/plan-phone.webp" alt="The start of the example, as shown on the phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 7.12</b> The start of the example, as shown on the phone.</figcaption></figure></div>
+<h2 id="a-review-by-gemini"><span class="num">7.5</span> A review by Gemini</h2>
+<p>Another model often sees what Claude has missed. With <strong>🔍 Gemini Review</strong>, Steward sends the plan to Gemini, a model of Google, and lets Claude work the remarks into the plan. Do this before you start an important plan.</p>
+<aside class="box admin"><p class="box-title">Administrators only</p><p>Only an administrator can start a review, and the connection with Gemini must be set up on the server; see <a class="ref" href="/help/configuration-reference#programs-for-the-reviews">Programs for the reviews</a>.</p>
+</aside>
+<aside class="box warning"><p class="box-title">Warning</p><p>The plan goes to an external service. Steward sends a cleaned copy and refuses a plan with something that looks like a password or key. Still check that nothing private is in it.</p>
+</aside>
+<figure class="desk" id="figure-7-13"><a class="zoom" href="/help/img/259fb682415b13cc/07a-page/confirm.webp"><img src="/help/img/259fb682415b13cc/07a-page/confirm.webp" alt="The confirmation before the first review of a plan." width="1008" height="455" loading="lazy"></a><figcaption><b>Figure 7.13</b> The confirmation before the first review of a plan.</figcaption></figure>
+<p>Steward asks this once per plan in each browser. After <strong>Start</strong>, everything goes by itself:</p>
+<ol>
+<li>Gemini reads the plan and lists its findings.</li>
+<li>Claude accepts or rejects each finding, with a reason, and changes the plan.</li>
+<li>The next round begins, until Gemini has no more real remarks. There are at most five rounds of about three minutes, and there is a limit to the tokens that Claude may use.</li>
+</ol>
+<p>During the work you see the round and the time. <strong>Stop after this round</strong> ends the series when the current round is finished. You may close the page; the review goes on.</p>
+<figure class="desk" id="figure-7-14"><a class="zoom" href="/help/img/0e173b39c220c34f/07a-page/review.webp"><img src="/help/img/0e173b39c220c34f/07a-page/review.webp" alt="The result of a review of two rounds, with round 1 open." width="1035" height="1325" loading="lazy"></a><figcaption><b>Figure 7.14</b> The result of a review of two rounds, with round 1 open.</figcaption></figure>
+<p>The box at the top gives the result. Below it is a card for each round:</p>
+<ul>
+<li><strong>READY</strong> or <strong>CHANGES-NEEDED</strong> is the verdict of Gemini.</li>
+<li><strong>Findings and decisions</strong> shows which remarks were <strong>accepted</strong>, <strong>partly accepted</strong> or <strong>rejected</strong>, and why.</li>
+<li><strong>Change in the plan</strong> shows the changed lines.</li>
+<li><strong>↶ Restore</strong> puts the plan back as it was before this round.</li>
+<li><strong>Review of Gemini</strong> opens the full text.</li>
+</ul>
+<p><strong>All changes of this series (before ↔ now)</strong> shows all rounds together, with <strong>↶ Restore to before the series</strong>. Restoring also keeps the current version. <strong>Earlier rounds</strong> holds older reviews.</p>
+<div class="table c2"><table><thead><tr><th>Result</th><th>What it means for you</th></tr></thead><tbody><tr><td>Gemini: plan can be carried out without errors …</td><td>You can start. It is advice, not a guarantee.</td></tr><tr><td>Only minor points are left …, or only repeats …</td><td>The series stopped, because more rounds would not help.</td></tr><tr><td>Discussion needed: …</td><td>Claude and Gemini do not agree, or the limit was reached. Read the open findings and decide yourself.</td></tr><tr><td>The plan was changed in the meantime …</td><td>Somebody changed the plan during the review. The review is kept, the change is not.</td></tr><tr><td>The Gemini quota is used up …</td><td>Try again later.</td></tr><tr><td>⚠ The plan was changed after this review …</td><td>The review is about an older version. Start a new one if the change matters.</td></tr></tbody></table></div>
+<p>The button is off when the plan runs, has errors or contains a secret, and while another plan is being reviewed. The reason is below the buttons. At most six reviews can start in an hour.</p>
+<div class="phone-sec"><div class="phone-text"><h3 id="a-review-by-gemini-on-the-phone" class="phone-head">On the phone</h3>
+<p>Below the buttons you see the progress, with <strong>Stop after this round</strong>. Tap a round to open it.</p>
+
+</div><figure class="phone" id="figure-7-15"><a class="zoom" href="/help/img/9ccf9bb1474dadbc/07a-page/review-phone.webp"><img src="/help/img/9ccf9bb1474dadbc/07a-page/review-phone.webp" alt="A review in progress on the phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 7.15</b> A review in progress on the phone.</figcaption></figure></div>
+<h2 id="starting-a-work-plan"><span class="num">7.6</span> Starting a work plan</h2>
+<p>Choose <strong>▶ Start work plan</strong> on the Work plans page or in the main chat. The window <strong>🔐 Access for this work plan</strong> opens. Here you decide once what all items may do. Nothing runs before you choose <strong>▶ Start</strong>.</p>
+<figure class="desk" id="figure-7-16"><a class="zoom" href="/help/img/fa5d0b04a916a7ea/07b-run/access.webp"><img src="/help/img/fa5d0b04a916a7ea/07b-run/access.webp" alt="The access window with a choice per machine and a model per item." width="1026" height="1712" loading="lazy"></a><figcaption><b>Figure 7.16</b> The access window with a choice per machine and a model per item.</figcaption></figure>
+<ol>
+<li><strong>The permission level</strong> of the main chat and every item: <strong>Strict</strong>, <strong>Reading free</strong> or <strong>Everything free</strong>. The levels are explained in <a class="ref" href="/help/permissions-and-safety#permission-levels">Permission levels</a>. <strong>Everything free</strong> asks for confirmation; the choices per machine then disappear, because nothing asks any more. If the plan file asks for a freer level, you see &quot;The plan file asks for …; you decide.&quot;</li>
+<li><strong>What the plan may do on its machines</strong>:<ul>
+<li><strong>🙋 Ask per step</strong>: no extra rights; you answer each request. This is where you start.</li>
+<li><strong>✅ Everything the plan needs</strong>: all machines of the plan are free.</li>
+<li><strong>🎚 Fine-tune</strong>: you choose per machine.</li>
+</ul>
+</li>
+<li><strong>The machines</strong>, with the items that use them. With <strong>🎚 Fine-tune</strong>, move the slider to <strong>ask</strong>, <strong>read-only</strong> or <strong>free</strong>. A machine that Steward does not know has no slider: &quot;unknown name: keeps asking&quot;.</li>
+<li><strong>Where the plan will wait for you</strong> with these choices. For an unattended plan it says that those questions will be denied.</li>
+<li><strong>🧠 Model per item</strong>: the model and the effort for each item. <strong>auto</strong> leaves the choice to Steward. What the plan file says is already filled in. A choice here counts for this run only.</li>
+<li><strong>An estimate</strong>: what the plan needs, and what is left of your limits. &quot;⚠ Probably not enough left&quot; is a warning; you can still start, and the plan then waits for the next period on the way.</li>
+<li><strong>Stop a point at 2× the estimate</strong>: stops an item that uses more than twice its estimate. The plan then stops too. This is off unless you tick it.</li>
+<li><strong>Cancel choice</strong> closes the window without starting. ✕ and <kbd>Escape</kbd> do the same.</li>
+<li><strong>▶ Start</strong>.</li>
+</ol>
+<p>The small <strong>?</strong> at the top right opens <a class="ref" href="/help/getting-started#the-built-in-help">the Help</a> at this section, in a new tab; your choices stay as they are.</p>
+<p>If somebody changes the plan while the window is open, Steward shows the new plan and asks you to check your choices again.</p>
+<aside class="box tip"><p class="box-title">Tip</p><p>For a plan you know, <strong>Reading free</strong> with <strong>🎚 Fine-tune</strong> works well: free the test machine, and leave the important machines on <strong>ask</strong>.</p>
+</aside>
+<p>What you choose becomes the level and the rules of the main chat. You see them at the top of that chat, and you can change them while the plan runs; see <a class="ref" href="/help/permissions-and-safety#rules-for-a-machine">Rules for a machine</a>.</p>
+<p>A plan can run only once at the same time, and a chat can run one plan. If a plan ended early, start it again: only the open items are done.</p>
+<aside class="box note"><p class="box-title">Note</p><p>A person with the <code>user</code> role has no <strong>Everything free</strong> and no <strong>✅ Everything the plan needs</strong>, and the slider goes no further than <strong>read-only</strong>.</p>
+</aside>
+<div class="phone-sec"><div class="phone-text"><h3 id="starting-a-work-plan-on-the-phone" class="phone-head">On the phone</h3>
+<p>The choices are below each other. Scroll down for the machines, the models and <strong>▶ Start</strong>.</p>
+
+</div><figure class="phone" id="figure-7-17"><a class="zoom" href="/help/img/f3f37ebc7ff75956/07b-run/access-phone.webp"><img src="/help/img/f3f37ebc7ff75956/07b-run/access-phone.webp" alt="The access window on the phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 7.17</b> The access window on the phone.</figcaption></figure></div>
+<h2 id="following-a-running-plan"><span class="num">7.7</span> Following a running plan</h2>
+<p>Stay in the main chat to follow the plan.</p>
+<figure class="desk" id="figure-7-18"><a class="zoom" href="/help/img/9e8f6dd78347cfab/07b-run/running.webp"><img src="/help/img/9e8f6dd78347cfab/07b-run/running.webp" alt="A running plan: item 2 waits for permission, item 3 is busy." width="1920" height="1200" loading="lazy"></a><figcaption><b>Figure 7.18</b> A running plan: item 2 waits for permission, item 3 is busy.</figcaption></figure>
+<ol>
+<li>The sub-chats of the items, below the main chat. A mark shows which one is busy or waiting.</li>
+<li>The state of the plan: which items are active and whether something waits.</li>
+<li>The items as circles: done, active, failed or open.</li>
+<li><strong>⏹ Stop work plan</strong> stops the plan and the running items. Items that are not finished stay open.</li>
+<li>The requests of the items that wait for you.</li>
+</ol>
+<div class="table c2"><table><thead><tr><th>State</th><th>Meaning</th></tr></thead><tbody><tr><td>busy</td><td>Items are working.</td></tr><tr><td>waiting for you (permission)</td><td>An item asks permission; see below.</td></tr><tr><td>waiting for you (context full)</td><td>The sub-chat of an item is full. Open it and choose.</td></tr><tr><td>waiting for the usage limit</td><td>The plan goes on after the reset.</td></tr><tr><td>waiting for a restart of Steward</td><td>An item continues after the restart.</td></tr><tr><td>paused</td><td>You had an item paused.</td></tr><tr><td>no activity</td><td>An item has been silent for half an hour. Look in its sub-chat.</td></tr></tbody></table></div>
+<p>The chat gets a line for each event: ▸ started, ✓ done, ✗ failed, ■ stopped, ⏸ waiting, ↻ tried again. <strong>↗ View sub-chat</strong> opens the chat of that item.</p>
+<p>Normally at most three items run at the same time. The administrator can set another number.</p>
+<h3 id="answering-for-the-items">Answering for the items</h3>
+<p>The box &quot;⏸ … sub-chat(s) waiting for your go&quot; is above the input box. For each request you see the item, the machine and the full command.</p>
+<div class="table c2"><table><thead><tr><th>Button</th><th>What it does</th></tr></thead><tbody><tr><td><strong>Allow</strong></td><td>Allows this action, once.</td></tr><tr><td><strong>Deny</strong></td><td>Refuses it. The item looks for another way, or fails.</td></tr><tr><td><strong>Skip question</strong></td><td>For a question from Claude: goes on without an answer.</td></tr><tr><td><strong>Open sub-chat</strong></td><td>Opens the chat of the item, with the full <a class="ref" href="/help/permissions-and-safety#the-permission-window">permission window</a>.</td></tr></tbody></table></div>
+<p>In the sub-chat you have more choices, such as a rollback point first. Note that <strong>Allow everything in the whole work plan (every item, full auto)</strong> there counts for all items.</p>
+<p>If the same machine keeps asking, change the level in the main chat: it also applies to the running items. A free rule that you give the main chat counts for items that start later. Taking away a rule also counts for the running items.</p>
+<p>The <a class="ref" href="/help/permissions-and-safety#everything-that-waits-for-you">bell</a> shows these requests too, and you can receive them as <a class="ref" href="/help/notifications-and-scheduled-tasks#notifications-on-your-devices">notifications</a>.</p>
+<h3 id="in-a-sub-chat">In a sub-chat</h3>
+<p>At the top of a sub-chat you see to which plan and item it belongs. <strong>↩ to the main chat</strong> goes back.</p>
+<figure class="desk" id="figure-7-19"><a class="zoom" href="/help/img/95cc29974625aa5a/07b-run/sub.webp"><img src="/help/img/95cc29974625aa5a/07b-run/sub.webp" alt="The sub-chat of item 2, with the link to the main chat (1)." width="1920" height="1200" loading="lazy"></a><figcaption><b>Figure 7.19</b> The sub-chat of item 2, with the link to the main chat (1).</figcaption></figure>
+<p>You can type here to give the item a correction. The other items do not see it.</p>
+<h3 id="watching-along-and-going-on-by-itself">Watching along and going on by itself</h3>
+<ul>
+<li><strong>👀 Watch along</strong> shows the active sub-chat live beside the main chat.</li>
+<li><strong>🌙 Decide when full</strong>: when a sub-chat is full, Steward decides itself and the plan goes on. Without it, an item waits for your choice; after you have made room, <strong>➡ Continue the work plan</strong> lets it go on.</li>
+</ul>
+<h3 id="assistants-of-claude">Assistants of Claude</h3>
+<p>Claude can also start assistants inside one chat to do parts of the work. A block such as &quot;🤖 2 working · 1 done&quot; lists them. Choose a line to see more in the <strong>Tasks</strong> panel; see <a class="ref" href="/help/reading-answers-and-results#files-and-tasks-from-claude">Files and tasks from Claude</a>.</p>
+<h3 id="steering-and-changing-a-running-plan">Steering and changing a running plan</h3>
+<p>There are no separate buttons for this. Tell Claude in the main chat what you want, in your own words. Claude proposes the change and Steward asks your permission as usual.</p>
+<div class="table c2"><table><thead><tr><th>You say</th><th>What happens</th></tr></thead><tbody><tr><td>&quot;Tell item 3 to leave the old files alone.&quot;</td><td>The item gets the message during its work.</td></tr><tr><td>&quot;Pause item 2.&quot;</td><td>The item pauses at the end of its current turn. It keeps its place, also after a restart of Steward.</td></tr><tr><td>&quot;Let item 2 go on.&quot;</td><td>The item continues where it was.</td></tr><tr><td>&quot;Stop item 4.&quot;</td><td>Only that item stops.</td></tr><tr><td>&quot;Add an item that tests the backup, after item 3.&quot;</td><td>A new item comes at the end of the list.</td></tr><tr><td>&quot;Drop item 5.&quot;</td><td>The item is crossed out and will not run.</td></tr><tr><td>&quot;Let item 5 wait for item 4.&quot;</td><td>The order changes.</td></tr><tr><td>&quot;Item 6 should also check the log.&quot;</td><td>The text of the item changes.</td></tr><tr><td>&quot;Do item 3 again.&quot;</td><td>The item runs again in a fresh sub-chat. The old report is kept.</td></tr><tr><td>&quot;Run only one item at a time.&quot;</td><td>From 1 to 10 items at once, or &quot;default&quot;.</td></tr></tbody></table></div>
+<ul>
+<li>Item numbers never change. That is why a new item is always the last one, whatever it waits for.</li>
+<li>An item that has started cannot be rewritten, dropped or moved. Have it stopped and done again with a new text.</li>
+<li>A change that would cause an error in the plan is refused.</li>
+</ul>
+<p>If a change does not agree with what is already running, Claude shows the conflict and proposes a way out: undo the change, continue with it, or cancel. Until you have chosen, other changes are refused. Stopping is always possible.</p>
+<p>Claude can only do this in the main chat of the plan. To stop everything, use <strong>⏹ Stop work plan</strong>.</p>
+<h3 id="following-a-running-plan-on-the-phone" class="phone-head">On the phone</h3>
+<p>The requests are directly above the input box. The state of the plan, the circles and <strong>⏹ Stop work plan</strong> are behind ⚙. <strong>👀 Watch along</strong> does not exist on the phone; use <strong>↗ View sub-chat</strong>. To steer or change the plan, type or dictate your wish in the main chat.</p>
+<div class="images n2"><figure class="phone" id="figure-7-20"><a class="zoom" href="/help/img/34974167e4b9c229/07b-run/running-phone.webp"><img src="/help/img/34974167e4b9c229/07b-run/running-phone.webp" alt="A request of an item on the phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 7.20</b> A request of an item on the phone.</figcaption></figure><figure class="phone" id="figure-7-21"><a class="zoom" href="/help/img/24890239b1d31aa0/07b-run/options-phone.webp"><img src="/help/img/24890239b1d31aa0/07b-run/options-phone.webp" alt="Behind ⚙: the state of the plan and the stop button." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 7.21</b> Behind ⚙: the state of the plan and the stop button.</figcaption></figure></div>
+<h2 id="results-and-reports"><span class="num">7.8</span> Results and reports</h2>
+<p>When the last item is finished, the main chat gets a summary.</p>
+<figure class="desk" id="figure-7-22"><a class="zoom" href="/help/img/8b79e871e44f580f/07b-run/result.webp"><img src="/help/img/8b79e871e44f580f/07b-run/result.webp" alt="The summary of a finished plan." width="1500" height="639" loading="lazy"></a><figcaption><b>Figure 7.22</b> The summary of a finished plan.</figcaption></figure>
+<p>For each item you see the result, the estimate and the real use. The short answers of the items follow below it. Finished items are ticked in the plan file.</p>
+<p>Each item also writes a full report in the reports folder of the server, in a folder with the name of the plan: <code>1.md</code> for item 1, and so on. If an item ran more than once, the older reports are kept beside it. Ask Claude in the main chat, for example: &quot;What does the report of item 3 say about the errors?&quot;</p>
+<h3 id="when-an-item-fails">When an item fails</h3>
+<p>An item has failed when Claude says so, when its answer has no result, or when its <code>Check:</code> ends with an error. Then:</p>
+<ol>
+<li>Steward tries it again in a fresh sub-chat, one step higher: from Haiku to Sonnet, and from Sonnet to Opus. An item that already ran on Opus or Fable is not repeated.</li>
+<li>If it fails there too, no new items start. Items that are already running finish first.</li>
+<li>The plan ends as &quot;aborted&quot;, and the summary says which items are open and why.</li>
+</ol>
+<p>Work that a failed or stopped item had left running in the background is ended too. The chat then says &#39;The background task &quot;…&quot; was ended&#39;.</p>
+<p>Read the report or the sub-chat, solve the cause, and start the plan again. Only the open items run.</p>
+<div class="phone-sec"><div class="phone-text"><h3 id="results-and-reports-on-the-phone" class="phone-head">On the phone</h3>
+<p>The summary is in the main chat. Scroll down for the answers of the items.</p>
+
+</div><figure class="phone" id="figure-7-23"><a class="zoom" href="/help/img/d5887fe64cf074dc/07b-run/result-phone.webp"><img src="/help/img/d5887fe64cf074dc/07b-run/result-phone.webp" alt="The summary on the phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 7.23</b> The summary on the phone.</figcaption></figure></div>
+<h2 id="limits-and-waiting"><span class="num">7.9</span> Limits and waiting</h2>
+<p>Your Claude subscription has a limit per five hours and per week; see <a class="ref" href="/help/status-and-usage#session-and-weekly-limits">Session and weekly limits</a>. A work plan takes them into account.</p>
+<div class="table c2"><table><thead><tr><th>Situation</th><th>What the plan does</th></tr></thead><tbody><tr><td>The five-hour limit is used for 60% or more</td><td>One item at a time.</td></tr><tr><td>95% used, or the next item would go above it</td><td>Starts nothing new. It goes on by itself after the reset.</td></tr><tr><td>The weekly limit is at 96%</td><td>Waits for the weekly reset.</td></tr><tr><td>You use the week much faster than the time goes by (more than 10 points ahead)</td><td>One item at a time, and Sonnet instead of Opus. A model that you chose yourself stays.</td></tr><tr><td>An item reaches the limit during its work</td><td>It pauses, and goes on in the same sub-chat after the reset.</td></tr></tbody></table></div>
+<p>You do not have to do anything. The line in the chat gives the time of the reset. The percentages are the defaults; an administrator can change them.</p>
+<h3 id="waiting-too-long">Waiting too long</h3>
+<p>Steward also watches for an item that seems to hang. After half an hour without activity you get a ⚠ line. If a wait inside an item can never end, a line with 🔎 says so, and Steward may start a separate chat that investigates without changing anything. Steward stops nothing for this reason in a plan that you watch. You decide.</p>
+<h3 id="after-a-restart-of-steward">After a restart of Steward</h3>
+<p>A running plan goes on after a restart. The items continue in their own sub-chats, and what was paused or waiting stays so. If Steward restarts more than five times in ten minutes, it stops trying. The chat then tells you to check what the items did, and to start the plan again.</p>
+<h2 id="unattended-plans"><span class="num">7.10</span> Unattended plans</h2>
+<p>An unattended plan runs without you, for example at night. Its head contains <code>Unattended: yes</code>.</p>
+<div class="table c3"><table><thead><tr><th>Situation</th><th>Normal plan</th><th>Unattended plan</th></tr></thead><tbody><tr><td>An item asks permission</td><td>waits for you</td><td>denied at once</td></tr><tr><td>A sub-chat is full</td><td>waits for you, unless <strong>🌙 Decide when full</strong> is on</td><td>Steward decides</td></tr><tr><td>An item fails, also after the new attempt</td><td>the plan stops</td><td>only the items that wait for it are skipped</td></tr><tr><td>An item is silent for half an hour</td><td>a ⚠ line</td><td>stopped and resumed once; after that it fails</td></tr><tr><td>An answer without a result</td><td>failed</td><td>Claude gets one more turn to finish</td></tr></tbody></table></div>
+<p>With <code>Retry at end: yes</code>, the failed items get another chance when everything else is done.</p>
+<p>Because questions are denied, the access must be right <strong>before</strong> the start. Look at the line under the machines in the access window: &quot;⚠ This plan runs unattended: with this choice every question of its items is denied on …&quot;. Free those machines, or accept that these items may fail.</p>
+<p>When you tell Claude to start an unattended plan, it starts at once if the access is sufficient. If not, it waits with a ⚠ line for your choice in the access window.</p>
+<aside class="box warning"><p class="box-title">Warning</p><p>An unattended plan does what it may do without anybody watching. Free only the machines it needs, have the plan write to a test machine first, and make sure there is a recent backup.</p>
+</aside>
+<p>Switch on <a class="ref" href="/help/notifications-and-scheduled-tasks#notifications-on-your-devices">notifications</a> to hear when the plan is finished or something goes wrong.</p>
+<div class="phone-sec"><div class="phone-text"><h3 id="unattended-plans-on-the-phone" class="phone-head">On the phone</h3>
+<p>You start and follow an unattended plan in the same way. Check the ⚠ line in the access window, below the machines, before you tap <strong>▶ Start</strong>.</p>
+
+</div><figure class="phone" id="figure-7-24"><a class="zoom" href="/help/img/24d59e62b33fd334/07c-unattended/access-phone.webp"><img src="/help/img/24d59e62b33fd334/07c-unattended/access-phone.webp" alt="The warning for an unattended plan on the phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 7.24</b> The warning for an unattended plan on the phone.</figcaption></figure></div>

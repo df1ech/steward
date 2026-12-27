@@ -1,0 +1,10 @@
+# Every night (install as /etc/systemd/system/steward-machines.timer).
+[Unit]
+Description=Machine list for Steward every night
+
+[Timer]
+OnCalendar=*-*-* 02:20:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

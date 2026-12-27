@@ -1,0 +1,188 @@
+<p>This chapter explains every field on the <strong>Settings</strong> page: what it does, its default, which values are allowed, when a change takes effect, and whether it counts for this browser or for everyone. The <strong>Notifications</strong> and <strong>Scheduling</strong> tabs have <a class="ref" href="/help/notifications-and-scheduled-tasks">a chapter of their own</a>.</p>
+<h2 id="the-settings-page"><span class="num">8.1</span> The Settings page</h2>
+<p>Open ☰ at the top right and choose <strong>Settings</strong>.</p>
+<aside class="box admin"><p class="box-title">Administrators only</p><p>Only an account with the <code>admin</code> role can open this page. For a <code>user</code> the menu item is missing, and the address leads back to the chat. See <a class="ref" href="#what-a-user-can-see-and-do">What a user can see and do</a>.</p>
+</aside>
+<figure class="desk" id="figure-8-1"><a class="zoom" href="/help/img/f1e2d42a77c7be75/08a-settings/general.webp"><img src="/help/img/f1e2d42a77c7be75/08a-settings/general.webp" alt="The Settings page with the General tab open." width="1041" height="851" loading="lazy"></a><figcaption><b>Figure 8.1</b> The Settings page with the General tab open.</figcaption></figure>
+<ol>
+<li>Your account, the network you came in through, your address, and the time until which this session is valid.</li>
+<li>The five tabs: <strong>General</strong>, <strong>Security</strong>, <strong>Notifications</strong>, <strong>Connections</strong> and <strong>Scheduling</strong>. Steward opens the tab you used last in this browser. With a tab selected, <kbd>←</kbd>, <kbd>→</kbd>, <kbd>Home</kbd> and <kbd>End</kbd> move between tabs.</li>
+<li><strong>← Back</strong> returns to the previous Steward page. <kbd>Esc</kbd> does the same when the cursor is not in a field.</li>
+<li>The ☰ menu with the other pages. The 🔔 next to it shows <a class="ref" href="/help/notifications-and-scheduled-tasks#the-bell-and-the-marks-in-steward">what is waiting for you</a>.</li>
+<li><strong>Interface language</strong>.</li>
+<li><strong>Theme</strong>.</li>
+<li><strong>Text size in chat</strong>.</li>
+</ol>
+<p>Some fields are saved as soon as you choose a value; others need their <strong>Save</strong> button. The answer appears at the bottom: <strong>Saved.</strong>, <strong>Nothing changed.</strong>, or the reason why a value was refused.</p>
+<div class="table c3"><table><thead><tr><th>Setting</th><th>Counts for</th><th>Saved</th></tr></thead><tbody><tr><td>Language</td><td>Everyone, except a <code>user</code> who chose a language in their own browser</td><td>At once</td></tr><tr><td>Theme, text size, collapse turns</td><td>This browser only</td><td>At once</td></tr><tr><td>Chat defaults, When-full threshold, archiving</td><td>Everyone</td><td>With <strong>Save</strong></td></tr><tr><td>MFA</td><td>Everyone</td><td>With its button</td></tr><tr><td>Passkey for every new window</td><td>Everyone</td><td>At once</td></tr><tr><td>Session length</td><td>Everyone, from their next login</td><td>With <strong>Save</strong></td></tr><tr><td>Passkeys</td><td>Your own account</td><td>At once</td></tr><tr><td>Fixed rules</td><td>All chats of everyone</td><td>At once</td></tr><tr><td>MCP servers on or off</td><td>All chats of everyone</td><td>At once</td></tr><tr><td>When to notify</td><td>All devices with notifications</td><td>At once</td></tr></tbody></table></div>
+<div class="phone-sec"><div class="phone-text"><h3 id="the-settings-page-on-the-phone" class="phone-head">On the phone</h3>
+<p>The page is one column. The tab bar stays at the top while you scroll; swipe it sideways to reach <strong>Connections</strong> and <strong>Scheduling</strong>. The 🔍 button opens the command palette. All settings are available.</p>
+
+</div><figure class="phone" id="figure-8-2"><a class="zoom" href="/help/img/6d93076127580d25/08a-settings/phone-general.webp"><img src="/help/img/6d93076127580d25/08a-settings/phone-general.webp" alt="Settings on the phone, with the tab bar that scrolls sideways." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 8.2</b> Settings on the phone, with the tab bar that scrolls sideways.</figcaption></figure></div>
+<h2 id="language-and-appearance"><span class="num">8.2</span> Language and appearance</h2>
+<h3 id="language">Language</h3>
+<p>To change the language of the buttons and texts, choose <strong>Nederlands</strong> or <strong>English</strong> under <strong>Language</strong>. A new installation starts in Dutch. The page changes immediately, and the choice becomes the language of the site.</p>
+<p>Only the interface changes. Claude answers in the language you write in. The titles of notifications are always in English.</p>
+<h3 id="theme">Theme</h3>
+<p><strong>Theme</strong> has three values:</p>
+<ul>
+<li><strong>Dark</strong>: the default.</li>
+<li><strong>Light</strong>.</li>
+<li><strong>Follow system</strong>: light or dark, as your device is set. It changes along with the device.</li>
+</ul>
+<figure class="desk" id="figure-8-3"><a class="zoom" href="/help/img/01df23ebb59850bf/08a-settings/theme-light.webp"><img src="/help/img/01df23ebb59850bf/08a-settings/theme-light.webp" alt="A chat in the light theme." width="1650" height="960" loading="lazy"></a><figcaption><b>Figure 8.3</b> A chat in the light theme.</figcaption></figure>
+<figure class="desk" id="figure-8-4"><a class="zoom" href="/help/img/453d7bf28e8646d0/08a-settings/theme-dark.webp"><img src="/help/img/453d7bf28e8646d0/08a-settings/theme-dark.webp" alt="The same chat in the dark theme." width="1650" height="960" loading="lazy"></a><figcaption><b>Figure 8.4</b> The same chat in the dark theme.</figcaption></figure>
+<h3 id="text-size-in-chat">Text size in chat</h3>
+<p>Choose <strong>Small</strong> (90%), <strong>Normal</strong> (100%, the default), <strong>Large</strong> (115%) or <strong>Extra large</strong> (130%). This changes the text of the chat, not the menus and other pages.</p>
+<p>Theme and text size are kept in this browser, so every device can have its own look. Other Steward tabs in the same browser follow at once. If you clear the site data of the browser, the defaults return.</p>
+<h3 id="language-and-appearance-on-the-phone" class="phone-head">On the phone</h3>
+<p>The fields are the same. A choice on the phone does not change your computer, and the other way round.</p>
+<div class="images n2"><figure class="phone" id="figure-8-5"><a class="zoom" href="/help/img/90ed5b284bf6f84e/08a-settings/phone-theme-light.webp"><img src="/help/img/90ed5b284bf6f84e/08a-settings/phone-theme-light.webp" alt="The light theme on the phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 8.5</b> The light theme on the phone.</figcaption></figure><figure class="phone" id="figure-8-6"><a class="zoom" href="/help/img/6f70bc8208fe6dee/08a-settings/phone-theme-dark.webp"><img src="/help/img/6f70bc8208fe6dee/08a-settings/phone-theme-dark.webp" alt="The dark theme on the phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 8.6</b> The dark theme on the phone.</figcaption></figure></div>
+<h2 id="chat-defaults"><span class="num">8.3</span> Chat defaults</h2>
+<p>Under <strong>Chat</strong> you choose how new chats start and when old ones move to the archive. These settings count for everyone.</p>
+<figure class="desk" id="figure-8-7"><a class="zoom" href="/help/img/d59a4b56f5c2679c/08a-settings/chat-defaults.webp"><img src="/help/img/d59a4b56f5c2679c/08a-settings/chat-defaults.webp" alt="The Chat and Display sections of the General tab." width="1041" height="1269" loading="lazy"></a><figcaption><b>Figure 8.7</b> The Chat and Display sections of the General tab.</figcaption></figure>
+<ol>
+<li><strong>Permission level of a new chat</strong>: <strong>Reading free (read-only actions without asking)</strong> is the default; the other choice is <strong>Strict (ask for everything)</strong>. <strong>Everything free</strong> cannot be the default. You can change the level in each chat; see <a class="ref" href="/help/permissions-and-safety">Permissions and safety</a>.</li>
+<li><strong>Model of a new chat</strong>: Sonnet 5.6 is the default. See the table below.</li>
+<li><strong>Context threshold for When full (context tokens)</strong>: 120,000 by default, from 40,000 to 180,000 in steps of 5,000.</li>
+<li><strong>Archive chats automatically</strong>: <strong>After 14 days</strong> by default. The choices are <strong>Never</strong> and 3, 7, 14, 30, 60 or 90 days.</li>
+<li><strong>Archive work plan subchats automatically</strong>: <strong>After 1 day</strong> by default. The choices are <strong>Never</strong> and 1, 2, 3, 7, 14 or 30 days.</li>
+<li><strong>Save</strong> stores fields 1 to 5 together.</li>
+<li><strong>Collapse turns</strong> belongs to <strong>Display</strong> and is saved at once, for this browser only.</li>
+</ol>
+<p>A new default level or model counts for chats made after the change. Existing chats keep their own.</p>
+<div class="table c2"><table><thead><tr><th>Model</th><th>When to choose it</th></tr></thead><tbody><tr><td><strong>Model: auto</strong></td><td>Steward picks per message: Sonnet with low effort for short checks, Sonnet for questions and explanations, Opus for building and changing. It never picks Haiku or Fable.</td></tr><tr><td><strong>Model: default</strong></td><td>Claude Code decides itself.</td></tr><tr><td>Fable, Opus, Sonnet or Haiku</td><td>New chats always start with this model.</td></tr></tbody></table></div>
+<h3 id="the-when-full-threshold">The When-full threshold</h3>
+<p>The <em>context</em> is everything Claude has to reread for each answer: the conversation so far, files and results. It is measured in <em>tokens</em>, pieces of words. When a turn ends above the threshold, Steward does what the chat&#39;s <strong>When full</strong> choice says. Normally it asks you what to do. A lower number gives earlier questions and cheaper answers; a higher number lets a chat run longer.</p>
+<p>The threshold also counts for existing chats. A chat in which you postponed the question waits for its own, higher number. The local model does not use this field: its threshold is 80% of its own context size.</p>
+<h3 id="automatic-archiving">Automatic archiving</h3>
+<p>Steward looks for quiet chats about a minute after it starts and then every six hours. A chat moves to the archive after the chosen number of days without activity. Activity in a subchat also keeps its main chat out of the archive.</p>
+<p>These chats stay where they are:</p>
+<ul>
+<li>pinned chats (📌);</li>
+<li>chats that are busy or waiting for permission;</li>
+<li>chats with a message that is still to be sent later;</li>
+<li>subchats of a work plan that is still running.</li>
+</ul>
+<p>Forks follow their main chat. Nothing is deleted: open <strong>Archive</strong> in the sidebar and use ↩ to bring a chat back. It then gets the full period again.</p>
+<h3 id="collapse-turns">Collapse turns</h3>
+<p>With <strong>Collapse turns</strong> on (the default), the actions of a turn fold into one <strong>Worked for …</strong> line when the answer arrives. Turn it off to see every action as a separate row. Open chats in the same browser follow at once.</p>
+<div class="phone-sec"><div class="phone-text"><h3 id="chat-defaults-on-the-phone" class="phone-head">On the phone</h3>
+<p>The section sits below <strong>Appearance</strong> on the <strong>General</strong> tab. Scroll to the end of the explanation to find <strong>Save</strong>; without it, the five fields above are not stored. <strong>Display</strong> comes after that button.</p>
+
+</div><figure class="phone" id="figure-8-8"><a class="zoom" href="/help/img/0bdc5947ff0ee207/08a-settings/phone-chat.webp"><img src="/help/img/0bdc5947ff0ee207/08a-settings/phone-chat.webp" alt="The chat defaults on the phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 8.8</b> The chat defaults on the phone.</figcaption></figure></div>
+<h2 id="sign-in-security"><span class="num">8.4</span> Sign-in security</h2>
+<p>The <strong>Security</strong> tab decides what is needed to get in and how long a login lasts. These settings count for everyone.</p>
+<figure class="desk" id="figure-8-9"><a class="zoom" href="/help/img/d95ca449e67ab368/08a-settings/signin.webp"><img src="/help/img/d95ca449e67ab368/08a-settings/signin.webp" alt="The Sign-in section of the Security tab." width="1041" height="839" loading="lazy"></a><figcaption><b>Figure 8.9</b> The Sign-in section of the Security tab.</figcaption></figure>
+<ol>
+<li>The state of MFA: on (green) or off (red).</li>
+<li><strong>Turn MFA off</strong> or <strong>Turn MFA on</strong>.</li>
+<li><strong>Passkey for every new window</strong>.</li>
+<li><strong>Session length on the management network (hours)</strong>.</li>
+<li><strong>Session length via WireGuard (hours)</strong>.</li>
+<li><strong>Save</strong> stores the two session lengths.</li>
+</ol>
+<h3 id="turning-mfa-off-or-on">Turning MFA off or on</h3>
+<p><em>MFA</em> means that a second proof is needed after the password. In Steward that is a <em>passkey</em>: a key on your phone, computer or security key that you unlock with a fingerprint, face or PIN. MFA is on by default.</p>
+<p>To turn it off:</p>
+<ol>
+<li>Choose <strong>Turn MFA off</strong>. A warning opens.</li>
+<li>Type your password under <strong>Password to confirm</strong>.</li>
+<li>Choose <strong>Confirm: turn MFA off</strong>, or <strong>Cancel</strong> to leave it on.</li>
+</ol>
+<figure class="desk" id="figure-8-10"><a class="zoom" href="/help/img/fece145ec5a09217/08a-settings/mfa-off.webp"><img src="/help/img/fece145ec5a09217/08a-settings/mfa-off.webp" alt="Turning MFA off asks for your password." width="1041" height="645" loading="lazy"></a><figcaption><b>Figure 8.10</b> Turning MFA off asks for your password.</figcaption></figure>
+<p>With a wrong password you read <strong>The password is wrong. MFA stays on.</strong></p>
+<aside class="box warning"><p class="box-title">Warning</p><p>Without MFA, the password alone protects an interface that can work as an administrator on every machine it reaches. Turn it off only for as long as a repair takes.</p>
+</aside>
+<p>To turn it on again, choose <strong>Turn MFA on</strong>. You need at least one passkey yourself; otherwise Steward refuses with <strong>Enrol a passkey first, otherwise you can no longer log in.</strong> After turning it on, <strong>everyone is logged out</strong>, including you, and logs in again with a passkey. A user who has no passkey needs help from the administrator first; see <a class="ref" href="/help/memory-users-and-claude-configuration">Memory, users and Claude configuration</a>.</p>
+<h3 id="passkey-for-every-new-window">Passkey for every new window</h3>
+<p>With this lock, closing the window or the app and opening it again asks for your passkey, not for your password. Reloading the page asks nothing.</p>
+<div class="table c2"><table><thead><tr><th>Choice</th><th>Effect</th></tr></thead><tbody><tr><td><strong>On the computer (not on the phone)</strong></td><td>The default. Phones and tablets that identify themselves as mobile are not asked.</td></tr><tr><td><strong>Everywhere, including the phone</strong></td><td>Every new window asks.</td></tr><tr><td><strong>Off (only when logging in)</strong></td><td>The passkey is asked only after the password.</td></tr></tbody></table></div>
+<p>The lock works only while MFA is on and for accounts that have a passkey. It also decides whether a notification can have <a class="ref" href="/help/notifications-and-scheduled-tasks#answering-from-a-notification">answer buttons</a>: a device that has the lock gets none.</p>
+<h3 id="session-length">Session length</h3>
+<p>A login lasts 168 hours (seven days) by default, on the management network as well as through WireGuard, the VPN. Using Steward extends it. An open page that you do not use does not. Whatever you do, a login ends 30 days after it began. Changing from one network to the other also requires a new login.</p>
+<p>You can enter 1 to 72 hours for the management network and 0.25 to 24 hours for WireGuard, in steps of a quarter of an hour. A change counts for new logins; running sessions keep their end time.</p>
+<aside class="box note"><p class="box-title">Note</p><p>The default of 168 is higher than this form accepts. As long as one of the two fields holds 168, <strong>Save</strong> stops with a message such as <strong>Value must be less than or equal to 72.</strong> Enter an allowed value in both fields. You cannot return to 168 through this page.</p>
+</aside>
+<div class="phone-sec"><div class="phone-text"><h3 id="sign-in-security-on-the-phone" class="phone-head">On the phone</h3>
+<p>Everything is on the <strong>Security</strong> tab in the same order. With the default lock setting, the phone does not ask for a passkey each time you open the app. Choose <strong>Everywhere, including the phone</strong> if others can use your unlocked phone.</p>
+
+</div><figure class="phone" id="figure-8-11"><a class="zoom" href="/help/img/33b2706efe1fa52f/08a-settings/phone-security.webp"><img src="/help/img/33b2706efe1fa52f/08a-settings/phone-security.webp" alt="Sign-in security on the phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 8.11</b> Sign-in security on the phone.</figcaption></figure></div>
+<h2 id="passkeys-and-fixed-rules"><span class="num">8.5</span> Passkeys and fixed rules</h2>
+<figure class="desk" id="figure-8-12"><a class="zoom" href="/help/img/852f7921c51567e5/08a-settings/passkeys.webp"><img src="/help/img/852f7921c51567e5/08a-settings/passkeys.webp" alt="Passkeys and fixed rules on the Security tab." width="1041" height="710" loading="lazy"></a><figcaption><b>Figure 8.12</b> Passkeys and fixed rules on the Security tab.</figcaption></figure>
+<ol>
+<li><strong>Delete</strong> removes a passkey.</li>
+<li><strong>New passkey on this device</strong>: a name of at most 60 characters. Without a name it is called &quot;passkey&quot;.</li>
+<li><strong>Add passkey</strong> starts the registration.</li>
+<li><strong>Remove from list</strong> ends a fixed rule.</li>
+</ol>
+<h3 id="passkeys">Passkeys</h3>
+<p>The list shows only your own passkeys, with the dates on which they were created and last used. The label <strong>synced</strong> means that the passkey is backed up by its maker, for example in a Google or Apple account, and can appear on your other devices.</p>
+<p>To add a passkey for the device you are using:</p>
+<ol>
+<li>Type a recognisable name, such as &quot;Pixel&quot; or &quot;laptop&quot;.</li>
+<li>Choose <strong>Add passkey</strong> and follow the steps of your browser.</li>
+<li>Wait for <strong>Passkey added.</strong> The new passkey is in the list.</li>
+</ol>
+<div class="table c2"><table><thead><tr><th>Message</th><th>Meaning</th></tr></thead><tbody><tr><td><strong>Cancelled or timed out. Try again.</strong></td><td>The browser window was closed or took too long.</td></tr><tr><td><strong>This passkey is already enrolled here.</strong></td><td>This device or account already has a passkey for you.</td></tr><tr><td><strong>The browser refuses passkeys on this page (certificate or address is wrong).</strong></td><td>You opened Steward under another address, or the certificate is not trusted.</td></tr><tr><td><strong>This is your last passkey. Enrol another one first, or turn MFA off.</strong></td><td>With MFA on, you cannot delete your only passkey.</td></tr></tbody></table></div>
+<p><strong>Delete</strong> asks for confirmation. Deleting a passkey here does not remove it from your phone or password manager, and does not end sessions that are already open.</p>
+<aside class="box tip"><p class="box-title">Tip</p><p>Register passkeys on two devices. If you lose one, you can still log in.</p>
+</aside>
+<h3 id="fixed-rules">Fixed rules</h3>
+<p>A <em>fixed rule</em> is a machine on which Claude may do <strong>anything without asking, in all chats</strong> of everyone. The list is empty by default. You add a machine with <strong>Always allow on … (all chats)</strong> in a permission request; see <a class="ref" href="/help/permissions-and-safety">Permissions and safety</a>. On this page you can only remove rules.</p>
+<p>To remove one, choose <strong>Remove from list</strong> and confirm. From then on Claude asks again on that machine, unless the level or a rule of the chat itself allows the action.</p>
+<aside class="box warning"><p class="box-title">Warning</p><p>Look at this list now and then. A fixed rule also counts in chats that are on <strong>Strict</strong>.</p>
+</aside>
+<div class="phone-sec"><div class="phone-text"><h3 id="passkeys-and-fixed-rules-on-the-phone" class="phone-head">On the phone</h3>
+<p>Scroll down on the <strong>Security</strong> tab. The columns <strong>Created</strong> and <strong>Last used</strong> are missing on a narrow screen; names and buttons are the same. <strong>Add passkey</strong> makes a passkey for the phone itself.</p>
+
+</div><figure class="phone" id="figure-8-13"><a class="zoom" href="/help/img/f6d37ff8077c355f/08a-settings/phone-passkeys.webp"><img src="/help/img/f6d37ff8077c355f/08a-settings/phone-passkeys.webp" alt="Passkeys and fixed rules on the phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 8.13</b> Passkeys and fixed rules on the phone.</figcaption></figure></div>
+<h2 id="login-sessions"><span class="num">8.6</span> Login sessions</h2>
+<p>Your login sessions are the devices on which you are logged in. They are not on the Settings page: open ☰, choose <strong>Status</strong> and scroll to <strong>Your login sessions</strong>.</p>
+<figure class="desk" id="figure-8-14"><a class="zoom" href="/help/img/5ba6ccc78bd5f773/08a-settings/sessions-user.webp"><img src="/help/img/5ba6ccc78bd5f773/08a-settings/sessions-user.webp" alt="A user's own login sessions on the Status page." width="1041" height="539" loading="lazy"></a><figcaption><b>Figure 8.14</b> A user&#39;s own login sessions on the Status page.</figcaption></figure>
+<p>Each row shows the browser, the network with the address (<code>lan</code> is the management network, <code>wg</code> is WireGuard), when the session began and when it was last active. The last time is accurate to about five minutes.</p>
+<div class="table c2"><table><thead><tr><th>Button</th><th>What it does</th></tr></thead><tbody><tr><td><strong>Sign out this login session</strong></td><td>Logs that device out after your confirmation. It has to log in again.</td></tr><tr><td><strong>Sign out all other devices</strong></td><td>Logs out all your other devices. The one you are using stays logged in. The button appears only when you have other sessions.</td></tr></tbody></table></div>
+<p>Your current session shows <strong>This device (login session)</strong>. To end it, use ☰ and <strong>Log out</strong>.</p>
+<aside class="box tip"><p class="box-title">Tip</p><p>Lost your phone? Sign out its session here first, then delete its passkey.</p>
+</aside>
+<p>An administrator sees <strong>Login sessions of all users</strong>, with an extra column for the user, and can sign out any session. <strong>Sign out all other devices</strong> then still ends only the administrator&#39;s own sessions.</p>
+<figure class="desk" id="figure-8-15"><a class="zoom" href="/help/img/bfeeb4d80f28ccd7/08a-settings/sessions.webp"><img src="/help/img/bfeeb4d80f28ccd7/08a-settings/sessions.webp" alt="An administrator sees the sessions of everyone." width="1041" height="954" loading="lazy"></a><figcaption><b>Figure 8.15</b> An administrator sees the sessions of everyone.</figcaption></figure>
+<p>Signing a device out does not stop its notifications. Turn those off <a class="ref" href="/help/notifications-and-scheduled-tasks#notifications-on-your-devices">on the device itself</a>.</p>
+<div class="phone-sec"><div class="phone-text"><h3 id="login-sessions-on-the-phone" class="phone-head">On the phone</h3>
+<p>The table is wider than the screen: swipe it sideways to reach the dates and the button for each device. <strong>Sign out all other devices</strong> is below the table.</p>
+
+</div><figure class="phone" id="figure-8-16"><a class="zoom" href="/help/img/8d0c4089449edc74/08a-settings/phone-sessions.webp"><img src="/help/img/8d0c4089449edc74/08a-settings/phone-sessions.webp" alt="Login sessions on the phone; swipe the table to see the buttons." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 8.16</b> Login sessions on the phone; swipe the table to see the buttons.</figcaption></figure></div>
+<h2 id="connections"><span class="num">8.7</span> Connections</h2>
+<p>The <strong>Connections</strong> tab lists the <em>MCP servers</em>: programs that give Claude tools for a certain system, such as a hypervisor or a home automation system.</p>
+<figure class="desk" id="figure-8-17"><a class="zoom" href="/help/img/af3d9e4048a30b6d/08b-connections/connections.webp"><img src="/help/img/af3d9e4048a30b6d/08b-connections/connections.webp" alt="MCP servers in different states, just after a test." width="1041" height="1194" loading="lazy"></a><figcaption><b>Figure 8.17</b> MCP servers in different states, just after a test.</figcaption></figure>
+<ol>
+<li>A server, with its kind (<code>stdio</code> is a program on the Steward machine, <code>http</code> and <code>sse</code> are addresses on the network) and the program or address.</li>
+<li><strong>Test</strong> checks the connection.</li>
+<li><strong>Turn off</strong> hides the server from Claude in Steward.</li>
+<li><strong>Turn on</strong> makes it available again.</li>
+</ol>
+<p>The dot shows the state. If there is a test result, that decides the colour; otherwise the last chat does.</p>
+<div class="table c2"><table><thead><tr><th>Dot</th><th>Meaning</th></tr></thead><tbody><tr><td>Green</td><td>The last test passed, or the last chat connected.</td></tr><tr><td>Red</td><td>The last test failed, or the last chat could not connect.</td></tr><tr><td>Grey</td><td>Turned off, or nothing is known yet.</td></tr></tbody></table></div>
+<p>The line below the name says more:</p>
+<div class="table c2"><table><thead><tr><th>Text</th><th>Meaning</th></tr></thead><tbody><tr><td><strong>Not tested yet.</strong></td><td>There has been no test and no chat with this server.</td></tr><tr><td><strong>Last chat: …</strong></td><td>What the last chat reported: <strong>connected</strong>, <strong>did not work</strong>, <strong>needs sign-in</strong>, <strong>connecting</strong> or <strong>off</strong>, with the time.</td></tr><tr><td><strong>Test passed: … tools, … ms</strong></td><td>The number of tools and the time the test took.</td></tr><tr><td><strong>Test failed (…): …</strong></td><td>The reason. Secrets from the server&#39;s settings are masked.</td></tr><tr><td><strong>Off for Steward</strong></td><td>You turned it off here.</td></tr></tbody></table></div>
+<h3 id="testing-a-server">Testing a server</h3>
+<p>Choose <strong>Test</strong>. The button reads <strong>Testing...</strong> and the result appears at the bottom. Steward starts or calls the server itself, without Claude, so a test uses no tokens. It gives up after 30 seconds. If a server that failed in the last chat passes the test, chats connect to it again with their next message.</p>
+<h3 id="turning-a-server-off-or-on">Turning a server off or on</h3>
+<p><strong>Turn off</strong> asks for confirmation and counts for all chats in Steward. A chat that is working finishes its turn first; the change applies from its next message. Claude Code in the terminal is not affected. To turn a server off for one chat only, use the 🔌 button of that chat; see <a class="ref" href="/help/writing-messages">Writing messages</a>.</p>
+<h3 id="adding-or-removing-a-server">Adding or removing a server</h3>
+<p>Choose the link <strong>Claude configuration: add or import MCP servers, …</strong> at the bottom of the tab; <a class="ref" href="/help/memory-users-and-claude-configuration">chapter 11</a> explains that page. You can also use <code>claude mcp add</code> and <code>claude mcp remove</code> in the terminal. The server then appears here by itself. Without any server you read <strong>No MCP servers configured.</strong></p>
+<div class="phone-sec"><div class="phone-text"><h3 id="connections-on-the-phone" class="phone-head">On the phone</h3>
+<p>Swipe the tab bar to <strong>Connections</strong>. Each server is a card with the same text and buttons. The result of a test stays visible at the bottom of the screen.</p>
+
+</div><figure class="phone" id="figure-8-18"><a class="zoom" href="/help/img/f073fb8e8472e999/08b-connections/phone-connections.webp"><img src="/help/img/f073fb8e8472e999/08b-connections/phone-connections.webp" alt="MCP servers on the phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 8.18</b> MCP servers on the phone.</figcaption></figure></div>
+<h2 id="what-a-user-can-see-and-do"><span class="num">8.8</span> What a user can see and do</h2>
+<p>An account with the <code>user</code> role has no Settings page. Its chats do follow the settings that the administrator made: the default level and model, the When-full threshold, archiving, session length, passkey rules and MCP servers.</p>
+<figure class="desk small" id="figure-8-19"><a class="zoom" href="/help/img/89c66189807f3490/08a-settings/user-menu.webp"><img src="/help/img/89c66189807f3490/08a-settings/user-menu.webp" alt="The menu of a user: no Settings, Terminal or Users." width="357" height="786" loading="lazy"></a><figcaption><b>Figure 8.19</b> The menu of a user: no Settings, Terminal or Users.</figcaption></figure>
+<ol>
+<li><strong>Language</strong> in the ☰ menu of the chat page. For a <code>user</code> this choice counts only in this browser.</li>
+</ol>
+<div class="table c2"><table><thead><tr><th>Subject</th><th>With the <code>user</code> role</th></tr></thead><tbody><tr><td>Language</td><td>Can choose it in the ☰ menu or on the login page, for this browser.</td></tr><tr><td>Theme, text size, collapse turns</td><td>Cannot change them: the fields are on the Settings page only. The defaults apply.</td></tr><tr><td>Login sessions</td><td>Can see and end their own sessions on the <strong>Status</strong> page.</td></tr><tr><td>Passkeys</td><td>Registers the first one while logging in, after the administrator has opened enrolment. Cannot add or delete passkeys on a page.</td></tr><tr><td>Notifications, MCP servers, scheduled tasks, API keys, fixed rules, MFA</td><td>No access. The server refuses these actions as well.</td></tr></tbody></table></div>
+<div class="phone-sec"><div class="phone-text"><h3 id="what-a-user-can-see-and-do-on-the-phone" class="phone-head">On the phone</h3>
+<p>The ☰ menu holds the same choices, except <strong>Side by side</strong>, which does not exist on the phone.</p>
+
+</div><figure class="phone" id="figure-8-20"><a class="zoom" href="/help/img/6847ad91b92fdf39/08a-settings/phone-user-menu.webp"><img src="/help/img/6847ad91b92fdf39/08a-settings/phone-user-menu.webp" alt="The menu of a user on the phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 8.20</b> The menu of a user on the phone.</figcaption></figure></div>

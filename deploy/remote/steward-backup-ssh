@@ -1,0 +1,7 @@
+#!/bin/sh
+# /usr/local/bin/steward-backup-ssh (root:root 0755) - forced command (command=) of the Steward backup key on the backup target.
+# The SSH client can only ask for: init | put <name> [sha256] | prune [n]. Everything else is refused by steward-backup-root.
+set -f
+# shellcheck disable=SC2086
+set -- ${SSH_ORIGINAL_COMMAND:-}
+exec sudo -n /usr/local/sbin/steward-backup-root "$@"

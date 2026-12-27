@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title data-t>Side by side · Steward</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#2b2a27">
+<script src="/static/js/theme-boot.js"></script>
+<link rel="icon" href="/static/icon/favicon-48.png" sizes="48x48">
+<link rel="apple-touch-icon" href="/static/icon/apple-touch-icon.png">
+<script type="module" src="/static/js/pwa.js"></script>
+<link rel="stylesheet" href="/static/style.css">
+<script type="module" src="/static/js/commands.js"></script>
+<script type="module" src="/static/js/palette.js"></script>
+<script type="module" src="/static/js/split.js"></script>
+</head>
+<body class="split">
+<header class="split-head">
+  <button type="button" class="small" id="to-chat" title="Turn side by side off: back to the normal chat with the conversation of the active pane" data-ta="title" data-t>✕ Side by side off</button>
+  <strong class="split-title" data-t>Side by side</strong>
+  <div class="split-choice" role="group" aria-label="Number of panes" data-ta="aria-label">
+    <button type="button" class="small" data-count="1" title="One chat (the other panes are remembered)" data-ta="title">▯</button>
+    <button type="button" class="small" data-count="2" title="Two chats side by side" data-ta="title">▯▯</button>
+    <button type="button" class="small" data-count="3" title="Three chats side by side" data-ta="title">▯▯▯</button>
+  </div>
+  <div class="menu"><button type="button" class="menu-button" id="menu-button" aria-haspopup="true" aria-expanded="false" aria-controls="menu-list" aria-label="Menu" data-ta="aria-label">☰</button><div class="menu-list hidden" id="menu-list"><button type="button" id="menu-sign-out" class="menu-off" data-t>Log out</button></div></div>
+</header>
+<main id="panels" class="panels"></main>
+</body>
+</html>

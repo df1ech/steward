@@ -1,0 +1,29 @@
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {
+    "example-parser": {
+      "name": "example-parser", "severity": "high", "isDirect": false,
+      "via": [
+        { "source": 1100001, "name": "example-parser", "dependency": "example-parser", "title": "Prototype pollution in example-parser",
+          "url": "https://github.com/advisories/GHSA-c2r3-4m5p-6q7v", "severity": "high", "cwe": ["CWE-1321"], "range": "<2.3.1" }
+      ],
+      "effects": ["example-web"], "range": "<2.3.1", "nodes": ["node_modules/example-parser"], "fixAvailable": true
+    },
+    "example-web": {
+      "name": "example-web", "severity": "high", "isDirect": true, "via": ["example-parser"],
+      "effects": [], "range": "1.0.0 - 1.4.2", "nodes": ["node_modules/example-web"], "fixAvailable": true
+    },
+    "example-log": {
+      "name": "example-log", "severity": "moderate", "isDirect": true,
+      "via": [
+        { "source": 1100002, "name": "example-log", "dependency": "example-log", "title": "Log injection in example-log",
+          "url": "https://github.com/advisories/GHSA-g8h9-j2x3-w4f5", "severity": "moderate", "cwe": ["CWE-117"], "range": "<0.9.0" }
+      ],
+      "effects": [], "range": "<0.9.0", "nodes": ["node_modules/example-log"], "fixAvailable": false
+    }
+  },
+  "metadata": {
+    "vulnerabilities": { "info": 0, "low": 0, "moderate": 1, "high": 2, "critical": 0, "total": 3 },
+    "dependencies": { "prod": 120, "dev": 0, "optional": 2, "peer": 0, "peerOptional": 0, "total": 121 }
+  }
+}

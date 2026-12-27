@@ -1,0 +1,2283 @@
+{
+ "title": "Steward",
+ "subtitle": "User and administrator manual",
+ "version": "1.99",
+ "date": "27 December 2026",
+ "chapters": [
+  {
+   "n": 1,
+   "slug": "introduction",
+   "file": "01-introduction.html",
+   "title": "Introduction",
+   "part": "Using Steward",
+   "sections": [
+    {
+     "id": "what-steward-is",
+     "num": "1.1",
+     "title": "What Steward is"
+    },
+    {
+     "id": "key-ideas",
+     "num": "1.2",
+     "title": "Key ideas"
+    },
+    {
+     "id": "roles-administrator-and-user",
+     "num": "1.3",
+     "title": "Roles: administrator and user"
+    },
+    {
+     "id": "what-leaves-your-network",
+     "num": "1.4",
+     "title": "What leaves your network"
+    },
+    {
+     "id": "licence-and-source-code",
+     "num": "1.5",
+     "title": "Licence and source code"
+    },
+    {
+     "id": "how-to-use-this-manual",
+     "num": "1.6",
+     "title": "How to use this manual"
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "slug": "getting-started",
+   "file": "02-getting-started.html",
+   "title": "Getting started",
+   "part": "",
+   "sections": [
+    {
+     "id": "signing-in",
+     "num": "2.1",
+     "title": "Signing in"
+    },
+    {
+     "id": "installing-steward-as-an-app",
+     "num": "2.2",
+     "title": "Installing Steward as an app"
+    },
+    {
+     "id": "the-main-screen",
+     "num": "2.3",
+     "title": "The main screen"
+    },
+    {
+     "id": "the-menu",
+     "num": "2.4",
+     "title": "The menu"
+    },
+    {
+     "id": "the-command-palette",
+     "num": "2.5",
+     "title": "The command palette"
+    },
+    {
+     "id": "the-built-in-help",
+     "num": "2.6",
+     "title": "The built-in Help"
+    },
+    {
+     "id": "language-and-theme",
+     "num": "2.7",
+     "title": "Language and theme"
+    },
+    {
+     "id": "your-first-chat",
+     "num": "2.8",
+     "title": "Your first chat"
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "slug": "managing-chats",
+   "file": "03-managing-chats.html",
+   "title": "Managing chats",
+   "part": "",
+   "sections": [
+    {
+     "id": "the-sidebar",
+     "num": "3.1",
+     "title": "The sidebar"
+    },
+    {
+     "id": "what-the-marks-mean",
+     "num": "3.2",
+     "title": "What the marks mean"
+    },
+    {
+     "id": "searching",
+     "num": "3.3",
+     "title": "Searching"
+    },
+    {
+     "id": "tags",
+     "num": "3.4",
+     "title": "Tags"
+    },
+    {
+     "id": "the-archive",
+     "num": "3.5",
+     "title": "The archive"
+    },
+    {
+     "id": "chat-profiles",
+     "num": "3.6",
+     "title": "Chat profiles"
+    },
+    {
+     "id": "terminal-sessions",
+     "num": "3.7",
+     "title": "Terminal sessions"
+    },
+    {
+     "id": "the-chat-menu",
+     "num": "3.8",
+     "title": "The chat menu"
+    },
+    {
+     "id": "finding-your-way-in-a-chat",
+     "num": "3.9",
+     "title": "Finding your way in a chat"
+    },
+    {
+     "id": "forks-and-the-fork-tree",
+     "num": "3.10",
+     "title": "Forks and the fork tree"
+    },
+    {
+     "id": "exporting-printing-and-sharing",
+     "num": "3.11",
+     "title": "Exporting, printing and sharing"
+    },
+    {
+     "id": "side-by-side",
+     "num": "3.12",
+     "title": "Side by side"
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "slug": "writing-messages",
+   "file": "04-writing-messages.html",
+   "title": "Writing messages",
+   "part": "",
+   "sections": [
+    {
+     "id": "the-input-box",
+     "num": "4.1",
+     "title": "The input box"
+    },
+    {
+     "id": "attachments-and-pasted-text",
+     "num": "4.2",
+     "title": "Attachments and pasted text"
+    },
+    {
+     "id": "commands-mentions-and-quotes",
+     "num": "4.3",
+     "title": "Commands, mentions and quotes"
+    },
+    {
+     "id": "side-questions",
+     "num": "4.4",
+     "title": "Side questions"
+    },
+    {
+     "id": "sending-while-claude-works",
+     "num": "4.5",
+     "title": "Sending while Claude works"
+    },
+    {
+     "id": "sending-later",
+     "num": "4.6",
+     "title": "Sending later"
+    },
+    {
+     "id": "model-effort-view-and-tools",
+     "num": "4.7",
+     "title": "Model, effort, view and tools"
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "slug": "reading-answers-and-results",
+   "file": "05-reading-answers-and-results.html",
+   "title": "Reading answers and results",
+   "part": "",
+   "sections": [
+    {
+     "id": "reading-a-chat",
+     "num": "5.1",
+     "title": "Reading a chat"
+    },
+    {
+     "id": "work-blocks",
+     "num": "5.2",
+     "title": "Work blocks"
+    },
+    {
+     "id": "text-code-diagrams-and-pictures",
+     "num": "5.3",
+     "title": "Text, code, diagrams and pictures"
+    },
+    {
+     "id": "buttons-under-messages",
+     "num": "5.4",
+     "title": "Buttons under messages"
+    },
+    {
+     "id": "file-changes",
+     "num": "5.5",
+     "title": "File changes"
+    },
+    {
+     "id": "files-and-tasks-from-claude",
+     "num": "5.6",
+     "title": "Files and tasks from Claude"
+    },
+    {
+     "id": "status-usage-and-a-full-context",
+     "num": "5.7",
+     "title": "Status, usage and a full context"
+    },
+    {
+     "id": "export-and-print",
+     "num": "5.8",
+     "title": "Export and print"
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "slug": "permissions-and-safety",
+   "file": "06-permissions-and-safety.html",
+   "title": "Permissions and safety",
+   "part": "",
+   "sections": [
+    {
+     "id": "permission-levels",
+     "num": "6.1",
+     "title": "Permission levels"
+    },
+    {
+     "id": "the-permission-window",
+     "num": "6.2",
+     "title": "The permission window"
+    },
+    {
+     "id": "which-machine-it-is-about",
+     "num": "6.3",
+     "title": "Which machine it is about"
+    },
+    {
+     "id": "rules-for-a-machine",
+     "num": "6.4",
+     "title": "Rules for a machine"
+    },
+    {
+     "id": "approving-a-plan",
+     "num": "6.5",
+     "title": "Approving a plan"
+    },
+    {
+     "id": "questions-from-claude",
+     "num": "6.6",
+     "title": "Questions from Claude"
+    },
+    {
+     "id": "everything-that-waits-for-you",
+     "num": "6.7",
+     "title": "Everything that waits for you"
+    },
+    {
+     "id": "rollback-points",
+     "num": "6.8",
+     "title": "Rollback points"
+    },
+    {
+     "id": "stopping-claude",
+     "num": "6.9",
+     "title": "Stopping Claude"
+    },
+    {
+     "id": "what-the-role-user-may-do",
+     "num": "6.10",
+     "title": "What the role user may do"
+    },
+    {
+     "id": "good-habits",
+     "num": "6.11",
+     "title": "Good habits"
+    }
+   ]
+  },
+  {
+   "n": 7,
+   "slug": "work-plans",
+   "file": "07-work-plans.html",
+   "title": "Work plans",
+   "part": "",
+   "sections": [
+    {
+     "id": "what-a-work-plan-is",
+     "num": "7.1",
+     "title": "What a work plan is"
+    },
+    {
+     "id": "asking-claude-for-a-plan",
+     "num": "7.2",
+     "title": "Asking Claude for a plan"
+    },
+    {
+     "id": "the-work-plans-page",
+     "num": "7.3",
+     "title": "The Work plans page"
+    },
+    {
+     "id": "the-plan-file",
+     "num": "7.4",
+     "title": "The plan file"
+    },
+    {
+     "id": "a-review-by-gemini",
+     "num": "7.5",
+     "title": "A review by Gemini"
+    },
+    {
+     "id": "starting-a-work-plan",
+     "num": "7.6",
+     "title": "Starting a work plan"
+    },
+    {
+     "id": "following-a-running-plan",
+     "num": "7.7",
+     "title": "Following a running plan"
+    },
+    {
+     "id": "results-and-reports",
+     "num": "7.8",
+     "title": "Results and reports"
+    },
+    {
+     "id": "limits-and-waiting",
+     "num": "7.9",
+     "title": "Limits and waiting"
+    },
+    {
+     "id": "unattended-plans",
+     "num": "7.10",
+     "title": "Unattended plans"
+    }
+   ]
+  },
+  {
+   "n": 8,
+   "slug": "settings",
+   "file": "08-settings.html",
+   "title": "Settings",
+   "part": "",
+   "sections": [
+    {
+     "id": "the-settings-page",
+     "num": "8.1",
+     "title": "The Settings page"
+    },
+    {
+     "id": "language-and-appearance",
+     "num": "8.2",
+     "title": "Language and appearance"
+    },
+    {
+     "id": "chat-defaults",
+     "num": "8.3",
+     "title": "Chat defaults"
+    },
+    {
+     "id": "sign-in-security",
+     "num": "8.4",
+     "title": "Sign-in security"
+    },
+    {
+     "id": "passkeys-and-fixed-rules",
+     "num": "8.5",
+     "title": "Passkeys and fixed rules"
+    },
+    {
+     "id": "login-sessions",
+     "num": "8.6",
+     "title": "Login sessions"
+    },
+    {
+     "id": "connections",
+     "num": "8.7",
+     "title": "Connections"
+    },
+    {
+     "id": "what-a-user-can-see-and-do",
+     "num": "8.8",
+     "title": "What a user can see and do"
+    }
+   ]
+  },
+  {
+   "n": 9,
+   "slug": "notifications-and-scheduled-tasks",
+   "file": "09-notifications-and-scheduled-tasks.html",
+   "title": "Notifications and scheduled tasks",
+   "part": "",
+   "sections": [
+    {
+     "id": "notifications-on-your-devices",
+     "num": "9.1",
+     "title": "Notifications on your devices"
+    },
+    {
+     "id": "other-channels",
+     "num": "9.2",
+     "title": "Other channels"
+    },
+    {
+     "id": "the-bell-and-the-marks-in-steward",
+     "num": "9.3",
+     "title": "The bell and the marks in Steward"
+    },
+    {
+     "id": "scheduled-tasks",
+     "num": "9.4",
+     "title": "Scheduled tasks"
+    },
+    {
+     "id": "letting-claude-propose-a-task",
+     "num": "9.5",
+     "title": "Letting Claude propose a task"
+    },
+    {
+     "id": "api-keys-for-other-systems",
+     "num": "9.6",
+     "title": "API keys for other systems"
+    }
+   ]
+  },
+  {
+   "n": 10,
+   "slug": "status-and-usage",
+   "file": "10-status-and-usage.html",
+   "title": "Status and usage",
+   "part": "Looking after Steward",
+   "sections": [
+    {
+     "id": "the-status-page-at-a-glance",
+     "num": "10.1",
+     "title": "The status page at a glance"
+    },
+    {
+     "id": "what-each-check-means",
+     "num": "10.2",
+     "title": "What each check means"
+    },
+    {
+     "id": "making-a-backup-now",
+     "num": "10.3",
+     "title": "Making a backup now"
+    },
+    {
+     "id": "session-and-weekly-limits",
+     "num": "10.4",
+     "title": "Session and weekly limits"
+    },
+    {
+     "id": "usage-report",
+     "num": "10.5",
+     "title": "Usage report"
+    },
+    {
+     "id": "login-sessions",
+     "num": "10.6",
+     "title": "Login sessions"
+    },
+    {
+     "id": "claude-cli-version-and-smoke-test",
+     "num": "10.7",
+     "title": "Claude CLI version and smoke test"
+    },
+    {
+     "id": "history",
+     "num": "10.8",
+     "title": "History"
+    }
+   ]
+  },
+  {
+   "n": 11,
+   "slug": "memory-users-and-claude-configuration",
+   "file": "11-memory-users-and-claude-configuration.html",
+   "title": "Memory, users and Claude configuration",
+   "part": "",
+   "sections": [
+    {
+     "id": "memory",
+     "num": "11.1",
+     "title": "Memory"
+    },
+    {
+     "id": "users",
+     "num": "11.2",
+     "title": "Users"
+    },
+    {
+     "id": "claude-configuration",
+     "num": "11.3",
+     "title": "Claude configuration"
+    },
+    {
+     "id": "mcp-servers",
+     "num": "11.4",
+     "title": "MCP servers"
+    },
+    {
+     "id": "commands-skills-and-agents",
+     "num": "11.5",
+     "title": "Commands, skills and agents"
+    },
+    {
+     "id": "claude-md-files",
+     "num": "11.6",
+     "title": "CLAUDE.md files"
+    },
+    {
+     "id": "hooks",
+     "num": "11.7",
+     "title": "Hooks"
+    }
+   ]
+  },
+  {
+   "n": 12,
+   "slug": "terminal-local-model-and-developer-tools",
+   "file": "12-terminal-local-model-and-developer-tools.html",
+   "title": "Terminal, local model and developer tools",
+   "part": "",
+   "sections": [
+    {
+     "id": "the-terminal-page",
+     "num": "12.1",
+     "title": "The Terminal page"
+    },
+    {
+     "id": "terminal-sessions-as-a-chat",
+     "num": "12.2",
+     "title": "Terminal sessions as a chat"
+    },
+    {
+     "id": "starting-and-stopping-the-local-model",
+     "num": "12.3",
+     "title": "Starting and stopping the local model"
+    },
+    {
+     "id": "chatting-with-the-local-model",
+     "num": "12.4",
+     "title": "Chatting with the local model"
+    },
+    {
+     "id": "git-changes",
+     "num": "12.5",
+     "title": "Git changes"
+    },
+    {
+     "id": "reporting-a-bug-or-requesting-a-feature",
+     "num": "12.6",
+     "title": "Reporting a bug or requesting a feature"
+    },
+    {
+     "id": "reading-and-answering-issues",
+     "num": "12.7",
+     "title": "Reading and answering issues"
+    },
+    {
+     "id": "code-review",
+     "num": "12.8",
+     "title": "Code review"
+    },
+    {
+     "id": "a-browser-for-claude",
+     "num": "12.9",
+     "title": "A browser for Claude"
+    }
+   ]
+  },
+  {
+   "n": 13,
+   "slug": "installation",
+   "file": "13-installation.html",
+   "title": "Installation",
+   "part": "Installing and maintaining",
+   "sections": [
+    {
+     "id": "overview",
+     "num": "13.1",
+     "title": "Overview"
+    },
+    {
+     "id": "requirements",
+     "num": "13.2",
+     "title": "Requirements"
+    },
+    {
+     "id": "install-with-the-installer",
+     "num": "13.3",
+     "title": "Install with the installer"
+    },
+    {
+     "id": "install-by-hand",
+     "num": "13.4",
+     "title": "Install by hand"
+    },
+    {
+     "id": "first-sign-in",
+     "num": "13.5",
+     "title": "First sign-in"
+    },
+    {
+     "id": "install-steward-on-your-devices",
+     "num": "13.6",
+     "title": "Install Steward on your devices"
+    },
+    {
+     "id": "certificate",
+     "num": "13.7",
+     "title": "Certificate"
+    },
+    {
+     "id": "network-and-firewall",
+     "num": "13.8",
+     "title": "Network and firewall"
+    },
+    {
+     "id": "optional-parts",
+     "num": "13.9",
+     "title": "Optional parts"
+    },
+    {
+     "id": "verify-the-installation",
+     "num": "13.10",
+     "title": "Verify the installation"
+    }
+   ]
+  },
+  {
+   "n": 14,
+   "slug": "configuration-reference",
+   "file": "14-configuration-reference.html",
+   "title": "Configuration reference",
+   "part": "",
+   "sections": [
+    {
+     "id": "how-the-configuration-works",
+     "num": "14.1",
+     "title": "How the configuration works"
+    },
+    {
+     "id": "check-the-configuration",
+     "num": "14.2",
+     "title": "Check the configuration"
+    },
+    {
+     "id": "server-and-sign-in",
+     "num": "14.3",
+     "title": "Server and sign-in"
+    },
+    {
+     "id": "folders-and-helpers",
+     "num": "14.4",
+     "title": "Folders and helpers"
+    },
+    {
+     "id": "limits",
+     "num": "14.5",
+     "title": "Limits"
+    },
+    {
+     "id": "language-log-and-versions",
+     "num": "14.6",
+     "title": "Language, log and versions"
+    },
+    {
+     "id": "backup",
+     "num": "14.7",
+     "title": "Backup"
+    },
+    {
+     "id": "notifications",
+     "num": "14.8",
+     "title": "Notifications"
+    },
+    {
+     "id": "voice",
+     "num": "14.9",
+     "title": "Voice"
+    },
+    {
+     "id": "local-model",
+     "num": "14.10",
+     "title": "Local model"
+    },
+    {
+     "id": "developer-tools",
+     "num": "14.11",
+     "title": "Developer tools"
+    },
+    {
+     "id": "claude-s-extra-tools-and-access-from-outside",
+     "num": "14.12",
+     "title": "Claude&#39;s extra tools and access from outside"
+    },
+    {
+     "id": "machines-targets-toml",
+     "num": "14.13",
+     "title": "Machines: targets.toml"
+    },
+    {
+     "id": "credentials",
+     "num": "14.14",
+     "title": "Credentials"
+    },
+    {
+     "id": "your-own-instructions",
+     "num": "14.15",
+     "title": "Your own instructions"
+    },
+    {
+     "id": "the-file-env",
+     "num": "14.16",
+     "title": "The file env"
+    },
+    {
+     "id": "worked-examples",
+     "num": "14.17",
+     "title": "Worked examples"
+    }
+   ]
+  },
+  {
+   "n": 15,
+   "slug": "maintenance-and-recovery",
+   "file": "15-maintenance-and-recovery.html",
+   "title": "Maintenance and recovery",
+   "part": "",
+   "sections": [
+    {
+     "id": "the-steward-command",
+     "num": "15.1",
+     "title": "The steward command"
+    },
+    {
+     "id": "restart-calmly",
+     "num": "15.2",
+     "title": "Restart calmly"
+    },
+    {
+     "id": "update-steward",
+     "num": "15.3",
+     "title": "Update Steward"
+    },
+    {
+     "id": "update-claude-code",
+     "num": "15.4",
+     "title": "Update Claude Code"
+    },
+    {
+     "id": "back-up",
+     "num": "15.5",
+     "title": "Back up"
+    },
+    {
+     "id": "certificate",
+     "num": "15.6",
+     "title": "Certificate"
+    },
+    {
+     "id": "somebody-cannot-get-in",
+     "num": "15.7",
+     "title": "Somebody cannot get in"
+    },
+    {
+     "id": "log-and-history",
+     "num": "15.8",
+     "title": "Log and history"
+    },
+    {
+     "id": "remove-steward",
+     "num": "15.9",
+     "title": "Remove Steward"
+    },
+    {
+     "id": "security-upkeep",
+     "num": "15.10",
+     "title": "Security upkeep"
+    }
+   ]
+  },
+  {
+   "n": 16,
+   "slug": "troubleshooting",
+   "file": "16-troubleshooting.html",
+   "title": "Troubleshooting",
+   "part": "Help and reference",
+   "sections": [
+    {
+     "id": "signing-in",
+     "num": "16.1",
+     "title": "Signing in"
+    },
+    {
+     "id": "connection-lost",
+     "num": "16.2",
+     "title": "Connection lost"
+    },
+    {
+     "id": "claude-does-not-answer",
+     "num": "16.3",
+     "title": "Claude does not answer"
+    },
+    {
+     "id": "permissions",
+     "num": "16.4",
+     "title": "Permissions"
+    },
+    {
+     "id": "a-full-chat-or-a-limit",
+     "num": "16.5",
+     "title": "A full chat or a limit"
+    },
+    {
+     "id": "notifications",
+     "num": "16.6",
+     "title": "Notifications"
+    },
+    {
+     "id": "voice-and-attachments",
+     "num": "16.7",
+     "title": "Voice and attachments"
+    },
+    {
+     "id": "for-administrators",
+     "num": "16.8",
+     "title": "For administrators"
+    }
+   ]
+  },
+  {
+   "n": 17,
+   "slug": "quick-reference",
+   "file": "17-quick-reference.html",
+   "title": "Quick reference",
+   "part": "",
+   "sections": [
+    {
+     "id": "keyboard-shortcuts",
+     "num": "17.1",
+     "title": "Keyboard shortcuts"
+    },
+    {
+     "id": "touch-gestures",
+     "num": "17.2",
+     "title": "Touch gestures"
+    },
+    {
+     "id": "icons-and-marks",
+     "num": "17.3",
+     "title": "Icons and marks"
+    },
+    {
+     "id": "commands-in-the-input-box",
+     "num": "17.4",
+     "title": "Commands in the input box"
+    },
+    {
+     "id": "limits-at-a-glance",
+     "num": "17.5",
+     "title": "Limits at a glance"
+    },
+    {
+     "id": "glossary",
+     "num": "17.6",
+     "title": "Glossary"
+    }
+   ]
+  }
+ ],
+ "images": {
+  "02a-signin/enroll.webp": {
+   "sha": "f67894e88d9f0789e49daf2bed2213bcd3369477a626db416e33269c45e562e1",
+   "bytes": 10766,
+   "type": "image/webp"
+  },
+  "02a-signin/password.webp": {
+   "sha": "ffd619f41717f15b31e4e18dd04ecf095ce42d7b95d3dd313be4913224da24f3",
+   "bytes": 9200,
+   "type": "image/webp"
+  },
+  "02a-signin/phone-offline.webp": {
+   "sha": "dd4dc7fa0cf362c49f3a1a07afae9c7ef515d85984d5d4dafd119e6c19717216",
+   "bytes": 24058,
+   "type": "image/webp"
+  },
+  "02a-signin/phone-passkey.webp": {
+   "sha": "1f0219e8ceac5fa6ee2b508fe5337e79912f9f2676e31dfbdfa94216ec97b7b5",
+   "bytes": 16816,
+   "type": "image/webp"
+  },
+  "02a-signin/phone-password.webp": {
+   "sha": "6b91ed801038b935e5a72d42e46619f12acec0cb7656b5f78e50e3cde7d305df",
+   "bytes": 9548,
+   "type": "image/webp"
+  },
+  "02a-signin/phone-sessions.webp": {
+   "sha": "9155ab1f3316bbe2ff4d55e2d3d87325a4d903da0352a6a38093a22efc95dd66",
+   "bytes": 15036,
+   "type": "image/webp"
+  },
+  "02a-signin/sessions.webp": {
+   "sha": "7fb4c1d18424f1b9b413798311ada14ee654d31e19546350e112ad4a78f969e4",
+   "bytes": 21260,
+   "type": "image/webp"
+  },
+  "02a-signin/unlock.webp": {
+   "sha": "279a15c0ca9805384e80ac8961d68c8cae067592895106e357b3721559e7cebd",
+   "bytes": 12090,
+   "type": "image/webp"
+  },
+  "02b-tour/dark.webp": {
+   "sha": "f6b713225b2b647b38d02038e8f16915e4bdac0246810cb0efa952150e2d7348",
+   "bytes": 71794,
+   "type": "image/webp"
+  },
+  "02b-tour/look.webp": {
+   "sha": "faa879ed9df826a8f9839ada35d77d5764fcd723751dac95e109b72ca6ad1492",
+   "bytes": 13340,
+   "type": "image/webp"
+  },
+  "02b-tour/menu-user.webp": {
+   "sha": "2ad703027b3d66ee135dd0769e795aaa21b7d7a1d810b94ce248b5c64b76e05f",
+   "bytes": 11638,
+   "type": "image/webp"
+  },
+  "02b-tour/menu.webp": {
+   "sha": "6a8d962849f13c6fc0cef7ffa8598b161213368386de9f34fe313771233b5d9b",
+   "bytes": 15834,
+   "type": "image/webp"
+  },
+  "02b-tour/palette-search.webp": {
+   "sha": "b151661dc05fd36aa9080f273c442d34c1e260140c5e5969b3e27065fa08818f",
+   "bytes": 23122,
+   "type": "image/webp"
+  },
+  "02b-tour/palette.webp": {
+   "sha": "f03534bab6baff75a5473595b0eda3dc7ca0be2aa01ad9afcfc09073ecb8e7ab",
+   "bytes": 19768,
+   "type": "image/webp"
+  },
+  "02b-tour/phone-look.webp": {
+   "sha": "6d93076127580d253f7f045593615f45ec3091bfc94d0c279130056bd6e67a31",
+   "bytes": 33372,
+   "type": "image/webp"
+  },
+  "02b-tour/phone-menu.webp": {
+   "sha": "b15a33b0fded776f4178b96616496a38f04b4e7fdf62730510e2580a51dddacd",
+   "bytes": 47826,
+   "type": "image/webp"
+  },
+  "02b-tour/phone-palette.webp": {
+   "sha": "66e0fc46d40c8f6fab2eaae247a70c6852e0c72fe9db0f1d7957addd9f2b614f",
+   "bytes": 39866,
+   "type": "image/webp"
+  },
+  "02b-tour/phone-status.webp": {
+   "sha": "58ad7442b180087b5e8659857b600a19dfc1f91638d13919b0ca1a2e7ecf29c5",
+   "bytes": 16574,
+   "type": "image/webp"
+  },
+  "02b-tour/phone-tour.webp": {
+   "sha": "144a729e9b733c1eecd4728bf3163a6f5e612d26f29aa2e5e06fa75ec241364d",
+   "bytes": 54330,
+   "type": "image/webp"
+  },
+  "02b-tour/tour.webp": {
+   "sha": "3c0282b95954e1ceaeaf115c7e73f59f94ece671e2d8c1aa7ba41be4a9924abd",
+   "bytes": 76506,
+   "type": "image/webp"
+  },
+  "02c-first/answer.webp": {
+   "sha": "d24877df13826445885acad7a9ebafc9355111dbb5b02698fd8fdff26707103a",
+   "bytes": 75172,
+   "type": "image/webp"
+  },
+  "02c-first/new.webp": {
+   "sha": "f170c05d5a572ff286a7d5078a2c6e18bcca6c6e07f3e9a32d414d444cfc8125",
+   "bytes": 43956,
+   "type": "image/webp"
+  },
+  "02c-first/permission.webp": {
+   "sha": "d6b67c9833f23760c0407309d4dc20c75785a7ad6e2cd701fd4a1e9e52ccfda0",
+   "bytes": 29892,
+   "type": "image/webp"
+  },
+  "02c-first/phone-answer.webp": {
+   "sha": "4ab6ddaa1eacdb6ff33c2622d94ee81ab913fb73a39c676710f9589e38931c34",
+   "bytes": 47020,
+   "type": "image/webp"
+  },
+  "02c-first/phone-new.webp": {
+   "sha": "8880070711de13356c0b2d7381865d6d9b7a04bcdda4815ea8ab27be8fc5bfa4",
+   "bytes": 17416,
+   "type": "image/webp"
+  },
+  "02c-first/phone-permission.webp": {
+   "sha": "d80d988c074d450f87294dadd82e9e1f0ac28334e4cd0d3d41a6ff86c2f18c8f",
+   "bytes": 38416,
+   "type": "image/webp"
+  },
+  "02d-help/access-phone.webp": {
+   "sha": "f3f37ebc7ff759563cb1b482b1f9d8f27b7e252523dfb0f158638eae428308c9",
+   "bytes": 37966,
+   "type": "image/webp"
+  },
+  "02d-help/contents-phone.webp": {
+   "sha": "fc21c196cf4bea4f1b4978ae8d730db9205952ba5204779f00932c9db32bdc85",
+   "bytes": 28452,
+   "type": "image/webp"
+  },
+  "02d-help/help-phone.webp": {
+   "sha": "cfe7b65428d79bbde49826b196c28cdc50d9e8edfbc2b8e34aa7730870b7d795",
+   "bytes": 49516,
+   "type": "image/webp"
+  },
+  "02d-help/help.webp": {
+   "sha": "cd2c69745694f645aefe08f47277e46c5c9dbe60c4697bb5d2435fdb6424e89b",
+   "bytes": 73950,
+   "type": "image/webp"
+  },
+  "02d-help/mark-phone.webp": {
+   "sha": "c2785653147f9299b0ae81e26947ceb3972cd38c627de6cca1f8577bfdf6cb3b",
+   "bytes": 38742,
+   "type": "image/webp"
+  },
+  "02d-help/mark.webp": {
+   "sha": "5117cf5c30e5738c2dccbaf912ad13b3df8aedce735084f239a83a683e309289",
+   "bytes": 9652,
+   "type": "image/webp"
+  },
+  "02d-help/search.webp": {
+   "sha": "431366c1ca1d1f2f19d8108ece15dd8014f4b0142665569e646e4cb592f94d98",
+   "bytes": 29956,
+   "type": "image/webp"
+  },
+  "03a-sidebar/archive.webp": {
+   "sha": "da93b78cae34bdb51c2ed6b6d30d0600bc3940cb9946986bb17fd9c10df6baf9",
+   "bytes": 7900,
+   "type": "image/webp"
+  },
+  "03a-sidebar/phone-archive.webp": {
+   "sha": "3babe17265434a6f79066064f76db5d78aa0074e760c250756a1379ba5bc9ea4",
+   "bytes": 16458,
+   "type": "image/webp"
+  },
+  "03a-sidebar/phone-profiles.webp": {
+   "sha": "51afde744830b7cb89ada500f8b9293a3363ee877f1510d96e24bc4541d4610b",
+   "bytes": 40910,
+   "type": "image/webp"
+  },
+  "03a-sidebar/phone-search.webp": {
+   "sha": "98757458fc82cb29d0b2e16e637e3590d806bd0075733e3c439aaa95bdb7ab2e",
+   "bytes": 46244,
+   "type": "image/webp"
+  },
+  "03a-sidebar/phone-sessions.webp": {
+   "sha": "6c7a8e131e5651d919b6cfdb41bf12cce71fba9381eef40ee840212fb9d29967",
+   "bytes": 46854,
+   "type": "image/webp"
+  },
+  "03a-sidebar/phone-sidebar.webp": {
+   "sha": "cb35e01c2abee088db7c7cc936bb56648c9ad1b2adf00f0b443ed5674eff514f",
+   "bytes": 32518,
+   "type": "image/webp"
+  },
+  "03a-sidebar/phone-tags.webp": {
+   "sha": "8f41515c7d7f83f4f63759a6d1199cf45fcb0b534219365e974bac144dd9298a",
+   "bytes": 23626,
+   "type": "image/webp"
+  },
+  "03a-sidebar/profiles.webp": {
+   "sha": "a0a24357a2a009aa8acdd6ba8e2de8e2bb3ce6ad0b8110c54f139283c5db4e80",
+   "bytes": 28892,
+   "type": "image/webp"
+  },
+  "03a-sidebar/search.webp": {
+   "sha": "e5328ec9d80e85bc7655107edd47b0fdf68cb251f2064a8d2ad6239bcecc46fc",
+   "bytes": 29174,
+   "type": "image/webp"
+  },
+  "03a-sidebar/sessions.webp": {
+   "sha": "0200663c9db4c5cf2802d9f645fcc909f3663edfd544f57d3dc2483b0d1ee1e6",
+   "bytes": 23636,
+   "type": "image/webp"
+  },
+  "03a-sidebar/sidebar.webp": {
+   "sha": "a7e03d8273e0e17ecc362e5c0ecdd685aca2bcf201958981bb7e7d82e4fbfaeb",
+   "bytes": 24172,
+   "type": "image/webp"
+  },
+  "03a-sidebar/tags.webp": {
+   "sha": "196406ef17906f1f1a255e9f0e6c9a02c38c435795cc098cff56f317662c25c2",
+   "bytes": 8812,
+   "type": "image/webp"
+  },
+  "03b-states/phone-row-menu.webp": {
+   "sha": "2ffb28cc5b010619927b254adc0ccd66ac8dcdefd93a12bd509adc7501fa3ca0",
+   "bytes": 35908,
+   "type": "image/webp"
+  },
+  "03b-states/phone-states.webp": {
+   "sha": "03fbd8cdd4cbd961354e46d33d5357d99cb14a87e432b65113977bdde9292f15",
+   "bytes": 38268,
+   "type": "image/webp"
+  },
+  "03b-states/states.webp": {
+   "sha": "ea51a1f7c97ac1984d9801ae4f392e9b5a9192d18f8759338e4b2aefe13ddcad",
+   "bytes": 22846,
+   "type": "image/webp"
+  },
+  "03b-states/subchat.webp": {
+   "sha": "c8c44bc28c6ea8e2958509ee0bca0f0e94f98045500f727e920ca7f5e0f99020",
+   "bytes": 38564,
+   "type": "image/webp"
+  },
+  "03c-menu/find.webp": {
+   "sha": "c416607505ca1e4e21589bab32501776840c7a138da8de0670a467b83e8b4ebb",
+   "bytes": 23254,
+   "type": "image/webp"
+  },
+  "03c-menu/menu.webp": {
+   "sha": "fc77da5c93f75985c0fceefb021364219f65b16bd5ac2c7bb77f852a3ad47add",
+   "bytes": 17756,
+   "type": "image/webp"
+  },
+  "03c-menu/outline.webp": {
+   "sha": "725897e27bee88bd6ea2ccee9a29f7cf640211f564d62ef4ead6d29367d0e84b",
+   "bytes": 8710,
+   "type": "image/webp"
+  },
+  "03c-menu/phone-menu.webp": {
+   "sha": "f421bd9535a5d8262411f3eaa4b2292422501203415f2d81400db27d22c42a49",
+   "bytes": 33136,
+   "type": "image/webp"
+  },
+  "03c-menu/phone-tree.webp": {
+   "sha": "85932bab8e76561cd70153d0a183a15f6da5f6a8de291f1581e7946873d95300",
+   "bytes": 41346,
+   "type": "image/webp"
+  },
+  "03c-menu/split.webp": {
+   "sha": "e64bd941681d62188af87d4034c2f3acfe70a8dcd0845dba735b108e0c3fadc6",
+   "bytes": 86484,
+   "type": "image/webp"
+  },
+  "03c-menu/tree.webp": {
+   "sha": "29a6cfe2ae720a412d2a841ff727988b50df53f8651b47f08054321c54daf1c8",
+   "bytes": 16022,
+   "type": "image/webp"
+  },
+  "04a-writing/aside.webp": {
+   "sha": "1672434035acd3f46ae68b3eae92533c7c71c9469916969e901bc7b680b51fcd",
+   "bytes": 72976,
+   "type": "image/webp"
+  },
+  "04a-writing/attachments.webp": {
+   "sha": "0567d8a68e22f8bc544757f1eeb62b6e073bd047142c7f6f216862638fc0fc91",
+   "bytes": 80696,
+   "type": "image/webp"
+  },
+  "04a-writing/auto.webp": {
+   "sha": "79ba9cfc81a61034024a19e00dd2cb1e2dde05b7001648d8748398ffcfc1669e",
+   "bytes": 20204,
+   "type": "image/webp"
+  },
+  "04a-writing/bar.webp": {
+   "sha": "9ca1a92afc5ec81fd0e57dd8498505a37902808a70430be2e9df6f9b2a203bd6",
+   "bytes": 16164,
+   "type": "image/webp"
+  },
+  "04a-writing/big.webp": {
+   "sha": "02b934c17a2f8270575ee0e150505c16d9c2806150099e39798a81c0b4e8000b",
+   "bytes": 32712,
+   "type": "image/webp"
+  },
+  "04a-writing/composer.webp": {
+   "sha": "1a66fa98528d8ee74a07916675d3fd2efd639cebba4c5172c8f5c0fc813210b3",
+   "bytes": 21820,
+   "type": "image/webp"
+  },
+  "04a-writing/later.webp": {
+   "sha": "e81704d0a3300aa6ea6c19073a1ae211f5abd07284d54c3bc67b8592bb0fc42e",
+   "bytes": 22284,
+   "type": "image/webp"
+  },
+  "04a-writing/mcp.webp": {
+   "sha": "328e5db9ef175ec87e6ab311243d3b99d966904af1d42bea07bf26cfdd4fb6e7",
+   "bytes": 21620,
+   "type": "image/webp"
+  },
+  "04a-writing/mention.webp": {
+   "sha": "2390c04321fc5b246b4f6f0d8616f67bc4321af4c7b6b4b62ee2d42ce14eccfd",
+   "bytes": 15448,
+   "type": "image/webp"
+  },
+  "04a-writing/queue.webp": {
+   "sha": "064a147b3227b3e9ecee68ef02bf632182fa1d65bcb69c2f8ced096453ad1aef",
+   "bytes": 87190,
+   "type": "image/webp"
+  },
+  "04a-writing/quote.webp": {
+   "sha": "04d7d82561a1c29d9af4fa2f45b71e5a5b017bc0a1e55cec3c2a3ec14140a5a1",
+   "bytes": 24728,
+   "type": "image/webp"
+  },
+  "04a-writing/resend.webp": {
+   "sha": "61eefffa987dab8b3950f81a7d2095d597cdd458bef7d8b4939477f186597be7",
+   "bytes": 7194,
+   "type": "image/webp"
+  },
+  "04a-writing/slash.webp": {
+   "sha": "966e171f52414071b2598d60d178785f268143e0da9f29735ea7caa217235639",
+   "bytes": 24416,
+   "type": "image/webp"
+  },
+  "04b-writing-phone/aside-phone.webp": {
+   "sha": "930cb4e01bed5a64c601d93f5b886a9a387e542d02bfcef81a465c1034837f54",
+   "bytes": 47730,
+   "type": "image/webp"
+  },
+  "04b-writing-phone/attachments-phone.webp": {
+   "sha": "acc1d3e055cd6b0bc05eec38cfbbb2bd79c9b9b69ff25b5dd497cf284241bbbd",
+   "bytes": 50450,
+   "type": "image/webp"
+  },
+  "04b-writing-phone/compact-phone.webp": {
+   "sha": "12990043eeb37237a0c17b584defc9586922ba5c719e928e121998196aed21a3",
+   "bytes": 49290,
+   "type": "image/webp"
+  },
+  "04b-writing-phone/full-menu-phone.webp": {
+   "sha": "e778b899e9bd3427bf97668ffb9627a2ea7c3c56c318a123e3a277cb1fd2e0ad",
+   "bytes": 49652,
+   "type": "image/webp"
+  },
+  "04b-writing-phone/later-phone.webp": {
+   "sha": "e8f77b948191852c2f0e63e5122ff1a4eed2a8d6ecb0242f322ad45bd9508b06",
+   "bytes": 48662,
+   "type": "image/webp"
+  },
+  "04b-writing-phone/options-phone.webp": {
+   "sha": "4fde5e368ffc671ff6fdaea7a4310fbc9fbd3d1ed565ef635980d6e867d0fc03",
+   "bytes": 55314,
+   "type": "image/webp"
+  },
+  "04b-writing-phone/queue-phone.webp": {
+   "sha": "a64f57f09d3f3b55fa392e9de02aae9bcc51d08c9a364e21a5b8614d69ff5fa1",
+   "bytes": 47398,
+   "type": "image/webp"
+  },
+  "04b-writing-phone/quote-phone.webp": {
+   "sha": "48901cffe177ac04b1bdafe4689a3604c4b8c9bd87ca8e37b27e5db1d10d13bc",
+   "bytes": 50372,
+   "type": "image/webp"
+  },
+  "04b-writing-phone/slash-phone.webp": {
+   "sha": "0d6654dfacca837871ddaa4bcba420516d923ab06f304b0b94469ca8d60a9e52",
+   "bytes": 50830,
+   "type": "image/webp"
+  },
+  "04b-writing-phone/typing-phone.webp": {
+   "sha": "8917d5640d81693412930a4b3a8e175877c585a745342c4a843308af36939ea6",
+   "bytes": 52140,
+   "type": "image/webp"
+  },
+  "04b-writing-phone/voice-done-phone.webp": {
+   "sha": "325df258421c93ab7086abe3ab7cac50bdf382a14ebeeb5529da27f91b83e27f",
+   "bytes": 13114,
+   "type": "image/webp"
+  },
+  "04b-writing-phone/voice-phone.webp": {
+   "sha": "55c9f482a3cc4fe745cf9505e194e123a9d3d4f165d1cc91a39f8619fdd94a0a",
+   "bytes": 10304,
+   "type": "image/webp"
+  },
+  "05a-reading/check.webp": {
+   "sha": "77e0fc55e16628487ad45cf6b1fa795b32cfc1bccd6829fa2902cc3296988c04",
+   "bytes": 22436,
+   "type": "image/webp"
+  },
+  "05a-reading/code.webp": {
+   "sha": "b6b48e94c6b07cceec644caab938ecfc665ab83250b0dcde8724600c79057dbc",
+   "bytes": 13618,
+   "type": "image/webp"
+  },
+  "05a-reading/context.webp": {
+   "sha": "727613912e48790b7dc2c9aed6ab5ca157d65a7e92af1f0e7da1938a9b389fc9",
+   "bytes": 11880,
+   "type": "image/webp"
+  },
+  "05a-reading/diagram.webp": {
+   "sha": "528712f0c1b3834ad8a5df9cc71463281fcdfccd184fc117c5e8a637d1770910",
+   "bytes": 9072,
+   "type": "image/webp"
+  },
+  "05a-reading/full.webp": {
+   "sha": "3de4d6a2f75273309b59997f4bb82074889a33c34ac24c44c4c227f59763ef09",
+   "bytes": 12916,
+   "type": "image/webp"
+  },
+  "05a-reading/layout.webp": {
+   "sha": "ddcc229c10f92d3bb151b29688e4dc78cefcb0095680b2a3ed4c389f9c37f594",
+   "bytes": 71494,
+   "type": "image/webp"
+  },
+  "05a-reading/lightbox.webp": {
+   "sha": "f7a3a124d25bef217debb51765f1d98472f7c8df52e5d634ee165e41d4a76132",
+   "bytes": 47808,
+   "type": "image/webp"
+  },
+  "05a-reading/log.webp": {
+   "sha": "c804882bff10e32af285bb001d33f0db1f23ebdbb531cb8681243dcb3689508e",
+   "bytes": 20792,
+   "type": "image/webp"
+  },
+  "05a-reading/offered.webp": {
+   "sha": "915a960b0b3be064b9cdd8dbe47433d7002475cdc4ac7dfd2fbb22aaef259e97",
+   "bytes": 9080,
+   "type": "image/webp"
+  },
+  "05a-reading/status.webp": {
+   "sha": "29e69a5a3ae33b1cb94cd79c6f37033e03d8585b998b56f3197dec8040c9edff",
+   "bytes": 13912,
+   "type": "image/webp"
+  },
+  "05a-reading/task-card.webp": {
+   "sha": "da606ff5c0081e9a484d88402121ac7797527e5f892cb3bc49c731493f0a0382",
+   "bytes": 9700,
+   "type": "image/webp"
+  },
+  "05a-reading/team.webp": {
+   "sha": "09d4bb90ab45617324e731402c003f3ef892692d3c37ca6aea5cf9f3d534243c",
+   "bytes": 84776,
+   "type": "image/webp"
+  },
+  "05a-reading/viewer.webp": {
+   "sha": "0efc9b2449670db6142858f6bf5bc8009da424184814f1038a5fbd9e401460e6",
+   "bytes": 18140,
+   "type": "image/webp"
+  },
+  "05a-reading/work-closed.webp": {
+   "sha": "4f93feb7414503fdf6ba65f9ff9b96fc75392c5bcc234370442c611f09f18503",
+   "bytes": 22784,
+   "type": "image/webp"
+  },
+  "05a-reading/work-open.webp": {
+   "sha": "0b6698f5e2cea7453a378851384dde4ac5492e218c8d3e9f3c8254cabb4e17cc",
+   "bytes": 46040,
+   "type": "image/webp"
+  },
+  "05b-changes/changes-phone.webp": {
+   "sha": "6fc920753181b221ed8c94fe11ccc88aef1106d7a12d78c2d26861f3cbf56f06",
+   "bytes": 23824,
+   "type": "image/webp"
+  },
+  "05b-changes/changes.webp": {
+   "sha": "046e7da83429cd8af98732bad51a0898bd89db444f4c4ef23bdc099b865ebee5",
+   "bytes": 75166,
+   "type": "image/webp"
+  },
+  "05b-changes/diff.webp": {
+   "sha": "3e633f8f7f705f101ff2c3fd5d34df239893f848c8d1f1c4a99980bb64278c65",
+   "bytes": 23246,
+   "type": "image/webp"
+  },
+  "05b-changes/net-diff.webp": {
+   "sha": "c75e8c19a84064549a494e9061eea88dc1f1d5bba125b9274358746c29124e6d",
+   "bytes": 19264,
+   "type": "image/webp"
+  },
+  "05b-changes/rewind-phone.webp": {
+   "sha": "6c613510de8361e7a6599703542ea4b75f5e550b7b225068f03a6a49e0d10e03",
+   "bytes": 45064,
+   "type": "image/webp"
+  },
+  "05b-changes/rewind.webp": {
+   "sha": "ec3d6ac6ec55bc6ba05c68678af26756b2ebf5abcaae7850645812cabb7d0c7d",
+   "bytes": 24848,
+   "type": "image/webp"
+  },
+  "05c-reading-phone/actions-phone.webp": {
+   "sha": "68a647c37f535aa8db6d232bc4b74cbd8c81148b71feb351bd20ccc741adf5f1",
+   "bytes": 33134,
+   "type": "image/webp"
+  },
+  "05c-reading-phone/answer-menu-phone.webp": {
+   "sha": "419fbd644d2f7f100a60320f8f959db2f0782e373049c6b962612cca393a1f8b",
+   "bytes": 49854,
+   "type": "image/webp"
+  },
+  "05c-reading-phone/diagram-phone.webp": {
+   "sha": "64cac7e38a81493c0c2ba530d750764219ab6b47dde7a53284e499fd48120606",
+   "bytes": 44940,
+   "type": "image/webp"
+  },
+  "05c-reading-phone/full-phone.webp": {
+   "sha": "592089aca9b9b82bb8c2faeac98aa85d14022f2816347b84774d260d013c7eb3",
+   "bytes": 41336,
+   "type": "image/webp"
+  },
+  "05c-reading-phone/jump-phone.webp": {
+   "sha": "f4f6a9641651e34636e7122cf26fd1dd699baff6cb043fe8f903a57db313ed03",
+   "bytes": 52474,
+   "type": "image/webp"
+  },
+  "05c-reading-phone/offered-phone.webp": {
+   "sha": "70dfe36cbcd02004bb1657f06b40a1f968c7f8f03f247064c9e06221e8c3efcb",
+   "bytes": 42738,
+   "type": "image/webp"
+  },
+  "05c-reading-phone/status-phone.webp": {
+   "sha": "67c1b15f8c4ebdb78e6a61e83044020c82b77e24e9ef24c905a40fd4291263dc",
+   "bytes": 48514,
+   "type": "image/webp"
+  },
+  "05c-reading-phone/tasks-phone.webp": {
+   "sha": "4e04f107b7adb67deb1143e0a15d75974958f91f4c64e9f4a2129e383278b2a6",
+   "bytes": 24458,
+   "type": "image/webp"
+  },
+  "05c-reading-phone/work-phone.webp": {
+   "sha": "ac8fffa72807b68da4cbde2481cc707f4d9b04147f6e8bd78ec2dda08ab4ff18",
+   "bytes": 49596,
+   "type": "image/webp"
+  },
+  "06a-permissions/ask-phone.webp": {
+   "sha": "2bf32fcbe44e49bc39a7f497406127022213a9a800cbec4ced4801c4fb90360d",
+   "bytes": 32720,
+   "type": "image/webp"
+  },
+  "06a-permissions/ask.webp": {
+   "sha": "b60eead177aff516e7ba0fa21af6ca239e05e8012eece3cf67a3bad60d7ad108",
+   "bytes": 28812,
+   "type": "image/webp"
+  },
+  "06a-permissions/diff.webp": {
+   "sha": "5d9d6faab019df30beba8280490f54165d18b0882775983b0cc22621da127496",
+   "bytes": 29486,
+   "type": "image/webp"
+  },
+  "06a-permissions/hold-phone.webp": {
+   "sha": "cf7a4fc2b5077d0c47521f1a88f3ce694a475ea9f611f59a4567c3ff18520abd",
+   "bytes": 38996,
+   "type": "image/webp"
+  },
+  "06a-permissions/plan-phone.webp": {
+   "sha": "ef712b6464615caa1a01a6bfc99b5902a15de76013e81d1cbe121a2588036845",
+   "bytes": 40484,
+   "type": "image/webp"
+  },
+  "06a-permissions/plan.webp": {
+   "sha": "d69f1c094c338964deeaec4c6d300f598051d881e2107401e5c05f7313be0f78",
+   "bytes": 36256,
+   "type": "image/webp"
+  },
+  "06a-permissions/prefix.webp": {
+   "sha": "20d068f519a9e9bfa6d8c7510aa21b1af45fec5e1eb17c645338636f7b1ece8d",
+   "bytes": 26746,
+   "type": "image/webp"
+  },
+  "06a-permissions/uncertain-phone.webp": {
+   "sha": "4822800f07df5b61efe23fa8abade0aaadf078c8b4b41417d1b132d9924b6779",
+   "bytes": 38746,
+   "type": "image/webp"
+  },
+  "06a-permissions/uncertain.webp": {
+   "sha": "fd4f684632327647b2b22e6aa56fa7436e8334a499e44afa912771c7b2c543e8",
+   "bytes": 17264,
+   "type": "image/webp"
+  },
+  "06a-permissions/window-phone.webp": {
+   "sha": "936d209cb40efe2cfe2cc3b2c09c90067904362522a8b08c1069683c07b1f256",
+   "bytes": 38574,
+   "type": "image/webp"
+  },
+  "06a-permissions/window.webp": {
+   "sha": "4da1e7c5f8b11d32c58a00bb89f11f691e32d7ec453cc99c2cb95faca66fb773",
+   "bytes": 35252,
+   "type": "image/webp"
+  },
+  "06b-access/bell-phone.webp": {
+   "sha": "f8d66331073f671a61d17dcb915983f9ec3174de9b977d4ee1eb30737abfdd69",
+   "bytes": 45734,
+   "type": "image/webp"
+  },
+  "06b-access/bell.webp": {
+   "sha": "4731c6cb11118c2c58dcf6be5ce9a50f0fbf408c6032e71d5c76dea126cd0ac6",
+   "bytes": 38304,
+   "type": "image/webp"
+  },
+  "06b-access/brake-phone.webp": {
+   "sha": "5d04c2addfc92da0f5875880d8d57b61987ceecfdd8504a3ca641fdd80efb273",
+   "bytes": 44078,
+   "type": "image/webp"
+  },
+  "06b-access/brake.webp": {
+   "sha": "7cc33b7a873bd08ed82bb4dabad92c56c2f99f2e1a4279713abcbb6a4c0b1a61",
+   "bytes": 71268,
+   "type": "image/webp"
+  },
+  "06b-access/rules-phone.webp": {
+   "sha": "f2dce764da1177b7bd139afdc32b0978eba18f350b5b7fcee8594080950e1002",
+   "bytes": 27488,
+   "type": "image/webp"
+  },
+  "06b-access/rules.webp": {
+   "sha": "315db789e3ed9bd8074f1fd03ff715ed284512fa36813420b9eb62ab911fddb6",
+   "bytes": 8150,
+   "type": "image/webp"
+  },
+  "06b-access/user-phone.webp": {
+   "sha": "843be031bfa585b38d80e8e53363163383cded315230abb514125743186da3dc",
+   "bytes": 42498,
+   "type": "image/webp"
+  },
+  "06c-rollback/rollback-phone.webp": {
+   "sha": "ff7395aac8919af593a8f1e1c79d2f237e32af6e1538dca097e9d0ad483cf743",
+   "bytes": 48228,
+   "type": "image/webp"
+  },
+  "06c-rollback/rollback.webp": {
+   "sha": "276b7da7823366e6a0917f5cf145947dd2615f062ef83b60e3d16ebb8da84918",
+   "bytes": 23282,
+   "type": "image/webp"
+  },
+  "07a-page/confirm.webp": {
+   "sha": "259fb682415b13cc4d8ea81597ee4d7f7a866a0c43bb07560c9c69de3a0a89bf",
+   "bytes": 19262,
+   "type": "image/webp"
+  },
+  "07a-page/diff.webp": {
+   "sha": "ab0b968c92d5beb97220d436b48267bef86f4335e1b2117625eeb11b1640b5c5",
+   "bytes": 34046,
+   "type": "image/webp"
+  },
+  "07a-page/edit.webp": {
+   "sha": "9604b9bbcb0b60fdfe102f44affbbd5c18a21d27a499262382a0747f3182452a",
+   "bytes": 31290,
+   "type": "image/webp"
+  },
+  "07a-page/lint.webp": {
+   "sha": "fa8107796c2c3113cf54d95e6a7cc6833b67ee7dd8918a0e9cd99ec1bfa790d6",
+   "bytes": 31272,
+   "type": "image/webp"
+  },
+  "07a-page/list-phone.webp": {
+   "sha": "91d4608bb378ae9ed0569cddfc5a609f1596f3cdf7b1c1e84576212370049157",
+   "bytes": 34310,
+   "type": "image/webp"
+  },
+  "07a-page/list.webp": {
+   "sha": "84a894164f0f92dffde3ef4a4ec80984da4ce90c075b34784adbf0b37cbc5cea",
+   "bytes": 27930,
+   "type": "image/webp"
+  },
+  "07a-page/plan-phone.webp": {
+   "sha": "8acf2705e8852e6a31c264887c268e78c4e94c18fb74f3365ed6446fb117fa25",
+   "bytes": 40988,
+   "type": "image/webp"
+  },
+  "07a-page/plan.webp": {
+   "sha": "4914f8afbeea0b9620f75c6a6b49cd4124b10e1d7486d0ce863020be2311f823",
+   "bytes": 46580,
+   "type": "image/webp"
+  },
+  "07a-page/review-phone.webp": {
+   "sha": "9ccf9bb1474dadbc17019f04e5577645f06284bbf57514120a19fd4103d3e4b7",
+   "bytes": 41390,
+   "type": "image/webp"
+  },
+  "07a-page/review.webp": {
+   "sha": "0e173b39c220c34f242ac9ce60158820905e0c61434fc2106c8e47c3b815efd7",
+   "bytes": 44364,
+   "type": "image/webp"
+  },
+  "07b-run/access-phone.webp": {
+   "sha": "f3f37ebc7ff759563cb1b482b1f9d8f27b7e252523dfb0f158638eae428308c9",
+   "bytes": 37966,
+   "type": "image/webp"
+  },
+  "07b-run/access.webp": {
+   "sha": "fa5d0b04a916a7ea050ae26249f9dd4518c72d19a1b17e8290e18580ccf9b57f",
+   "bytes": 62524,
+   "type": "image/webp"
+  },
+  "07b-run/board-phone.webp": {
+   "sha": "fb60b7be580fb427cec60f7ef62d36b4d54c2c58ef656f0813f2cbed33eb11e1",
+   "bytes": 32662,
+   "type": "image/webp"
+  },
+  "07b-run/board.webp": {
+   "sha": "6196cba7ae6537cac1ac5f1774a39f116236d2e73dedf9e6c589bc73da6089f7",
+   "bytes": 26226,
+   "type": "image/webp"
+  },
+  "07b-run/options-phone.webp": {
+   "sha": "24890239b1d31aa04b45d209f8827973e40d1ea5288c524c62ddb7fae81453af",
+   "bytes": 52668,
+   "type": "image/webp"
+  },
+  "07b-run/ready-phone.webp": {
+   "sha": "43b4ee7d942a8447a97860ee51c3c00a4ecf7edb8a3373b4444451686914253c",
+   "bytes": 42314,
+   "type": "image/webp"
+  },
+  "07b-run/ready.webp": {
+   "sha": "13a822bb1afc5bde4cfc8b163ebe6337b9f3bb11bf23e83a84064335801888ec",
+   "bytes": 69434,
+   "type": "image/webp"
+  },
+  "07b-run/result-phone.webp": {
+   "sha": "d5887fe64cf074dcd67359742305700ef72191ad4db1d4c299e45b90add5a422",
+   "bytes": 55128,
+   "type": "image/webp"
+  },
+  "07b-run/result.webp": {
+   "sha": "8b79e871e44f580ff9be4d041422331a63c5bc4f7f71e87a640751e233129063",
+   "bytes": 29864,
+   "type": "image/webp"
+  },
+  "07b-run/running-phone.webp": {
+   "sha": "34974167e4b9c229238d6c21e7908b4a19b1d9c6779b7dfdf5efff3103510de7",
+   "bytes": 57130,
+   "type": "image/webp"
+  },
+  "07b-run/running.webp": {
+   "sha": "9e8f6dd78347cfab8cee968ae3720c862c06450b9f1c1dda741f3952d910688b",
+   "bytes": 84476,
+   "type": "image/webp"
+  },
+  "07b-run/sub.webp": {
+   "sha": "95cc29974625aa5ad861d811c0529f16a8d1f971a693a92ab46d7b2923f22ad3",
+   "bytes": 75908,
+   "type": "image/webp"
+  },
+  "07b-run/summary.webp": {
+   "sha": "5b4a22494cd90e94134fb4f5bf38bd12bd378a2cbf4f5ef0021fb852318d6183",
+   "bytes": 29032,
+   "type": "image/webp"
+  },
+  "07c-unattended/access-phone.webp": {
+   "sha": "24d59e62b33fd334bb81b51f7eb65b2b01d5ab7c8670701bfd520f42fbb15e0c",
+   "bytes": 39718,
+   "type": "image/webp"
+  },
+  "08a-settings/chat-defaults.webp": {
+   "sha": "d59a4b56f5c2679ce0795aaee9c5653e7afdfaa237628f60689abab6c2485488",
+   "bytes": 37722,
+   "type": "image/webp"
+  },
+  "08a-settings/general.webp": {
+   "sha": "f1e2d42a77c7be7573983a2d0c97152fb5b3f3df89a143678e9bf4982d2928e4",
+   "bytes": 21786,
+   "type": "image/webp"
+  },
+  "08a-settings/mfa-off.webp": {
+   "sha": "fece145ec5a092177edb9d72694ce38e3995e164f83fdf65372bfc129c3ffd1b",
+   "bytes": 18438,
+   "type": "image/webp"
+  },
+  "08a-settings/passkeys.webp": {
+   "sha": "852f7921c51567e5da40157553a63e3694bf68370da2844e0aa6faf5833f496a",
+   "bytes": 22448,
+   "type": "image/webp"
+  },
+  "08a-settings/phone-chat.webp": {
+   "sha": "0bdc5947ff0ee2071b98a949383bb3bd2ba4f2b14d6d7af2f6f0344fb41b4191",
+   "bytes": 44322,
+   "type": "image/webp"
+  },
+  "08a-settings/phone-general.webp": {
+   "sha": "6d93076127580d253f7f045593615f45ec3091bfc94d0c279130056bd6e67a31",
+   "bytes": 33372,
+   "type": "image/webp"
+  },
+  "08a-settings/phone-passkeys.webp": {
+   "sha": "f6d37ff8077c355faea3bf8b86dd9e407f6d70389d83364f18005de346434be4",
+   "bytes": 32366,
+   "type": "image/webp"
+  },
+  "08a-settings/phone-security.webp": {
+   "sha": "33b2706efe1fa52fe5008c8d6215588b530311320ca48aa10287bc0b1b038989",
+   "bytes": 40842,
+   "type": "image/webp"
+  },
+  "08a-settings/phone-sessions.webp": {
+   "sha": "8d0c4089449edc74e2f1cfb516c2e03d75f2be81fa9b9c2fb268b9f9d7eb265f",
+   "bytes": 29166,
+   "type": "image/webp"
+  },
+  "08a-settings/phone-theme-dark.webp": {
+   "sha": "6f70bc8208fe6dee313ec509256918923ad3d233240b6ddb52dbef3dc41871d0",
+   "bytes": 46570,
+   "type": "image/webp"
+  },
+  "08a-settings/phone-theme-light.webp": {
+   "sha": "90ed5b284bf6f84e4380de60e5873f413e496dd445500c6888079fa19d6c44c5",
+   "bytes": 47262,
+   "type": "image/webp"
+  },
+  "08a-settings/phone-user-menu.webp": {
+   "sha": "6847ad91b92fdf39c0187ebbf5f7b4129539419adbfe140677aa076965957385",
+   "bytes": 24286,
+   "type": "image/webp"
+  },
+  "08a-settings/sessions-user.webp": {
+   "sha": "5ba6ccc78bd5f773925bdd413020195fa5300ae4a47d5914db50ab861fbf4a60",
+   "bytes": 20054,
+   "type": "image/webp"
+  },
+  "08a-settings/sessions.webp": {
+   "sha": "bfeeb4d80f28ccd783af1ff78bd9fb19034c14c3ac2291d6e641ebbfd868e617",
+   "bytes": 25326,
+   "type": "image/webp"
+  },
+  "08a-settings/signin.webp": {
+   "sha": "d95ca449e67ab3683c595ce6afb7b64179dbae536cc57d3651d1a7345ef199ca",
+   "bytes": 23764,
+   "type": "image/webp"
+  },
+  "08a-settings/theme-dark.webp": {
+   "sha": "453d7bf28e8646d06a7e07f3f8bf5f83f6eb69b5ef0f5fa051ba9b8d10c5bc0b",
+   "bytes": 58858,
+   "type": "image/webp"
+  },
+  "08a-settings/theme-light.webp": {
+   "sha": "01df23ebb59850bf4e2ab4560be7a81043af846baa2b7d956a0ee836f65d779d",
+   "bytes": 58984,
+   "type": "image/webp"
+  },
+  "08a-settings/user-menu.webp": {
+   "sha": "89c66189807f3490511783f1d9c3c20408ebb1fbc204b625f7ee86c35d172394",
+   "bytes": 11738,
+   "type": "image/webp"
+  },
+  "08b-connections/connections.webp": {
+   "sha": "af3d9e4048a30b6dd87fb7fd4bf68cf4549db68f8c24fddb2cee8a243728f17f",
+   "bytes": 38904,
+   "type": "image/webp"
+  },
+  "08b-connections/phone-connections.webp": {
+   "sha": "f073fb8e8472e999550a8b9f37df6fc13bb93d468a607ec492e396f3cb4f1018",
+   "bytes": 43292,
+   "type": "image/webp"
+  },
+  "09a-notifications/bell.webp": {
+   "sha": "f8e26462fd9d81bb695ae4392e6349ada31e79d23a2bbc6cfcbfbb23d1696f35",
+   "bytes": 15358,
+   "type": "image/webp"
+  },
+  "09a-notifications/blocked.webp": {
+   "sha": "cd5ce19b16509346968689fdfc923eb67a6c2714b58b51a4bc539bb18c900981",
+   "bytes": 7926,
+   "type": "image/webp"
+  },
+  "09a-notifications/channels.webp": {
+   "sha": "28aa79ed8748a9152733d322fcbd160ed748661206c5aad4d472dbccec4a360f",
+   "bytes": 28702,
+   "type": "image/webp"
+  },
+  "09a-notifications/marks.webp": {
+   "sha": "9f9167fb1712d8571b489fba6e9f04c3d1687156d7e8b1121185c35a27a984c7",
+   "bytes": 76724,
+   "type": "image/webp"
+  },
+  "09a-notifications/off.webp": {
+   "sha": "4124aa70fb1938b0efd21db15322b668139b9e513de558378ea9b6ce6eee3f3c",
+   "bytes": 29560,
+   "type": "image/webp"
+  },
+  "09a-notifications/on.webp": {
+   "sha": "7e79ea6f02758e02284652b37e49d6e04b6ba3821794bdcfd30eaec0904b3d8f",
+   "bytes": 6168,
+   "type": "image/webp"
+  },
+  "09a-notifications/phone-bell.webp": {
+   "sha": "2d6f25e356d0c82e11228f36a9a76aa1f75749d22a8e688e0a5a074a3f4cddf7",
+   "bytes": 32884,
+   "type": "image/webp"
+  },
+  "09a-notifications/phone-channels.webp": {
+   "sha": "7185db0bf84145272c5df564dd6a7c13818565806151cebcf4440c9bc51d221b",
+   "bytes": 39680,
+   "type": "image/webp"
+  },
+  "09a-notifications/phone-notifications.webp": {
+   "sha": "949d0487b25988e08b9df2d6b7e2f693b7f3f1e469f6974545eb43a09aba65df",
+   "bytes": 43588,
+   "type": "image/webp"
+  },
+  "09b-scheduling/form-once.webp": {
+   "sha": "86cffbb4cd6ff48dda16d7c40a1cb04c8e5e4480f5651f08cd4d6e244a900152",
+   "bytes": 4738,
+   "type": "image/webp"
+  },
+  "09b-scheduling/form.webp": {
+   "sha": "919a7e4d6005aa501d8a865c03f4f091bc175e1aaa4aee7b5e20eb28cd53407b",
+   "bytes": 32832,
+   "type": "image/webp"
+  },
+  "09b-scheduling/key-shown.webp": {
+   "sha": "19a441d0645e944a57564ccecedabdab3ced671e4f780c08cac4e4d9998d0953",
+   "bytes": 9392,
+   "type": "image/webp"
+  },
+  "09b-scheduling/keys.webp": {
+   "sha": "150f6a1aaa7e34daef2389de75a154dee03ac4d02b7d3018b04e160712b49144",
+   "bytes": 32538,
+   "type": "image/webp"
+  },
+  "09b-scheduling/phone-form-2.webp": {
+   "sha": "6e048e8f3f74e98aaf0bbb4f4712789c9a3effdb202ada0d30aa7ee94300a238",
+   "bytes": 33984,
+   "type": "image/webp"
+  },
+  "09b-scheduling/phone-form.webp": {
+   "sha": "2f9f9d312afaefce9ac52c1ca3fb9b15cdc31c370a18c6cdbc25183f15a466d0",
+   "bytes": 31202,
+   "type": "image/webp"
+  },
+  "09b-scheduling/phone-keys.webp": {
+   "sha": "0fba45f8e550ac3cd096b9e4aa6692bbeb29ee97f8d1d116179dff0e3e46277b",
+   "bytes": 37376,
+   "type": "image/webp"
+  },
+  "09b-scheduling/phone-proposal.webp": {
+   "sha": "3aa2d2368332af5cef304c7d2d0397e05437598cfb8d7208e51b8afb5adbc7ae",
+   "bytes": 45384,
+   "type": "image/webp"
+  },
+  "09b-scheduling/phone-tasks.webp": {
+   "sha": "9e29f2fe6fc337e225a6daf0cb90ece68574dcdacef712ffa3e24222015eace1",
+   "bytes": 46742,
+   "type": "image/webp"
+  },
+  "09b-scheduling/proposal.webp": {
+   "sha": "0d4afdd053cee4f0260a8b624b5e670781dfd85fbcf4716e8ec0c92b19590d67",
+   "bytes": 22768,
+   "type": "image/webp"
+  },
+  "09b-scheduling/tasks.webp": {
+   "sha": "0410915964704713bfcdd84c7464b4b6a1f3d9ce72a8d72ca40ed513b1e3ffaa",
+   "bytes": 43058,
+   "type": "image/webp"
+  },
+  "10a-status/attention.webp": {
+   "sha": "64bac8b5f05e025e6a59b3916de56cf02f819828e1d659dd307c64c4c866f016",
+   "bytes": 24122,
+   "type": "image/webp"
+  },
+  "10a-status/cli.webp": {
+   "sha": "85da299ba3b604b59266bc09a43d506329601857e9d82082b7bee1125d0461b9",
+   "bytes": 11250,
+   "type": "image/webp"
+  },
+  "10a-status/history.webp": {
+   "sha": "2de356923c946235f9bbc0a007d53de0aed4bde04f2c149a860bb64e0321f659",
+   "bytes": 35988,
+   "type": "image/webp"
+  },
+  "10a-status/overview.webp": {
+   "sha": "33ecae2cec54a4676141a8134133abfc7ed830f44ffb6e5bd87230642b5c95f2",
+   "bytes": 54018,
+   "type": "image/webp"
+  },
+  "10a-status/phone-backup.webp": {
+   "sha": "2afafa01116c742e746459d2b580e7a67321229f10f28f5e1c530e268d27b690",
+   "bytes": 12116,
+   "type": "image/webp"
+  },
+  "10a-status/phone-checks.webp": {
+   "sha": "416561c5dc4f529b7ee936edee6674bbc33f94fe8c0aec4bf07624e221cda733",
+   "bytes": 38830,
+   "type": "image/webp"
+  },
+  "10a-status/phone-cli.webp": {
+   "sha": "40d9fe497816c0de415dfa2842bdae72a0d311039c727ee6a20b6bd2d82e73c6",
+   "bytes": 14448,
+   "type": "image/webp"
+  },
+  "10a-status/phone-history.webp": {
+   "sha": "032fb614eda198d7b6cbabd621e7ed2906026a42b6bc57372361319a726ab674",
+   "bytes": 13654,
+   "type": "image/webp"
+  },
+  "10a-status/phone-limits.webp": {
+   "sha": "4960c80bbee36116eaae668e49c81302a65808dc604a42ef469cfd59908e8abc",
+   "bytes": 5292,
+   "type": "image/webp"
+  },
+  "10a-status/phone-repair.webp": {
+   "sha": "200245142d133a57998fbef609580b95f79c7122935e5b80e767b8db24370394",
+   "bytes": 22326,
+   "type": "image/webp"
+  },
+  "10a-status/phone-sessions.webp": {
+   "sha": "feb7936cf2e76378e2fcc5e1e9dc984bd152f4fcef904ff65c3e5b8edc9c945b",
+   "bytes": 22064,
+   "type": "image/webp"
+  },
+  "10a-status/phone-usage.webp": {
+   "sha": "fc4ae2f4764937618be628914d6356206888b7c172198fc0ce75a1a737a17a97",
+   "bytes": 27162,
+   "type": "image/webp"
+  },
+  "10a-status/phone.webp": {
+   "sha": "d085db639c63a6a3f7270b2b76d486f45ec0095f937b495a7482328304fb6049",
+   "bytes": 30702,
+   "type": "image/webp"
+  },
+  "10a-status/sessions.webp": {
+   "sha": "4fe6679028324efdb0677a57aaa52854891d8b8bc11c6d851a154130fa64e674",
+   "bytes": 21780,
+   "type": "image/webp"
+  },
+  "10a-status/usagechat.webp": {
+   "sha": "cdacd9678788b98ec7d4edba2a91bafaa292ae9da53672d13ee8826d8b1ca096",
+   "bytes": 19732,
+   "type": "image/webp"
+  },
+  "10a-status/usageday.webp": {
+   "sha": "18c2bbb9b8293aa5b10736230abaee6e6b96ef5da4b08bc7b582eec312c1c695",
+   "bytes": 11462,
+   "type": "image/webp"
+  },
+  "10a-status/user.webp": {
+   "sha": "6a8104133e6addba151af7e07b20dc306ec8216d889bcb997b20013f68ba28fd",
+   "bytes": 27138,
+   "type": "image/webp"
+  },
+  "11a-memory/edit.webp": {
+   "sha": "2f7ff115ca5e4f533e52b4d96d98d0db402c4601d44571f1a574c80c2e6036d9",
+   "bytes": 26222,
+   "type": "image/webp"
+  },
+  "11a-memory/fresh.webp": {
+   "sha": "a48c7fc3340d2f151590d3e2db725377d8d94d1d33beb90b6f22447b6269ed3f",
+   "bytes": 10350,
+   "type": "image/webp"
+  },
+  "11a-memory/list.webp": {
+   "sha": "0d1e104d7e40cdc9832bc944278a556257178419bdfb516306ef83ad0a2332f6",
+   "bytes": 29346,
+   "type": "image/webp"
+  },
+  "11a-memory/masked.webp": {
+   "sha": "f433dfdcab74f25bc9573417587c734e20bc588b5eabef77a4180b3964e2d833",
+   "bytes": 13232,
+   "type": "image/webp"
+  },
+  "11a-memory/phone-edit.webp": {
+   "sha": "0c910286892208454b17c8af702e77057a0990879ef445e316fb124e4f98c43d",
+   "bytes": 30966,
+   "type": "image/webp"
+  },
+  "11a-memory/phone-list.webp": {
+   "sha": "60c75bbd257eac2c8ffcb11fc4a9a1a5f63ac90fddf33f780737839dcd90216a",
+   "bytes": 40098,
+   "type": "image/webp"
+  },
+  "11b-users/password.webp": {
+   "sha": "50c371d1c5650469231b46752ee282649fddb49e3069d433b3e0a351c7d813a2",
+   "bytes": 11982,
+   "type": "image/webp"
+  },
+  "11b-users/phone-new.webp": {
+   "sha": "1aafc2d5ca34f83e34f7186885f9dfacd55bba1ba5eeaa8c9a69db369188618c",
+   "bytes": 13094,
+   "type": "image/webp"
+  },
+  "11b-users/phone-users.webp": {
+   "sha": "c8d8ef75ba2be1ca25164057e07dc77ad3acfc36fc587417069a6e591f3a3719",
+   "bytes": 18826,
+   "type": "image/webp"
+  },
+  "11b-users/users.webp": {
+   "sha": "db4d97b99da23df27b6d90d2c75f8fcce22af7af1c5fae40c16810c9b1fb7f6b",
+   "bytes": 29956,
+   "type": "image/webp"
+  },
+  "11c-config/editor.webp": {
+   "sha": "0ba1ba4fab034c0d01d4929eeb3ee796e0c648e0ad94b32da8bf6c250faa5cc3",
+   "bytes": 14096,
+   "type": "image/webp"
+  },
+  "11c-config/files.webp": {
+   "sha": "06915842a443e8500f54efa5176ebdf4a0cabf3cb20afdc93889478c8a4f3eaf",
+   "bytes": 26530,
+   "type": "image/webp"
+  },
+  "11c-config/hooks.webp": {
+   "sha": "9acd892258d9c669547d7fe72046871e8f8ce5d5977e0a5512ae7b850c565c6b",
+   "bytes": 30494,
+   "type": "image/webp"
+  },
+  "11c-config/mcp.webp": {
+   "sha": "689fd8a603ae03c25bf029becf9c2c87bf619926520bfac29b52fd3a05629f15",
+   "bytes": 45858,
+   "type": "image/webp"
+  },
+  "11c-config/md.webp": {
+   "sha": "91692b4b1a018eacd01e05e51ff734c628742a034880914025ad00f9d2c32689",
+   "bytes": 26630,
+   "type": "image/webp"
+  },
+  "11c-config/phone-editor.webp": {
+   "sha": "ea17d2731e3694271cd8172dafdca8d328b6261c7e9b2f66f700c0ef1bd69eb1",
+   "bytes": 29350,
+   "type": "image/webp"
+  },
+  "11c-config/phone-files.webp": {
+   "sha": "e8048bf5b489ff59f8bc8cc63db0f04803c3f32a40d4aa92ec6e457b2276be05",
+   "bytes": 35886,
+   "type": "image/webp"
+  },
+  "11c-config/phone-hooks.webp": {
+   "sha": "7666c7446ed3f4bbbc89bcf5d40888640b9328eeecd546b6504a6218b72a62b1",
+   "bytes": 40688,
+   "type": "image/webp"
+  },
+  "11c-config/phone-mcp.webp": {
+   "sha": "5eb366f59ef52b96c586b19e9d5fd0bf9582373ffe75909ec5f7732ca889218f",
+   "bytes": 39860,
+   "type": "image/webp"
+  },
+  "11c-config/phone-md.webp": {
+   "sha": "5ffb805b6b217f4299acaafe101b626c3be94cdf3d11f3438688b3382d7a68ee",
+   "bytes": 35114,
+   "type": "image/webp"
+  },
+  "11c-config/phone-preview.webp": {
+   "sha": "508e19129be49da29d78b1b2ea39780bbf39523fe6e0f2581c78f7a60ba8e71f",
+   "bytes": 24302,
+   "type": "image/webp"
+  },
+  "12a-terminal/phone-sessions.webp": {
+   "sha": "2224f249b13e21e6546540d1cb9ff24782b913c01f4fbfdfa3106c9308c15cdd",
+   "bytes": 28302,
+   "type": "image/webp"
+  },
+  "12a-terminal/phone-terminal.webp": {
+   "sha": "aa6a894878257065a8ac42d61051586cb54e5e2dfbe979cf38351e846806e4c8",
+   "bytes": 33116,
+   "type": "image/webp"
+  },
+  "12a-terminal/sessions.webp": {
+   "sha": "50f38dbb900626e4f1fc213ac7ff158dcdf52ebb9690ab818e80375fa2be1659",
+   "bytes": 21166,
+   "type": "image/webp"
+  },
+  "12a-terminal/terminal.webp": {
+   "sha": "351c1835400584e6c6c90bd494a780baf14e37e439da1390290339e729a1ff60",
+   "bytes": 31898,
+   "type": "image/webp"
+  },
+  "12b-local/chat.webp": {
+   "sha": "076b879a58cdcb0e2da433151de595407d2e78596d48e5ad3b028423811aab3f",
+   "bytes": 51888,
+   "type": "image/webp"
+  },
+  "12b-local/overlay.webp": {
+   "sha": "bb122d91efd2fd363f866b13b0833629653b750734328735c56cd39514ba4e1f",
+   "bytes": 21414,
+   "type": "image/webp"
+  },
+  "12b-local/phone-chat-menu.webp": {
+   "sha": "fdc9a20087b4167e40b03a4288e09af23a9fcb0d1d44980f9348ab4d7e269f69",
+   "bytes": 31078,
+   "type": "image/webp"
+  },
+  "12b-local/phone-chat.webp": {
+   "sha": "17240e8b3ad2572a80e9ca74d8f1d703920532b48632a06a05c1e87e90211ddd",
+   "bytes": 28866,
+   "type": "image/webp"
+  },
+  "12b-local/phone-overlay.webp": {
+   "sha": "676f2601d5775e11e42c1e86a60227cb7c75325569adb327444c4a6c07db4074",
+   "bytes": 35624,
+   "type": "image/webp"
+  },
+  "12b-local/switch.webp": {
+   "sha": "81d47969afa02446d8b4dbb56eea2f006fb1d621bc6ac5635c556e2e27cdc044",
+   "bytes": 20164,
+   "type": "image/webp"
+  },
+  "12c-issues/bug.webp": {
+   "sha": "5634a0995b2602cdc2c67cecc95530a39fb0842515f93eb4cec703ff816abfd4",
+   "bytes": 31810,
+   "type": "image/webp"
+  },
+  "12c-issues/detail.webp": {
+   "sha": "f54166342901092e0d9da974abfa89504804d268a659ea2321ad69b4c9498bd4",
+   "bytes": 24976,
+   "type": "image/webp"
+  },
+  "12c-issues/git.webp": {
+   "sha": "df69bde6149f0009dc7171c4ced16f0df972ab1b27db625ae2f6b402c492dcd4",
+   "bytes": 19138,
+   "type": "image/webp"
+  },
+  "12c-issues/list.webp": {
+   "sha": "17242c6c4e8fa91dc8358050455ee007d6642519a5587668923540019a03346a",
+   "bytes": 13844,
+   "type": "image/webp"
+  },
+  "12c-issues/phone-bug.webp": {
+   "sha": "030ce87c4adaaf6bce3e90ef4204718a15bcca96f1470fa4ee4987e81b0ec729",
+   "bytes": 39400,
+   "type": "image/webp"
+  },
+  "12c-issues/phone-detail.webp": {
+   "sha": "19a6a62fe12bfa8fdea94d27989c275b1e02f617d286ad7451b74d77c8bf660e",
+   "bytes": 36272,
+   "type": "image/webp"
+  },
+  "12c-issues/phone-git.webp": {
+   "sha": "098dff4a0afd10cccc8a531cb8cbaddfd88f01ad5944c6cc8db5802e4849f660",
+   "bytes": 44874,
+   "type": "image/webp"
+  },
+  "12d-review/confirm.webp": {
+   "sha": "6f51d0104fdc0243a49bd9db36c55a825775f317b791638ade1665915c50b50e",
+   "bytes": 36202,
+   "type": "image/webp"
+  },
+  "12d-review/phone-result.webp": {
+   "sha": "e3e0fa6cb12ca920b757f2f3fab8df23c51272d87d33b6189d852c0a42cac006",
+   "bytes": 49366,
+   "type": "image/webp"
+  },
+  "12d-review/phone-start.webp": {
+   "sha": "d9da21b64d66bfa4d9866f8136a37cc7643b5ce9bb5ea78df98d4c01c9e2838f",
+   "bytes": 38190,
+   "type": "image/webp"
+  },
+  "12d-review/range.webp": {
+   "sha": "120d00bc56fa39c841b445c5d746d994cc5a30011dc30d0d47076f785c569fe7",
+   "bytes": 11140,
+   "type": "image/webp"
+  },
+  "12d-review/result.webp": {
+   "sha": "a06114b192b5b0f8d4660b457bf432f967f5e46ea6d22a5da1a383a414dac2e5",
+   "bytes": 40756,
+   "type": "image/webp"
+  },
+  "12d-review/running.webp": {
+   "sha": "252a9754596971b4792067ec8f8fcd9361671667209fab94fe21bde6e3bc9e1b",
+   "bytes": 10734,
+   "type": "image/webp"
+  },
+  "12d-review/start.webp": {
+   "sha": "a215257d443be5fd88ce1743dec2c036874caa67610646e4da09475f590addad",
+   "bytes": 29720,
+   "type": "image/webp"
+  },
+  "13-install/enrol-phone.webp": {
+   "sha": "e341598da39d1fd7fd4f0e42fde675c04cd3c0e8607091032707a62f72c11c61",
+   "bytes": 14618,
+   "type": "image/webp"
+  },
+  "13-install/enrol.webp": {
+   "sha": "fbd23e8c6aef58cd0e4f47a509c2f56eb28456d5a032f14ef4996db5e28daefe",
+   "bytes": 12554,
+   "type": "image/webp"
+  },
+  "13-install/signin-phone.webp": {
+   "sha": "4f0878209610acd97259ac0e8b34ba1f452211b8a8e3e5ca42b5ab5482389504",
+   "bytes": 9316,
+   "type": "image/webp"
+  },
+  "13-install/status.webp": {
+   "sha": "f24719a10a5768c7f7672a8040ef2e795bd14fc577f7f02cc766bd7102347404",
+   "bytes": 37710,
+   "type": "image/webp"
+  },
+  "13/parts.svg": {
+   "sha": "4e18ff4c5f4f77c5b397bf6d2f0d8f25e2a2971e0c3ea7d58b9f418a4b92c735",
+   "bytes": 4107,
+   "type": "image/svg+xml"
+  },
+  "16-trouble/lost-phone.webp": {
+   "sha": "7e1eaf2a7c234cc1363e0a38c6d1e470d2fe436aae1e4a4cd6c5cf4faf7507ac",
+   "bytes": 47496,
+   "type": "image/webp"
+  },
+  "16-trouble/lost.webp": {
+   "sha": "47e3433e3bb713e78a926b2c9bc78b0a9cb84a3b61e8ee553006b62cb9901af9",
+   "bytes": 73048,
+   "type": "image/webp"
+  },
+  "16-trouble/resend-phone.webp": {
+   "sha": "ddda8be80c499c643652a0a20f8b154a004efaf76889e3d01c9d2d1d6231b113",
+   "bytes": 25594,
+   "type": "image/webp"
+  },
+  "16-trouble/resend.webp": {
+   "sha": "a93f4e90230abbb868a6253197de4fa32387613cff095f2bbe26837e351bcdc7",
+   "bytes": 33632,
+   "type": "image/webp"
+  },
+  "16-trouble/stuck.webp": {
+   "sha": "00f392de015b6b9c8e030bd7c58b40cfdd3292258ac6f2bd627847ebe3f260fc",
+   "bytes": 85814,
+   "type": "image/webp"
+  },
+  "16-trouble/wrong-password.webp": {
+   "sha": "e2779f72375af6114a75ff8e5055a475a16a1fddf4bea0c052152e5ef1df27f6",
+   "bytes": 8722,
+   "type": "image/webp"
+  },
+  "17-reference/grip-phone.webp": {
+   "sha": "1e2ed8776d0ab03c776634847174a42627e2855e4d61b4d1181c36a41ef37525",
+   "bytes": 48148,
+   "type": "image/webp"
+  },
+  "17-reference/help-phone.webp": {
+   "sha": "8577deb8258cff1b28ff665248d4c13124738de88c73a2099cfc9fb80009ad99",
+   "bytes": 37556,
+   "type": "image/webp"
+  },
+  "17-reference/help.webp": {
+   "sha": "61270510cc7388d0de62a492997d1b2053b10513f6584b3000e6fef9d0ed9e4c",
+   "bytes": 30642,
+   "type": "image/webp"
+  },
+  "17-reference/sidebar-phone.webp": {
+   "sha": "51b2d11869accba6890c14984ed4fa6039a37123f7a1caa832e2709ce312640a",
+   "bytes": 34934,
+   "type": "image/webp"
+  },
+  "17-reference/states.webp": {
+   "sha": "65fef8a8bab1daa02f9298eedbc7a786bfe7ca7e52802c3c00d6f009db0b58eb",
+   "bytes": 21546,
+   "type": "image/webp"
+  }
+ }
+}

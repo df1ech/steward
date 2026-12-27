@@ -1,0 +1,9 @@
+#!/bin/bash
+# /usr/local/sbin/claude-tmux-start (root:root 0755): makes sure the tmux session "claude" exists (after a restart of
+# the container). A session that already runs is never touched.
+# "=": exactly this name; without it a session "claude-old" would count too.
+# Starts in the home folder of the user that runs it (root or steward).
+tmux has-session -t '=claude' 2>/dev/null && exit 0
+tmux new-session -d -s claude -c "${HOME:-/root}"
+# Not --continue: the web conversations live in the same folder, so 'the last conversation' could be a web chat.
+tmux send-keys -t '=claude:' 'claude --resume' Enter

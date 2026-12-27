@@ -1,0 +1,216 @@
+<p>Claude can work on real machines. This chapter shows how you decide what it may do: with a permission level per chat, with answers to single questions, and with rules for machines you trust. You also learn how to stop Claude, and how to go back when a change was wrong.</p>
+<h2 id="permission-levels"><span class="num">6.1</span> Permission levels</h2>
+<p>Every chat has a permission level. It decides which actions run at once and which wait for you. The level is the list at the top of the chat.</p>
+<figure class="desk" id="figure-6-1"><a class="zoom" href="/help/img/315db789e3ed9bd8/06b-access/rules.webp"><img src="/help/img/315db789e3ed9bd8/06b-access/rules.webp" alt="The top of a chat: the permission level, a rule for this chat and a fixed rule." width="1505" height="95" loading="lazy"></a><figcaption><b>Figure 6.1</b> The top of a chat: the permission level, a rule for this chat and a fixed rule.</figcaption></figure>
+<ol>
+<li>The permission level of this chat.</li>
+<li>Machines that are free, or free for reading, in this chat only. See <a class="ref" href="#rules-for-a-machine">Rules for a machine</a>.</li>
+<li>Machines that are free in all chats.</li>
+</ol>
+<div class="table c3"><table><thead><tr><th>Level</th><th>Meaning</th><th>Use it for</th></tr></thead><tbody><tr><td><strong>Plan first</strong></td><td>Claude looks and writes a plan. It changes nothing until you approve the plan.</td><td>Work that you want to think over first.</td></tr><tr><td><strong>Strict</strong></td><td>Every action asks.</td><td>A machine or a task you do not know well.</td></tr><tr><td><strong>Reading free</strong></td><td>Actions on Steward&#39;s own machine that only read run without asking. The rest asks.</td><td>Everyday work.</td></tr><tr><td><strong>Everything free</strong></td><td>Nothing asks.</td><td>A task you fully trust, for as long as it lasts.</td></tr></tbody></table></div>
+<p>This table shows what happens to an action when no rule applies.</p>
+<div class="table c5"><table><thead><tr><th>Action</th><th>Plan first</th><th>Strict</th><th>Reading free</th><th>Everything free</th></tr></thead><tbody><tr><td>Read a file or run a read-only command on Steward&#39;s own machine</td><td>runs</td><td>asks</td><td>runs</td><td>runs</td></tr><tr><td>Search the web</td><td>runs</td><td>asks</td><td>runs</td><td>runs</td></tr><tr><td>Open a web page</td><td>asks</td><td>asks</td><td>asks</td><td>runs</td></tr><tr><td>Any command on another machine, also one that only reads</td><td>asks</td><td>asks</td><td>asks</td><td>runs</td></tr><tr><td>Change a file with the edit tools</td><td>refused</td><td>asks</td><td>asks</td><td>runs</td></tr><tr><td>A command that writes or changes something</td><td>asks</td><td>asks</td><td>asks</td><td>runs</td></tr><tr><td>A target Steward is not certain of</td><td>asks</td><td>asks</td><td>asks</td><td>runs</td></tr><tr><td>A change to Steward&#39;s own state (its database, keys and settings)</td><td>asks or refused</td><td>asks</td><td>asks</td><td>runs</td></tr><tr><td>A question from Claude to you</td><td>waits for you</td><td>waits for you</td><td>waits for you</td><td>waits for you</td></tr><tr><td>A finished plan</td><td>waits for you</td><td>–</td><td>–</td><td>–</td></tr></tbody></table></div>
+<aside class="box note"><p class="box-title">Note</p><p><strong>Reading free</strong> is about reading on the machine where Steward runs. A command that Claude sends to another machine always asks, even a harmless look at the disk space. Give that machine a rule if the questions become too many.</p>
+</aside>
+<p>Steward is careful about what counts as reading. A command that uses administrator rights (<code>sudo</code>), writes its output to a file, or contains another command inside it is never &quot;reading&quot;, even if it looks harmless.</p>
+<p>Some harmless internal steps never ask, at any level: Claude&#39;s own task list, the status of a work plan, offering you a file, and proposing a scheduled task (you still confirm that one yourself). Browser actions that go beyond viewing a page are refused unless the administrator has allowed them.</p>
+<h3 id="changing-the-level">Changing the level</h3>
+<p>To change the level, choose another one in the list. It works immediately, also while Claude is busy. A line in the chat, such as &quot;Permission level: read-only actions free&quot;, records the change.</p>
+<ul>
+<li><kbd>Alt</kbd>+<kbd>P</kbd> switches between <strong>Plan first</strong> and <strong>Strict</strong>.</li>
+<li>Choosing <strong>Strict</strong> also clears the rules of this chat. Fixed rules stay.</li>
+<li>Choosing <strong>Everything free</strong> first shows a warning that names machines on which Claude then has full rights. After you confirm, permission questions that are open in this chat are allowed at once. A plan or a question from Claude keeps waiting for you.</li>
+<li>In the main chat of a running <a class="ref" href="/help/work-plans">work plan</a>, the new level also applies to the items that are running. The warning names the plan, its running items and the number of open questions that will be allowed.</li>
+</ul>
+<p>Whatever runs without a question leaves a line &quot;Allowed without asking (…)&quot; with the reason, so you can always see afterwards what happened.</p>
+<p>The level for new chats is set under <a class="ref" href="/help/settings#chat-defaults">Chat defaults</a>. You can choose <strong>Strict</strong> or <strong>Reading free</strong> there. <strong>Everything free</strong> is a choice you make per chat; it cannot be the default.</p>
+<aside class="box note"><p class="box-title">Note</p><p>A message that waited in the queue, or that you planned for later, runs at the lowest of two levels: the one when you wrote it and the one when it is sent.</p>
+</aside>
+<aside class="box note"><p class="box-title">Note</p><p>If the level or the rules of a chat were changed in the database by something other than Steward, they no longer count. The chat asks everything again, and a ⚠ line tells you so.</p>
+</aside>
+<p>A person with the <code>user</code> role can choose <strong>Plan first</strong>, <strong>Strict</strong> and <strong>Reading free</strong>. <strong>Everything free</strong> is not in their list.</p>
+<div class="phone-sec"><div class="phone-text"><h3 id="permission-levels-on-the-phone" class="phone-head">On the phone</h3>
+<p>The level is at the top of the chat, next to <strong>■ Stop</strong>. Rules do not fit there. Tap <strong>⋯</strong> to find them under &quot;Permissions in this chat&quot;, together with the level. There, &quot;allowed&quot; with a green dot is a rule for this chat and &quot;fixed&quot; with a blue dot is a rule for all chats.</p>
+
+</div><figure class="phone" id="figure-6-2"><a class="zoom" href="/help/img/f2dce764da1177b7/06b-access/rules-phone.webp"><img src="/help/img/f2dce764da1177b7/06b-access/rules-phone.webp" alt="The ⋯ menu on the phone, with the level, the rule of this chat and the fixed rule." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 6.2</b> The ⋯ menu on the phone, with the level, the rule of this chat and the fixed rule.</figcaption></figure></div>
+<h2 id="the-permission-window"><span class="num">6.2</span> The permission window</h2>
+<p>When an action needs your approval, Claude waits and Steward opens the window <strong>Permission requested</strong>. Requests from your other chats appear here too; the title of that chat is then behind the description.</p>
+<figure class="desk" id="figure-6-3"><a class="zoom" href="/help/img/4da1e7c5f8b11d32/06a-permissions/window.webp"><img src="/help/img/4da1e7c5f8b11d32/06a-permissions/window.webp" alt="The permission window for a command that restarts a service on the web server." width="1038" height="1016" loading="lazy"></a><figcaption><b>Figure 6.3</b> The permission window for a command that restarts a service on the web server.</figcaption></figure>
+<ol>
+<li>The machine on which the action happens.</li>
+<li>What Claude says it is doing. After &quot;Claude says:&quot; are Claude&#39;s own words, not a check by Steward. For a fork, the name of the fork is added.</li>
+<li>The real command, in full. Judge this, not the description.</li>
+<li><strong>Deny with reason…</strong>: type why, up to 500 characters, and press <kbd>Enter</kbd> or choose <strong>Deny</strong>. Claude reads your reason and can try something better.</li>
+<li><strong>Deny</strong>: the action does not run. Claude carries on without it, or asks what you want.</li>
+<li><strong>Allow</strong>: this action runs, once.</li>
+<li><strong>↩ Allow + rollback point first</strong>: Steward first makes a way back and then runs the action. The text between brackets says what is saved. See <a class="ref" href="#rollback-points">Rollback points</a>.</li>
+<li><strong>Always allow on … (this chat)</strong>: from now on, everything on this machine runs without asking, in this chat only.</li>
+<li><strong>Always allow on … (all chats)</strong>: the same for all chats, also new ones and scheduled tasks. Steward asks for confirmation first.</li>
+<li><strong>Allow everything in this chat (full auto)</strong>: the chat goes to <strong>Everything free</strong>. In a running work plan the button reads <strong>Allow everything in the whole work plan (every item, full auto)</strong>, and that is what it does.</li>
+<li>The number of requests that wait behind this one.</li>
+<li><strong>🐞 Report this</strong>: opens a new chat with a description of the current state attached, so that you can report a problem. Nothing is sent by itself. The request returns after you send your report.</li>
+</ol>
+<p>The small <strong>?</strong> at the top right opens <a class="ref" href="/help/getting-started#the-built-in-help">the Help</a> at this section, in a new tab. It does not answer the request.</p>
+<p>Buttons 8 and 10 must be held for 1.5 seconds. A short tap only shows &quot;Hold the button for 1.5 seconds to confirm.&quot; If you let go, move away or scroll, nothing happens.</p>
+<p>The window protects you against accidents in more ways:</p>
+<ul>
+<li>The buttons work only after the request has been on screen for half a second. A click meant for something else does not answer it.</li>
+<li>Only the mouse or your finger works. The keyboard cannot allow anything, and <kbd>Escape</kbd> does not answer.</li>
+<li>If someone answers the same request on another device, the window disappears by itself.</li>
+<li>A request without an answer is denied after 24 hours.</li>
+</ul>
+<h3 id="changes-to-files">Changes to files</h3>
+<p>When Claude wants to change a file, the window shows the difference: red lines go, green lines come. Read them before you allow the change.</p>
+<figure class="desk" id="figure-6-4"><a class="zoom" href="/help/img/5d9d6faab019df30/06a-permissions/diff.webp"><img src="/help/img/5d9d6faab019df30/06a-permissions/diff.webp" alt="A request to change a file, with the old and new lines." width="1002" height="1100" loading="lazy"></a><figcaption><b>Figure 6.4</b> A request to change a file, with the old and new lines.</figcaption></figure>
+<h3 id="allowing-one-kind-of-command">Allowing one kind of command</h3>
+<p>For a single read-only command on one known machine, there is an extra button. It allows commands that begin with the same words, in this chat, and only as long as they do nothing but read.</p>
+<figure class="desk" id="figure-6-5"><a class="zoom" href="/help/img/20d068f519a9e9bf/06a-permissions/prefix.webp"><img src="/help/img/20d068f519a9e9bf/06a-permissions/prefix.webp" alt="The extra button that allows one kind of command on the web server." width="1002" height="1052" loading="lazy"></a><figcaption><b>Figure 6.5</b> The extra button that allows one kind of command on the web server.</figcaption></figure>
+<ol>
+<li><strong>Always allow &quot;…&quot; on … (this chat, read-only)</strong>. When you choose it, you can make the beginning longer or shorter, in whole words and up to six. A shorter beginning allows more commands.</li>
+</ol>
+<p>This is the smallest standing permission, so prefer it to the wider ones. The button is missing when the command writes something, uses administrator rights, combines several commands, or when the machine already has a read-only rule.</p>
+<p>There is no list of these small rules on the screen. They end when you choose <strong>Strict</strong> or clear the rules of the chat.</p>
+<h3 id="the-permission-window-on-the-phone" class="phone-head">On the phone</h3>
+<p>The window is the same, with all buttons below each other. Scroll inside it if a long command pushes the buttons down. To use <strong>Always allow on … (this chat)</strong> or <strong>Allow everything in this chat (full auto)</strong>, keep your finger on the button; a tap shows the hint under the buttons.</p>
+<div class="images n2"><figure class="phone" id="figure-6-6"><a class="zoom" href="/help/img/936d209cb40efe2c/06a-permissions/window-phone.webp"><img src="/help/img/936d209cb40efe2c/06a-permissions/window-phone.webp" alt="The permission window on the phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 6.6</b> The permission window on the phone.</figcaption></figure><figure class="phone" id="figure-6-7"><a class="zoom" href="/help/img/cf7a4fc2b5077d0c/06a-permissions/hold-phone.webp"><img src="/help/img/cf7a4fc2b5077d0c/06a-permissions/hold-phone.webp" alt="After a short tap: the hint to hold the button." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 6.7</b> After a short tap: the hint to hold the button.</figcaption></figure></div>
+<p>Your phone can also show a request as a notification. For a few short, read-only actions you can answer in the notification itself; see <a class="ref" href="/help/notifications-and-scheduled-tasks#notifications-on-your-devices">Notifications on your devices</a>.</p>
+<h2 id="which-machine-it-is-about"><span class="num">6.3</span> Which machine it is about</h2>
+<p>Steward reads the machine from the command itself, not from what Claude says about it. It compares names and addresses in the command with a list of known machines that the administrator maintains. The machine that Steward runs on is called <strong>Steward</strong>. If a command touches more machines, all of them are named.</p>
+<h3 id="when-the-target-is-uncertain">When the target is uncertain</h3>
+<p>Sometimes Steward cannot be sure where a command ends up. The window then shows what it did find, for example an address that is not in the list, or a short explanation.</p>
+<figure class="desk" id="figure-6-8"><a class="zoom" href="/help/img/fd4f684632327647/06a-permissions/uncertain.webp"><img src="/help/img/fd4f684632327647/06a-permissions/uncertain.webp" alt="A request for an address that is not in the list. The buttons that make a rule are missing." width="1002" height="836" loading="lazy"></a><figcaption><b>Figure 6.8</b> A request for an address that is not in the list. The buttons that make a rule are missing.</figcaption></figure>
+<p>A target is uncertain when, for example:</p>
+<ul>
+<li>the machine is not in the list, or is on the internet;</li>
+<li>the name or the command is in a variable or comes from another program;</li>
+<li>the command starts a script that Steward cannot read;</li>
+<li>options send the connection somewhere else, or a setting in front of the command may change the target;</li>
+<li>Claude uses a tool that does not show what it touches;</li>
+<li>the command is too complicated to follow.</li>
+</ul>
+<p>An uncertain target never gets a rule. So the <strong>Always allow</strong> buttons are missing, and it asks every time, at every level except <strong>Everything free</strong>. If you do not understand the command, deny it and ask Claude to write it more simply.</p>
+<aside class="box admin"><p class="box-title">Administrators only</p><p>Add machines you use often to the machine list, so that Steward recognises them. See <a class="ref" href="/help/configuration-reference">Configuration reference</a>.</p>
+</aside>
+<h3 id="steward-s-own-state">Steward&#39;s own state</h3>
+<p>Steward&#39;s database, its connections, the settings it writes for Claude, and Claude&#39;s own program and settings are special. Someone who changes them can change the permissions themselves. The window then names <strong>Steward&#39;s own state</strong> instead of a machine. No rule ever covers it, not even a rule for the machine Steward. Only <strong>Everything free</strong> lets such an action through without a question.</p>
+<div class="phone-sec"><div class="phone-text"><h3 id="which-machine-it-is-about-on-the-phone" class="phone-head">On the phone</h3>
+<p>The machine is directly under the title of the window, in colour. When the target is uncertain, the buttons that make a rule are missing here too.</p>
+
+</div><figure class="phone" id="figure-6-9"><a class="zoom" href="/help/img/4822800f07df5b61/06a-permissions/uncertain-phone.webp"><img src="/help/img/4822800f07df5b61/06a-permissions/uncertain-phone.webp" alt="An uncertain target on the phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 6.9</b> An uncertain target on the phone.</figcaption></figure></div>
+<h2 id="rules-for-a-machine"><span class="num">6.4</span> Rules for a machine</h2>
+<p>A rule frees a machine so that you are not asked for every step.</p>
+<div class="table c4"><table><thead><tr><th>Rule</th><th>Made with</th><th>Works in</th><th>Where you see it</th></tr></thead><tbody><tr><td>Free, this chat</td><td><strong>Always allow on … (this chat)</strong>, or the start window of a <a class="ref" href="/help/work-plans#starting-a-work-plan">work plan</a></td><td>this chat</td><td>green button <strong>allowed: …</strong></td></tr><tr><td>Read-only, this chat</td><td>the start window of a work plan</td><td>this chat</td><td>green button <strong>read-only: …</strong></td></tr><tr><td>Fixed, all chats</td><td><strong>Always allow on … (all chats)</strong></td><td>all chats, new chats and scheduled tasks</td><td>blue button <strong>fixed: …</strong></td></tr><tr><td>One kind of command</td><td><strong>Always allow &quot;…&quot; on …</strong></td><td>this chat</td><td>not shown</td></tr></tbody></table></div>
+<p>If one action touches several machines, all of them must be free. In <strong>Plan first</strong>, a rule frees nothing.</p>
+<p><strong>To clear the rules of a chat</strong>, choose the green button at the top of the chat and confirm &quot;Clear the rules? Claude will ask for permission on these machines again.&quot; This also removes the rules for one kind of command. If there is no green button, choose <strong>Strict</strong> in the list of levels: that clears them too.</p>
+<p><strong>To remove a fixed rule</strong>, choose the blue button. It opens the settings page, where <strong>Remove from list</strong> removes the rule for that machine; see <a class="ref" href="/help/settings#passkeys-and-fixed-rules">Passkeys and fixed rules</a>.</p>
+<aside class="box warning"><p class="box-title">Warning</p><p>A fixed rule also applies at night, in tasks that nobody watches. Use it only for a machine that you could lose without harm, such as a test machine.</p>
+</aside>
+<p>A person with the <code>user</code> role cannot make rules that free a whole machine, and does not see the fixed rules.</p>
+<div class="phone-sec"><div class="phone-text"><h3 id="rules-for-a-machine-on-the-phone" class="phone-head">On the phone</h3>
+<p>Tap <strong>⋯</strong> at the top of the chat. The rules are at the top of the menu; tap one to clear or to open it, as described above.</p>
+
+</div><figure class="phone" id="figure-6-10"><a class="zoom" href="/help/img/f2dce764da1177b7/06b-access/rules-phone.webp"><img src="/help/img/f2dce764da1177b7/06b-access/rules-phone.webp" alt="Rules in the ⋯ menu on the phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 6.10</b> Rules in the ⋯ menu on the phone.</figcaption></figure></div>
+<h2 id="approving-a-plan"><span class="num">6.5</span> Approving a plan</h2>
+<p>In <strong>Plan first</strong>, Claude investigates and then presents its plan. The window asks &quot;Plan ready: do you want it carried out?&quot;</p>
+<figure class="desk" id="figure-6-11"><a class="zoom" href="/help/img/d69f1c094c338964/06a-permissions/plan.webp"><img src="/help/img/d69f1c094c338964/06a-permissions/plan.webp" alt="A plan that waits for your decision." width="1026" height="945" loading="lazy"></a><figcaption><b>Figure 6.11</b> A plan that waits for your decision.</figcaption></figure>
+<ol>
+<li><strong>Revise plan</strong>: Claude stays in plan mode. The cursor goes to the message box; type what should be different.</li>
+<li><strong>Run the plan</strong>: Claude starts, and the chat goes to <strong>Strict</strong>. So you approve each step.</li>
+<li><strong>Run, everything allowed</strong>: Claude starts, and the chat goes to <strong>Everything free</strong>. Hold the button for 1.5 seconds. In a running work plan it also applies to every item.</li>
+</ol>
+<p><strong>🐞 Report this</strong> works as in the permission window. The <strong>?</strong> opens the Help at this section.</p>
+<p>This is a plan inside one chat. For larger work, divided into steps that each get their own chat, use a <a class="ref" href="/help/work-plans">work plan</a>.</p>
+<p>A person with the <code>user</code> role has <strong>Revise plan</strong> and <strong>Run the plan</strong> only.</p>
+<div class="phone-sec"><div class="phone-text"><h3 id="approving-a-plan-on-the-phone" class="phone-head">On the phone</h3>
+<p>The plan and the buttons are below each other. Scroll in the window to read a long plan to the end before you decide.</p>
+
+</div><figure class="phone" id="figure-6-12"><a class="zoom" href="/help/img/ef712b6464615caa/06a-permissions/plan-phone.webp"><img src="/help/img/ef712b6464615caa/06a-permissions/plan-phone.webp" alt="A plan on the phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 6.12</b> A plan on the phone.</figcaption></figure></div>
+<h2 id="questions-from-claude"><span class="num">6.6</span> Questions from Claude</h2>
+<p>Sometimes Claude needs a choice from you. It then shows a card, <strong>Claude asks you</strong>, with one or more questions. The permission level makes no difference: only you can answer.</p>
+<figure class="desk" id="figure-6-13"><a class="zoom" href="/help/img/b60eead177aff516/06a-permissions/ask.webp"><img src="/help/img/b60eead177aff516/06a-permissions/ask.webp" alt="Two questions: one choice in the first, several in the second." width="1026" height="1227" loading="lazy"></a><figcaption><b>Figure 6.13</b> Two questions: one choice in the first, several in the second.</figcaption></figure>
+<ol>
+<li>In this question you choose one answer. Another choice replaces it.</li>
+<li>In this question you can choose several answers.</li>
+<li><strong>Other…</strong>: type your own answer, up to 2,000 characters. Where only one answer is possible, it replaces your choice.</li>
+<li><strong>Skip</strong>: you answer nothing. Claude carries on without the answer, or asks in ordinary text.</li>
+<li><strong>Answer</strong>: sends all answers. The button works when every question has an answer.</li>
+</ol>
+<p>These cards do not appear in the items of a work plan, in scheduled tasks, in a chat with <strong>🌙 Decide when full</strong> on, or with the <a class="ref" href="/help/terminal-local-model-and-developer-tools#chatting-with-the-local-model">local model</a>. Nobody may be there to answer, so Claude has to decide itself or ask in text.</p>
+<div class="phone-sec"><div class="phone-text"><h3 id="questions-from-claude-on-the-phone" class="phone-head">On the phone</h3>
+<p>The card fills most of the screen. Scroll down in it to reach the last question, <strong>Skip</strong> and <strong>Answer</strong>.</p>
+
+</div><figure class="phone" id="figure-6-14"><a class="zoom" href="/help/img/2bf32fcbe44e49bc/06a-permissions/ask-phone.webp"><img src="/help/img/2bf32fcbe44e49bc/06a-permissions/ask-phone.webp" alt="A question card on the phone; the buttons are further down." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 6.14</b> A question card on the phone; the buttons are further down.</figcaption></figure></div>
+<h2 id="everything-that-waits-for-you"><span class="num">6.7</span> Everything that waits for you</h2>
+<p>The bell 🔔 collects everything that waits for you, from all your chats. On most pages it is in the bar at the top. On the chat page it appears at the right edge of the screen when something waits. The number says how many things wait. <a class="ref" href="/help/notifications-and-scheduled-tasks#the-bell-and-the-marks-in-steward">The bell and the marks in Steward</a> explains the other marks and the number on the app icon.</p>
+<figure class="desk small" id="figure-6-15"><a class="zoom" href="/help/img/4731c6cb11118c2c/06b-access/bell.webp"><img src="/help/img/4731c6cb11118c2c/06b-access/bell.webp" alt="The bell panel with a permission request and a plan." width="828" height="1152" loading="lazy"></a><figcaption><b>Figure 6.15</b> The bell panel with a permission request and a plan.</figcaption></figure>
+<ol>
+<li>The chat, and what it waits for.</li>
+<li>The real command, or the plan.</li>
+<li>What Claude says about it.</li>
+<li><strong>Open chat →</strong> opens the chat, with the full window and all its buttons. For an item of a work plan it is <strong>Open sub-chat →</strong>.</li>
+<li><strong>✅ Allow</strong> and <strong>⛔ Deny</strong> answer directly. <strong>✅ Allow</strong> is always once only. For a plan it means <strong>Run the plan</strong>.</li>
+<li>✕ closes the panel. <kbd>Escape</kbd> or a click next to it does the same.</li>
+</ol>
+<p>If nothing waits, the panel says &quot;Nothing is waiting for you.&quot;</p>
+<ul>
+<li>A long action is not shown completely. The panel then says &quot;Not shown in full here: open the chat to allow this.&quot; and offers only <strong>⛔ Deny</strong>.</li>
+<li>A question from Claude can only be denied here. Open the chat to answer it.</li>
+<li>When a chat is full, the panel shows the choices for that:</li>
+</ul>
+<div class="table c2"><table><thead><tr><th>Button</th><th>What it does</th></tr></thead><tbody><tr><td><strong>🤝 Make handoff</strong></td><td>Continues in a new chat with a summary.</td></tr><tr><td><strong>🗜 Compact</strong></td><td>Summarises this chat, so that there is room again.</td></tr><tr><td><strong>➡ Continue this time</strong></td><td>Goes on once, without making room.</td></tr><tr><td><strong>⏱ Postpone +60k</strong></td><td>Asks again after 60,000 more tokens.</td></tr><tr><td><strong>🚫 Ignore</strong></td><td>Stops asking in this chat. You confirm this first.</td></tr></tbody></table></div>
+<p><a class="ref" href="/help/reading-answers-and-results#status-usage-and-a-full-context">Status, usage and a full context</a> explains when to choose which.</p>
+<p>A chat also has its own bell at the top when something waits in that chat or its sub-chats. You only see things from chats that you may see.</p>
+<div class="phone-sec"><div class="phone-text"><h3 id="everything-that-waits-for-you-on-the-phone" class="phone-head">On the phone</h3>
+<p>Tap the bell at the top of a page. In a chat you only see the bell of that chat, because the general bell would cover the text; open another page, such as <strong>Work plans</strong>, to see everything. The panel fills the width of the screen. The buttons are the same.</p>
+
+</div><figure class="phone" id="figure-6-16"><a class="zoom" href="/help/img/f8d66331073f671a/06b-access/bell-phone.webp"><img src="/help/img/f8d66331073f671a/06b-access/bell-phone.webp" alt="The bell panel on the phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 6.16</b> The bell panel on the phone.</figcaption></figure></div>
+<h2 id="rollback-points"><span class="num">6.8</span> Rollback points</h2>
+<p>A rollback point is a copy made just before an action, so that you can go back. Choose <strong>↩ Allow + rollback point first</strong> in the permission window. The button is there only for actions that change something, and only when Steward can make a copy.</p>
+<div class="table c2"><table><thead><tr><th>What the action touches</th><th>What Steward saves</th></tr></thead><tbody><tr><td>A virtual machine or container on the hypervisor (the machine that runs the others)</td><td>A snapshot: the whole machine as it is now.</td></tr><tr><td>A firewall that is set up for it</td><td>A copy of its configuration.</td></tr><tr><td>A machine for which certain files are configured</td><td>A copy of those files, on that machine itself. At most 200 MB; kept for 30 days. Databases inside a folder are left out.</td></tr><tr><td>Files on Steward&#39;s own machine</td><td>A copy of the files: at most 20 files of up to 50 MB each.</td></tr><tr><td>A new file</td><td>Nothing to copy; going back is removing the file.</td></tr></tbody></table></div>
+<p>A line in the chat records the copy and the command that restores it.</p>
+<figure class="desk" id="figure-6-17"><a class="zoom" href="/help/img/276b7da7823366e6/06c-rollback/rollback.webp"><img src="/help/img/276b7da7823366e6/06c-rollback/rollback.webp" alt="The rollback point in the chat, with the command to go back." width="1500" height="642" loading="lazy"></a><figcaption><b>Figure 6.17</b> The rollback point in the chat, with the command to go back.</figcaption></figure>
+<p>If the rollback point cannot be made, the action does <strong>not</strong> run. The chat then says &quot;↩ No rollback point (…): action not run&quot;, with the reason.</p>
+<p><strong>To go back</strong>, ask Claude in the same chat: &quot;Restore the rollback point you made before restarting nginx.&quot; Claude proposes the restore command and Steward asks your permission, as for any action. You can also run the command yourself. If the line in the chat does not show the command, look in the change log on the server, where every rollback point is written too.</p>
+<aside class="box warning"><p class="box-title">Warning</p><p>Restoring a snapshot puts back the <em>whole</em> machine. Everything that changed since then, also by others, is lost.</p>
+</aside>
+<p>To undo changes that Claude made to files, there is also a simpler way: see <a class="ref" href="/help/reading-answers-and-results#file-changes">File changes</a>.</p>
+<div class="phone-sec"><div class="phone-text"><h3 id="rollback-points-on-the-phone" class="phone-head">On the phone</h3>
+<p>The button is in the permission window, under <strong>Allow</strong>. The line with the rollback point is in the chat, as on a computer.</p>
+
+</div><figure class="phone" id="figure-6-18"><a class="zoom" href="/help/img/ff7395aac8919af5/06c-rollback/rollback-phone.webp"><img src="/help/img/ff7395aac8919af5/06c-rollback/rollback-phone.webp" alt="A rollback point in a chat on the phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 6.18</b> A rollback point in a chat on the phone.</figcaption></figure></div>
+<h2 id="stopping-claude"><span class="num">6.9</span> Stopping Claude</h2>
+<p><strong>To stop the current work</strong>, choose <strong>Ctrl-C</strong> at the top of the chat, or press <kbd>Ctrl</kbd>+<kbd>C</kbd> with no text selected. On the phone the button is <strong>■ Stop</strong>. Stopping also empties the queue and denies the open requests of this chat; see <a class="ref" href="/help/writing-messages#sending-while-claude-works">Sending while Claude works</a>.</p>
+<p><strong>The emergency brake</strong> is a message. Type <code>stop</code>, <code>wait</code> or <code>halt</code> and send it while Claude works. An ordinary message would wait its turn; this one stops Claude at once. An angry &quot;what are you doing&quot; works too. The word must stand alone or nearly alone: &quot;stop the container&quot; is an ordinary task.</p>
+<figure class="desk" id="figure-6-19"><a class="zoom" href="/help/img/7cc33b7a873bd08e/06b-access/brake.webp"><img src="/help/img/7cc33b7a873bd08e/06b-access/brake.webp" alt="Claude was stopped with a message and now waits for you." width="1920" height="1200" loading="lazy"></a><figcaption><b>Figure 6.19</b> Claude was stopped with a message and now waits for you.</figcaption></figure>
+<p>After the brake:</p>
+<ul>
+<li>the chat says &quot;⛔ Emergency brake: stopped, waiting for go&quot;, and Claude tells you briefly what it was doing;</li>
+<li>messages that waited in the queue are not sent. The chat shows their text, so that you can send them again;</li>
+<li>a message that you had already passed on to Claude but that it had not read yet is listed as &quot;Not handled because of the stop: …&quot;;</li>
+<li>a task that Claude started in the background may still run. The chat then says &quot;A background task is still running; stop it with ✕ under Tasks.&quot;; see <a class="ref" href="/help/reading-answers-and-results#files-and-tasks-from-claude">Files and tasks from Claude</a>.</li>
+</ul>
+<p>The permission level stays as it was. Lower it as well if you do not trust the situation, before you tell Claude to go on.</p>
+<aside class="box note"><p class="box-title">Note</p><p>Stopping does not undo what was already done, and a command that already runs on another machine may finish there. Ask Claude to check the state before you continue.</p>
+</aside>
+<p>A running work plan has its own button, <strong>⏹ Stop work plan</strong>; see <a class="ref" href="/help/work-plans#following-a-running-plan">Following a running plan</a>.</p>
+<div class="phone-sec"><div class="phone-text"><h3 id="stopping-claude-on-the-phone" class="phone-head">On the phone</h3>
+<p>Use <strong>■ Stop</strong> at the top, or send the word <code>stop</code>. The lines in the chat are the same.</p>
+
+</div><figure class="phone" id="figure-6-20"><a class="zoom" href="/help/img/5d04c2addfc92da0/06b-access/brake-phone.webp"><img src="/help/img/5d04c2addfc92da0/06b-access/brake-phone.webp" alt="The emergency brake on the phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 6.20</b> The emergency brake on the phone.</figcaption></figure></div>
+<h2 id="what-the-role-user-may-do"><span class="num">6.10</span> What the role user may do</h2>
+<p>An administrator decides which role each person has; see <a class="ref" href="/help/memory-users-and-claude-configuration">Memory, users and Claude configuration</a>. The server checks the role with every action, so a hidden button cannot be used in another way.</p>
+<div class="table c3"><table><thead><tr><th>Action</th><th>Administrator</th><th><code>user</code></th></tr></thead><tbody><tr><td>Answer requests in their own chats: <strong>Deny</strong>, <strong>Allow</strong>, <strong>↩ Allow + rollback point first</strong></td><td>yes</td><td>yes</td></tr><tr><td>Allow one kind of read-only command in a chat</td><td>yes</td><td>yes</td></tr><tr><td>Answer questions, approve a plan with <strong>Run the plan</strong></td><td>yes</td><td>yes</td></tr><tr><td>Choose <strong>Plan first</strong>, <strong>Strict</strong>, <strong>Reading free</strong></td><td>yes</td><td>yes</td></tr><tr><td>Give a machine read-only access at the start of a work plan</td><td>yes</td><td>yes</td></tr><tr><td>Choose <strong>Everything free</strong>, or run something with everything allowed</td><td>yes</td><td>no</td></tr><tr><td>Make a rule that frees a machine, for a chat or for all chats</td><td>yes</td><td>no</td></tr><tr><td>Work in a chat that is on <strong>Everything free</strong> or has a free machine</td><td>yes</td><td>no</td></tr></tbody></table></div>
+<div class="phone-sec"><div class="phone-text"><h3 id="what-the-role-user-may-do-on-the-phone" class="phone-head">On the phone</h3>
+<p>The same limits apply. On the phone of a <code>user</code>, the buttons <strong>Always allow on …</strong> and <strong>Allow everything …</strong> are missing from this window; the other buttons are the same.</p>
+
+</div><figure class="phone" id="figure-6-21"><a class="zoom" href="/help/img/843be031bfa585b3/06b-access/user-phone.webp"><img src="/help/img/843be031bfa585b3/06b-access/user-phone.webp" alt="The permission window for the role user, on the phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 6.21</b> The permission window for the role user, on the phone.</figcaption></figure></div>
+<h2 id="good-habits"><span class="num">6.11</span> Good habits</h2>
+<ul>
+<li>Start with <strong>Reading free</strong>. Use <strong>Plan first</strong> when a mistake would be expensive.</li>
+<li>Read the command and the machine, not only what Claude says about them.</li>
+<li>Deny with a reason. &quot;Use the test machine&quot; helps Claude more than a bare <strong>Deny</strong>.</li>
+<li>Take the smallest permission that helps: once, then one kind of command, then one machine in one chat.</li>
+<li>Make a rollback point before you change a machine that others use.</li>
+<li>Put the level back when the job is done. A chat keeps <strong>Everything free</strong> until you change it.</li>
+<li>Do not allow a request that you do not understand. Ask Claude to explain it; the action waits.</li>
+</ul>

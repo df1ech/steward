@@ -1,0 +1,32 @@
+/* Gemini review in the work plan panel (public/js/gemini-review.js). */
+#gemini-area { margin-top: 12px; }
+.gr-card { border: 1px solid var(--rand); border-radius: 10px; padding: 10px 12px; background: var(--area2); }
+.gr-card h3 { margin: 0 0 6px; font-size: 1.05rem; }
+.gr-card h4, .gr-body h4 { margin: 10px 0 4px; font-size: .92rem; color: var(--soft); }
+.gr-card p { margin: 6px 0; }
+.gr-card button.small, .gr-body button.small { width: auto; margin-top: 10px; min-height: 40px; padding: 8px 14px; }
+.gr-note { padding: 6px 10px; border-radius: 8px; border-left: 4px solid var(--soft); overflow-wrap: anywhere; }
+.gr-note.ok { border-color: var(--good); background: rgb(var(--good-rgb) / .14); }
+.gr-note.warn { border-color: var(--warning); background: rgb(var(--warning-rgb) / .12); }
+.gr-note.err { border-color: var(--error); background: rgb(var(--error-rgb) / .12); }
+.gr-progress p { font-variant-numeric: tabular-nums; }
+.gr-progress p::before { content: ''; display: inline-block; width: .7em; height: .7em; margin-right: .5em; border-radius: 50%; background: var(--warning); animation: wp-puls 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .gr-progress p::before { animation: none; } }
+.gr-badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .78rem; font-weight: 600; border: 1px solid var(--soft); }
+.gr-badge.ok { color: var(--good-text); border-color: var(--good); background: rgb(var(--good-rgb) / .18); }
+.gr-badge.warn { color: var(--warning); border-color: var(--warning); background: rgb(var(--warning-rgb) / .12); }
+.gr-rounds, .gr-older { margin-top: 10px; }
+details.gr-round { border: 1px solid var(--rand); border-radius: 10px; margin: 8px 0; padding: 0 10px; }
+details.gr-round > summary { cursor: pointer; padding: 10px 0; min-height: 24px; overflow-wrap: anywhere; }
+.gr-body { padding-bottom: 10px; overflow-wrap: anywhere; }
+.gr-findings { list-style: none; padding: 0; margin: 4px 0; }
+.gr-findings li { padding: 6px 8px; margin: 4px 0; border-radius: 8px; border-left: 4px solid var(--soft); background: var(--area); }
+.gr-findings li.gr-accepted { border-color: var(--good); }
+.gr-findings li.gr-partial { border-color: var(--warning); }
+.gr-findings li.gr-rejected { border-color: var(--error); }
+.gr-reason { display: block; margin-top: 2px; }
+.gr-review > summary { cursor: pointer; margin-top: 10px; color: var(--soft); }
+.gr-md { overflow-wrap: anywhere; font-size: .92rem; }
+.gr-md pre { overflow-x: auto; }
+.gr-body .wp-diff { max-height: 60vh; overflow: auto; }
+@media (max-width: 600px) { details.gr-round { padding: 0 8px; } .gr-card button.small, .gr-body button.small { width: 100%; min-height: 44px; } }

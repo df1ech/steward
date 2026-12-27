@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="referrer" content="no-referrer">
+<title>Steward</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#2b2a27">
+<script src="/static/js/theme-boot.js"></script>
+<link rel="icon" href="/static/icon/favicon-48.png" sizes="48x48">
+<link rel="apple-touch-icon" href="/static/icon/apple-touch-icon.png">
+<script type="module" src="/static/js/pwa.js"></script>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/chat.css">
+<script src="/static/vendor/marked.js" defer></script>
+<script src="/static/vendor/purify.js" defer></script>
+<script src="/static/vendor/highlight.js" defer></script>
+<script type="module" src="/static/js/commands.js"></script>
+<script type="module" src="/static/js/palette.js"></script>
+<script type="module" src="/static/js/chat.js"></script>
+</head>
+<body class="chat">
+<div id="connection" class="connection hidden" role="alert" data-t>Connection lost, reconnecting...</div>
+
+<aside id="sidebar" class="sidebar">
+  <div class="sidebar-handle" id="sidebar-handle" title="Drag to resize" data-ta="title"></div>
+  <div class="sidebar-head">
+    <strong data-t>Steward</strong>
+    <button type="button" class="icon" id="sidebar-closed" aria-label="Close sidebar" data-ta="aria-label">✕</button>
+  </div>
+  <button type="button" id="new" class="new" data-t>+ New chat</button>
+  <input type="search" id="search" class="search" placeholder="Search all chats" title="Ctrl-K" aria-label="Search all chats (Ctrl-K)" data-ta="placeholder,title,aria-label" autocomplete="off" spellcheck="false">
+  <div id="search-filters" class="search-filters hidden">
+    <select id="search-who" class="choice" aria-label="Messages from" data-ta="aria-label">
+      <option value="" data-t>Everyone</option><option value="me" data-t>Only me</option><option value="assistant" data-t>Only Claude</option>
+    </select>
+    <select id="search-days" class="choice" aria-label="Period" data-ta="aria-label">
+      <option value="0" data-t>Always</option><option value="1" data-t>Today and yesterday</option><option value="7" data-t>7 days</option><option value="30" data-t>30 days</option>
+    </select>
+    <label class="checkmark"><input type="checkbox" id="search-archive" checked> <span data-t>archive</span></label>
+  </div>
+  <nav id="search-results" class="conversations hidden" aria-live="polite"></nav>
+  <div id="tag-filter" class="tag-filter hidden"></div>
+  <nav id="conversations" class="conversations" aria-label="Conversations" data-ta="aria-label"></nav>
+  <div class="sidebar-foot">
+    <select id="sort" class="choice" aria-label="Sort" title="Sort" data-ta="title,aria-label">
+      <option value="updated" data-t>Last updated</option>
+      <option value="created" data-t>Last created</option>
+      <option value="name" data-t>By name</option>
+    </select>
+    <button type="button" id="archive-button" class="choice" aria-pressed="false" data-t>Archive</button>
+    <button type="button" id="sessions-button" class="choice" title="Open terminal sessions in Steward" aria-label="Open terminal sessions in Steward" data-ta="title,aria-label">⌨</button>
+  </div>
+</aside>
+
+<div class="main" id="main">
+  <header class="head">
+    <button type="button" class="icon" id="sidebar-open" aria-label="Show chats" title="Show chats" data-ta="aria-label,title"><span data-t>Chats</span></button>
+    <h1 id="title" class="title" title="Click to rename" data-ta="title">New chat</h1>
+    <select id="level" data-overflow="6" class="level ask" title="Permissions in this chat" aria-label="Permissions in this chat" data-ta="title,aria-label">
+      <option value="plan" data-t>Plan first</option>
+      <option value="ask" data-t>Strict</option>
+      <option value="read" data-t>Reading free</option>
+      <option value="all" data-t>Everything free</option>
+    </select>
+    <button type="button" id="rules" data-overflow="3" class="rules hidden" title="Machines where Claude may do anything without asking in this chat. Click to clear." data-ta="title"></button>
+    <button type="button" id="fixed-rules" data-overflow="2" class="rules fixed hidden" title="Fixed rules: allowed in all chats. Click to manage them." data-ta="title"></button>
+    <button type="button" id="tasks-button" data-overflow="5" class="tasks-button hidden" title="Tasks of this chat (Alt+T)" data-ta="title"></button>
+    <button type="button" id="change-button" data-overflow="4" class="tasks-button change-button-head hidden">🕘 <span id="change-count">0</span><span class="change-lang"> <span id="change-word"></span></span></button>
+    <span id="chat-bell-host" data-overflow="7"></span>
+    <button type="button" id="stop" class="stop" title="Interrupt the running task (Ctrl-C)" data-ta="title"><span class="stop-lang">Ctrl-C</span><span class="stop-short" data-t>Stop</span></button>
+    <div class="menu" id="actions"><button type="button" class="menu-button" id="actions-button" aria-haspopup="true" aria-expanded="false" aria-controls="actions-list" title="This chat: fork, export, print" aria-label="Actions for this chat" data-ta="title,aria-label">⋯</button><div class="menu-list hidden" id="actions-list"><button type="button" id="action-fork" data-t>↳ Fork into a new chat</button><button type="button" id="action-handoff" data-t>🤝 Handoff to a new chat</button><button type="button" id="action-find" data-t>🔎 Find in this chat</button><button type="button" id="action-export" data-t>⬇ Export (Markdown)</button><button type="button" id="action-print" data-t>🖨 Print or PDF</button><button type="button" id="action-sessions" data-t>⌨ Terminal sessions</button><button type="button" id="action-split" data-t>⧉ Side by side (2 or 3 chats)</button><button type="button" id="action-change" data-t>🕘 What has changed</button><button type="button" id="action-fork-tree" data-t>🌳 Fork tree</button><button type="button" id="action-report" data-t>🐞 Report this</button><button type="button" id="action-outline" data-t>☰ Outline of this chat</button><button type="button" id="action-tags" data-t>🏷 Tags of this chat</button><button type="button" id="action-wake" aria-pressed="false" data-t>☀ Screen stays on while Claude works: off</button></div></div>
+    <div class="menu"><button type="button" class="menu-button" id="menu-button" aria-haspopup="true" aria-expanded="false" aria-controls="menu-list" aria-label="Menu" data-ta="aria-label">☰</button><div class="menu-list hidden" id="menu-list"><label class="menu-language"><span data-t>Language</span><select id="language-choice" class="language-choice" data-language-select aria-label="Interface language" data-ta="aria-label"><option value="nl">NL</option><option value="en">EN</option></select></label><button type="button" id="menu-sign-out" class="menu-off" data-t>Log out</button></div></div>
+  </header>
+
+  <button type="button" id="status-short" class="status-short activity done" aria-expanded="false" aria-controls="usage" title="Tap for the full status block" data-ta="title"></button>
+  <div id="activity" class="activity done"><span class="dot"></span><span id="activity-text">Ready</span><span id="activity-meter" class="activity-meter hidden"><span class="am-time"></span><span class="am-tool"></span><span class="am-edits"></span></span></div>
+  <div id="usage" class="usage" aria-label="Usage" data-ta="aria-label"></div>
+
+  <div id="sub-head" class="sub-head hidden"></div>
+  <main id="messages" class="messages" role="log"></main>
+  <div class="jump-anchor"><button type="button" id="jump-latest" class="jump-latest hidden" aria-label="To the latest message" title="To the latest message" data-ta="aria-label,title">↓<span id="jump-count" class="jump-count"></span></button></div>
+
+  <div id="queue" class="queue hidden"></div>
+
+  <section id="log" class="log collapsed">
+    <button type="button" id="log-head" class="log-head" aria-expanded="false">▸ Log: literal output</button>
+    <span id="log-activity" class="log-activity" aria-hidden="true"></span>
+    <pre id="log-content" class="log-content"></pre>
+  </section>
+
+  <div id="modelinfo" class="modelinfo hidden" aria-live="polite"></div>
+  <div id="attachments" class="attachments hidden" aria-live="polite"></div>
+  <div id="paste-notice" class="paste-notice hidden" role="status"></div>
+  <div id="choices" class="choices">
+    <select id="model" data-models class="choice" title="Model for this chat (from the next message)" aria-label="Model for this chat (from the next message)" data-ta="title,aria-label">
+      <option value="auto" data-t>Model: auto</option>
+      <option value="" data-t>Model: default</option>
+      <option value="lokaal-qwen4" data-after-models data-t>Local model (test)</option>
+    </select>
+    <select id="effort" class="choice" title="How thoroughly Claude thinks (from the next message)" aria-label="How thoroughly Claude thinks (from the next message)" data-ta="title,aria-label">
+      <option value="" data-t>Effort: default</option>
+      <option value="low" data-t>low</option>
+      <option value="medium" data-t>medium</option>
+      <option value="high" data-t>high</option>
+      <option value="xhigh" data-t>extra high</option>
+      <option value="max" data-t>maximum</option>
+    </select>
+    <select id="view" class="choice" title="Chat view (Ctrl+O)" aria-label="Chat view (Ctrl+O)" data-ta="title,aria-label">
+      <option value="concise" data-t>Compact</option>
+      <option value="normal" data-t>Normal</option>
+      <option value="extended" data-t>Detailed</option>
+    </select>
+    <button type="button" id="help-button" class="choice" title="Keyboard shortcuts (Ctrl+/)" aria-label="Keyboard shortcuts (Ctrl+/)" data-ta="title,aria-label">⌨</button>
+    <span id="switch-bar" class="switch-bar">
+      <span id="workplan-state" class="workplan-state hidden"><span id="workplan-text"></span> <span id="workplan-steps" class="workplan-steps"></span> <button type="button" id="workplan-stop" class="choice" data-t>⏹ Stop work plan</button></span>
+      <button type="button" class="choice switch" id="handoff-now" title="Make a handoff now and continue in a new chat" data-ta="title" data-t>🤝 Handoff now</button>
+      <span class="at-full-wrap"><button type="button" class="choice switch" id="at-full-button" aria-haspopup="true" aria-expanded="false" title="What happens when the context is full: handoff, compact, nothing or ask first" data-ta="title">🤝 When full: ask me</button><div class="at-full-menu hidden" id="at-full-menu"></div></span>
+      <button type="button" class="choice switch" data-sw="workplan" aria-pressed="false" title="Claude makes a work plan; each item runs in its own fresh sub-chat" data-ta="title" data-t>📋 Work plan</button>
+      <button type="button" class="choice switch" data-sw="fullSelf" aria-pressed="false" title="Work plan: when a sub-chat gets full, Steward decides itself and the work plan continues without waiting for you (e.g. when you go to sleep)" data-ta="title" data-t>🌙 Decide when full</button>
+      <button type="button" class="choice switch" data-sw="watch" aria-pressed="false" title="Show the active sub-chat live next to this chat" data-ta="title" data-t>👀 Watch along</button>
+    </span>
+  </div>
+  <section id="workplan-go" class="workplan-go hidden" aria-live="polite" aria-label="Sub-chats waiting for your go" data-ta="aria-label"></section>
+  <div id="slash" class="slash hidden" role="listbox" aria-label="Commands" data-ta="aria-label"></div>
+  <div id="cost-advice" class="cost-advice hidden"></div>
+  <form id="input" class="input">
+    <button type="button" id="attachment-button" class="attachment-button" title="Add a file or photo (pasting with Ctrl+V or dragging works too)" aria-label="Add a file or photo (pasting with Ctrl+V or dragging works too)" data-ta="title,aria-label">📎</button>
+    <button type="button" id="big-button" class="big-button" aria-pressed="false" title="Large editor (Alt+M)" aria-label="Large editor (Alt+M)" data-ta="title,aria-label"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button>
+    <input type="file" id="attachment-input" class="hidden" multiple tabindex="-1" aria-hidden="true">
+    <button type="button" id="options-button" class="options-button" aria-expanded="false" aria-controls="choices" title="Options: model, effort, view, when full, work plan" aria-label="Options: model, effort, view, when full, work plan" data-ta="title,aria-label">⚙</button>
+    <textarea id="text" rows="1" placeholder="Write a message..." title="Enter = send, Shift+Enter = new line" data-ta="placeholder,title" autocomplete="off"></textarea>
+    <button type="button" id="mcp-button" class="mcp-button hidden" aria-haspopup="true" aria-expanded="false" aria-controls="mcp-menu" title="MCP servers on/off for this chat; off saves ~7k tokens per session, applies from the next message" aria-label="MCP servers on/off for this chat; off saves ~7k tokens per session, applies from the next message" data-ta="title,aria-label">🔌 MCP</button>
+    <div id="mcp-menu" class="mcp-menu hidden" role="group" aria-label="MCP servers for this chat" data-ta="aria-label"></div>
+    <button type="submit" id="send" aria-label="Send" data-ta="aria-label">➤</button>
+  </form>
+</div>
+
+<div id="permission" class="window hidden" role="dialog" aria-modal="true" aria-labelledby="permission-title">
+  <div class="window-card">
+    <div class="window-head"><h2 id="permission-title" data-t>Permission requested</h2><a class="help-mark" href="/help" target="_blank" rel="opener" data-help="permission" title="Help with this window (opens in a new tab)" aria-label="Help with this window (opens in a new tab)" data-ta="title,aria-label">?</a></div>
+    <p class="machine"><span data-t>On machine:</span> <strong id="permission-machine"></strong></p>
+    <p id="permission-description"></p>
+    <pre id="permission-input" class="input-detail"></pre>
+    <div id="permission-plan" class="plan-content hidden"></div>
+    <input type="text" id="deny-reason" class="deny-reason" autocomplete="off" placeholder="Deny with reason…" aria-label="Reason for denying (sent to Claude)" data-ta="placeholder,aria-label">
+    <div class="buttons plan hidden" id="plan-buttons">
+      <button type="button" id="plan-adjust" class="deny" data-t>Revise plan</button>
+      <button type="button" id="plan-execute" class="allow" data-t>Run the plan</button>
+      <button type="button" id="plan-execute-all" class="allow-all hold" title="Hold to confirm" data-t data-ta="title">Run, everything allowed</button>
+    </div>
+    <div class="buttons" id="plain-buttons">
+      <button type="button" id="deny" class="deny" data-t>Deny</button>
+      <button type="button" id="allow" class="allow" data-t>Allow</button>
+    </div>
+    <div class="buttons more" id="more-buttons">
+      <button type="button" id="allow-fallback" class="allow-rule fallback hidden"></button>
+      <button type="button" id="allow-machine" class="allow-rule hold" title="Hold to confirm" data-ta="title"></button>
+      <button type="button" id="allow-fixed" class="allow-rule fixed"></button>
+      <button type="button" id="allow-all" class="allow-all hold" title="Hold to confirm" data-t data-ta="title">Allow everything in this chat (full auto)</button>
+    </div>
+    <p class="sub hold-hint hidden" id="hold-hint" role="status"></p>
+    <p class="sub" id="permission-counter"></p>
+    <button type="button" id="permission-report" class="report-small" title="Steward state as an attachment in a new chat" data-t data-ta="title">🐞 Report this</button>
+  </div>
+</div>
+
+<aside id="task-panel" class="panel hidden" aria-labelledby="tasks-title">
+  <div class="panel-head"><h2 id="tasks-title" data-t>Tasks</h2><button type="button" class="icon" id="tasks-closed" aria-label="Close" data-ta="aria-label">✕</button></div>
+  <div id="tasks-content"></div>
+</aside>
+
+<aside id="outline" class="panel outline hidden" aria-labelledby="outline-title">
+  <div class="panel-head"><h2 id="outline-title" data-t>Outline</h2><button type="button" class="icon" id="outline-close" aria-label="Close" data-ta="aria-label">✕</button></div>
+  <p class="sub" data-t>Your messages in this chat; ✎ = something was changed in that turn.</p>
+  <ol id="outline-list" class="outline-list"></ol>
+</aside>
+<aside id="change-panel" class="panel change-panel hidden" aria-labelledby="change-title">
+  <div class="panel-head"><h2 id="change-title" data-t>🕘 What has changed</h2><button type="button" class="icon" id="change-closed" aria-label="Close" data-ta="aria-label">✕</button></div>
+  <div id="change-content"></div>
+</aside>
+
+<aside id="side-questions" class="side-questions hidden" aria-live="polite"></aside>
+
+<div id="context-card" class="window plain hidden" role="dialog" aria-modal="true" aria-labelledby="context-title">
+  <div class="window-card">
+    <div class="panel-head"><h2 id="context-title" data-t>Context window</h2><a class="help-mark" href="/help" target="_blank" rel="opener" data-help="context" title="Help with this window (opens in a new tab)" aria-label="Help with this window (opens in a new tab)" data-ta="title,aria-label">?</a><button type="button" class="icon close" aria-label="Close" data-ta="aria-label">✕</button></div>
+    <div id="context-content"></div>
+  </div>
+</div>
+
+<div id="viewer" class="window plain hidden" role="dialog" aria-modal="true" aria-labelledby="viewer-path">
+  <div class="window-card wide">
+    <div class="panel-head"><h2 id="viewer-path" class="viewer-path"></h2><button type="button" class="icon close" aria-label="Close" data-ta="aria-label">✕</button></div>
+    <p class="sub" id="viewer-info"></p>
+    <div class="buttons small" id="viewer-buttons">
+      <button type="button" id="viewer-up" class="choice" data-t>↑ Up one folder</button>
+      <button type="button" id="viewer-copy-path" class="choice" data-t>Copy path</button>
+      <button type="button" id="viewer-copy" class="choice" data-t>Copy contents</button>
+    </div>
+    <div id="viewer-content" class="viewer-content"></div>
+  </div>
+</div>
+
+<div id="rewind" class="window plain hidden" role="dialog" aria-modal="true" aria-labelledby="rewind-title">
+  <div class="window-card">
+    <div class="panel-head"><h2 id="rewind-title" data-t>Rewind</h2><button type="button" class="icon close" aria-label="Close" data-ta="aria-label">✕</button></div>
+    <div id="rewind-content"></div>
+  </div>
+</div>
+<div id="net-diff" class="window plain hidden" role="dialog" aria-modal="true" aria-labelledby="net-diff-title">
+  <div class="window-card">
+    <div class="panel-head"><h2 id="net-diff-title" data-t>Net diff</h2><button type="button" class="icon close" aria-label="Close" data-ta="aria-label">✕</button></div>
+    <div id="net-diff-content"></div>
+  </div>
+</div>
+<div id="fork-tree" class="window plain hidden" role="dialog" aria-modal="true" aria-labelledby="fork-tree-title">
+  <div class="window-card">
+    <div class="panel-head"><h2 id="fork-tree-title" data-t>Fork tree</h2><button type="button" class="icon close" aria-label="Close" data-ta="aria-label">✕</button></div>
+    <div id="fork-tree-content"></div>
+  </div>
+</div>
+
+<div id="sessions" class="window plain hidden" role="dialog" aria-modal="true" aria-labelledby="sessions-title">
+  <div class="window-card">
+    <div class="panel-head"><h2 id="sessions-title" data-t>Terminal sessions</h2><button type="button" class="icon close" aria-label="Close" data-ta="aria-label">✕</button></div>
+    <p class="sub" data-t>Conversations with Claude Code in the terminal (Terminal tab or ssh). Opening turns one into a chat; your next message continues the same session. A session that is still running cannot be opened.</p>
+    <div id="sessions-content"></div>
+  </div>
+</div>
+
+<div id="print" class="print"></div>
+
+<div id="help" class="window plain hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
+  <div class="window-card">
+    <div class="panel-head"><h2 id="help-title" data-t>Keyboard shortcuts</h2><button type="button" class="icon close" aria-label="Close" data-ta="aria-label">✕</button></div>
+    <table class="shortcuts" id="help-list"></table>
+    <p class="sub" data-t>Type / at the start of a message for Claude Code's commands and skills, and /aside (or /btw) for a side question.</p>
+  </div>
+</div>
+<div id="full-question" class="window plain hidden" role="dialog" aria-modal="true" aria-labelledby="full-question-title">
+  <div class="window-card full-question-card">
+    <div class="panel-head"><h2 id="full-question-title" data-t>The context is full</h2><button type="button" class="icon close" aria-label="Close" data-ta="aria-label">✕</button></div>
+    <p class="sub" id="full-question-info"></p>
+    <p class="sub hidden" id="full-question-plan"></p>
+    <p class="sub" data-t>What should happen?</p>
+    <div class="full-buttons" id="full-question-buttons"></div>
+    <p class="full-notice" id="full-question-notification" role="status" aria-live="polite"></p>
+  </div>
+</div>
+<div id="access" class="window hidden" role="dialog" aria-modal="true" aria-labelledby="access-title" tabindex="-1">
+  <div class="window-card access-card">
+    <div class="panel-head"><h2 id="access-title" data-t>🔐 Access for this work plan</h2><a class="help-mark" href="/help" target="_blank" rel="opener" data-help="access" title="Help with this window (opens in a new tab)" aria-label="Help with this window (opens in a new tab)" data-ta="title,aria-label">?</a><button type="button" class="icon close" aria-label="Close" data-ta="aria-label">✕</button></div>
+    <p class="sub" id="access-info"></p>
+    <h3 class="access-level-title" id="access-level-title" data-t>Permission level of this chat and every item</h3>
+    <fieldset class="access-choices access-levels" id="access-levels" aria-labelledby="access-level-title"></fieldset>
+    <p class="access-level-note" id="access-level-note" role="status"></p>
+    <div class="access-choices" id="access-choices" role="group" aria-label="Access" data-ta="aria-label"></div>
+    <div class="access-rows" id="access-rows"></div>
+    <p class="access-gap hidden" id="access-gap" role="status"></p>
+    <details class="access-models" id="access-models"><summary data-t>🧠 Model per item</summary><p class="sub" data-t>Auto = Steward chooses per item. A choice here applies to this run only and is never lowered.</p><div class="access-model-rows" id="access-model-rows"></div></details>
+    <p class="access-limit hidden" id="access-limit" role="status"></p>
+    <label class="access-rem" data-ta="title" title="Off: points keep running, however much they use. On: a point that uses more than 2× its estimate is stopped and the chain halts."><input type="checkbox" id="access-rem"> <span data-t>Stop a point at 2× the estimate</span></label>
+    <p class="full-notice" id="access-notification" role="status" aria-live="polite"></p>
+    <div class="access-below"><button type="button" id="access-cancel" class="access-back" data-t>Cancel choice</button><button type="button" id="access-start" class="access-start" data-t>▶ Start</button></div>
+  </div>
+</div>
+</body>
+</html>

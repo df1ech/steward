@@ -1,0 +1,43 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "server.js",
+    "bin/*.mjs",
+    "bin/fixtures/fake-*.mjs",
+    "bin/steward.js",
+    "lib/web-mcp.mjs",
+    "deploy/*.mjs",
+    "public/js/{pwa,theme-boot,palette,chat,code-review,help,login,memory,settings,split,status,terminal,users,workplans}.js",
+    "public/js/claude-config.js",
+    "public/sw.js"
+  ],
+  "project": [
+    "server.js",
+    "lib/**/*.{js,mjs}",
+    "bin/**/*.{js,mjs}",
+    "deploy/**/*.mjs",
+    "public/js/**/*.js",
+    "public/sw.js"
+  ],
+  "ignoreDependencies": [
+    "@fastify/static",
+    "@highlightjs/cdn-assets",
+    "@simplewebauthn/browser",
+    "@xterm/addon-clipboard",
+    "@xterm/addon-fit",
+    "@xterm/xterm",
+    "dompurify",
+    "marked",
+    "playwright"
+  ],
+  "ignoreBinaries": [
+    "openssl",
+    "unshare",
+    "biome"
+  ],
+  "ignoreExportsUsedInFile": true,
+  "ignoreUnresolved": [
+    "^/static/vendor/",
+    "^/static/shared/"
+  ]
+}

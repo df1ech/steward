@@ -1,0 +1,34 @@
+# /etc/sudoers.d/steward  (mode 0440, root:root). Install: visudo -cf deploy/sudoers.steward && install -m 0440 deploy/sudoers.steward /etc/sudoers.d/steward
+# Steward (OS user `steward`) may run ONLY these exact commands as root. No ALL, no shells, no editors.
+# Every argument is fixed, except where noted: sudoers wildcards match across spaces, so they are only used for
+# data arguments of scripts that are root-owned (not writable by `steward`) and validate/ignore them themselves,
+# or for character classes ([0-9]) that cannot hide extra arguments.
+Defaults:steward !requiretty
+
+# Deferred restart of Steward (lib/restart.js planRestart; always 10 s, unit name steward-herstart-<13-digit ms timestamp>).
+steward ALL=(root) NOPASSWD: /usr/bin/systemd-run --on-active=10 --unit=steward-herstart-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9] --collect --quiet /bin/systemctl restart steward
+# The calm restart has already waited and checked again, so it restarts almost at once (lib/restart.js).
+steward ALL=(root) NOPASSWD: /usr/bin/systemd-run --on-active=2 --unit=steward-herstart-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9] --collect --quiet /bin/systemctl restart steward
+
+# Reset a failed watcher unit before it is started again.
+steward ALL=(root) NOPASSWD: /usr/bin/systemctl reset-failed steward-herstart-rustig
+
+# Waiter for `steward restart --calm`: the helper builds the systemd-run command itself and validates its 3 arguments
+# (seconds, conversation id or -, force or -).
+steward ALL=(root) NOPASSWD: /usr/local/sbin/steward-start-watcher [0-9]* *
+
+# Error lines for the status report (lib/report.js).
+steward ALL=(root) NOPASSWD: /usr/bin/journalctl -u steward -n 3000 --no-pager -o cat
+
+# Fallbacks and change log (deploy/helpers/). The scripts are root-owned and take data arguments (label and paths, free
+# text) that they validate themselves; steward-fallback only copies <path> to a new <path>.before-<label>-<date>.
+# Paths are config keys paths.helpers.fallback / paths.helpers.change_log; change both together.
+steward ALL=(root) NOPASSWD: /usr/local/sbin/steward-fallback file *
+steward ALL=(root) NOPASSWD: /usr/local/sbin/steward-change-log *
+
+# Delivery of a new app tree from the fixed folder /var/lib/steward/lever/ (deploy/steward-lever checks, copies,
+# backs up and restarts calmly). Exactly no arguments ("") or exactly --check; --rollback stays root only.
+steward ALL=(root) NOPASSWD: /usr/local/sbin/steward-lever ""
+steward ALL=(root) NOPASSWD: /usr/local/sbin/steward-lever --check
+
+# Optional site extras (e.g. a serial console session, deploy/examples/serial-console/) bring their own sudoers file.

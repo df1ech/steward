@@ -1,0 +1,41 @@
+/* Code review page (public/js/code-review.js); same look as the work plan panel and the Gemini review cards. */
+.cr-card h1 { margin-top: 4px; }
+.cr-box { margin-top: 16px; padding: 12px; border: 1px solid var(--rand); border-radius: 10px; background: var(--area2); }
+.cr-box h2 { margin: 0 0 8px; font-size: 1.1rem; }
+.cr-box h3 { margin: 12px 0 4px; font-size: .98rem; }
+.cr-box label { display: block; margin: 8px 0 4px; }
+.cr-box select, .cr-box input { max-width: 100%; }
+.cr-note { padding: 6px 10px; margin: 8px 0; border-radius: 8px; border-left: 4px solid var(--soft); overflow-wrap: anywhere; }
+.cr-note.ok { border-color: var(--good); background: rgb(var(--good-rgb) / .14); }
+.cr-note.warn { border-color: var(--warning); background: rgb(var(--warning-rgb) / .12); }
+.cr-note.err { border-color: var(--error); background: rgb(var(--error-rgb) / .12); }
+.cr-list { margin: 6px 0; padding-left: 18px; overflow-wrap: anywhere; }
+.cr-file code, .cr-where, .cr-range { overflow-wrap: anywhere; }
+.cr-details { margin: 8px 0; }
+.cr-details > summary { cursor: pointer; padding: 6px 0; min-height: 24px; }
+.cr-progress::before { content: ''; display: inline-block; width: .7em; height: .7em; margin-right: .5em; border-radius: 50%; background: var(--warning); animation: wp-puls 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .cr-progress::before { animation: none; } }
+.cr-clock { font-variant-numeric: tabular-nums; }
+.cr-parts { list-style: none; padding: 0; margin: 6px 0; }
+.cr-part { padding: 4px 8px; margin: 3px 0; border-left: 4px solid var(--soft); border-radius: 6px; background: var(--area); }
+.cr-part.done { border-color: var(--good); }
+.cr-part.running { border-color: var(--warning); }
+.cr-part.failed { border-color: var(--error); }
+.cr-badge { display: inline-block; padding: 1px 8px; margin-right: 6px; border-radius: 999px; font-size: .78rem; font-weight: 600; border: 1px solid var(--soft); }
+.cr-badge.ok { color: var(--good-text); border-color: var(--good); background: rgb(var(--good-rgb) / .18); }
+.cr-badge.warn { color: var(--warning); border-color: var(--warning); background: rgb(var(--warning-rgb) / .12); }
+.cr-findings { list-style: none; padding: 0; margin: 4px 0; }
+.cr-finding { padding: 8px 10px; margin: 6px 0; border-radius: 8px; border-left: 4px solid var(--soft); background: var(--area); overflow-wrap: anywhere; }
+.cr-finding.sev-critical { border-color: var(--error); border-left-width: 8px; }
+.cr-finding.sev-high { border-color: var(--error); }
+.cr-finding.sev-medium { border-color: var(--warning); }
+.cr-finding.triage-false-positive { opacity: .72; }
+.cr-finding h4 { margin: 8px 0 2px; font-size: .88rem; color: var(--soft); }
+.cr-fhead { margin-bottom: 4px; }
+.cr-md { font-size: .92rem; overflow-wrap: anywhere; }
+.cr-md p { margin: 4px 0; }
+.cr-md pre { overflow-x: auto; }
+.cr-ticket { margin-top: 8px; }
+.cr-ticket a { overflow-wrap: anywhere; }
+.cr-box button.small, .cr-ticket button.small { width: auto; min-height: 40px; padding: 8px 14px; margin-top: 6px; }
+@media (max-width: 600px) { .cr-box { padding: 10px 8px; } .cr-box button.small, .cr-ticket button.small { width: 100%; min-height: 44px; } }

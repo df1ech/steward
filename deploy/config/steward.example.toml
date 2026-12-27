@@ -1,0 +1,241 @@
+# Steward settings: /etc/steward/steward.toml (example). Install: deploy/install-config.sh (copies only what is missing).
+# Layers, low to high: defaults in code < this file < targets.toml < conf.d/*.toml (alphabetical) < STEWARD_* env.
+# Tables merge key by key; arrays and scalars are replaced as a whole. Unknown keys, wrong types and invalid
+# addresses/URLs/paths stop the server with a message naming file and key; check with `steward config check`.
+# Secrets never go here: a *_credential key names a file that systemd LoadCredential= provides.
+# Addresses below are documentation addresses (RFC 5737) and example.lan.
+schema = 1                                  # required; the config format version this file is written for
+
+[server]
+bind = "0.0.0.0"                            # env STEWARD_ADDRESS
+port = 443                                  # env STEWARD_PORT
+public_url = "https://steward.example.lan"  # base URL the browser uses; default origin for auth
+tls.cert_dir = "/etc/letsencrypt/live/steward.example.lan"  # holds fullchain.pem + privkey.pem; env STEWARD_CERT (required)
+ttyd_socket = "/run/claude-ttyd/ttyd.sock"  # env STEWARD_TTYD
+status_services = ["steward", "claude-ttyd", "claude-tmux", "nftables", "certbot.timer"]  # units on the status page
+
+[auth]
+rp_id = "steward.example.lan"               # WebAuthn relying party id = host of public_url; env STEWARD_RP_ID (required)
+rp_name = "Steward"
+# origin = "https://steward.example.lan"    # default: public_url
+first_admin = "admin"                       # account created on first start when no user exists; env STEWARD_FIRST_ADMIN
+
+[self]                                      # this instance, as a target in permission windows
+ct_id = 0                                   # Proxmox guest id, 0 = not a guest; env STEWARD_CT
+name = "local"                              # label in permission windows and work plans (stored in rules: do not rename lightly)
+addresses = ["192.0.2.73"]
+hostnames = ["steward"]                     # bare names; also matched with every network.domains suffix
+# live_ct_id = 0                            # set on a staging instance: the guest id of the live instance (prompt text)
+
+[network]
+lan_cidrs = ["192.0.2.0/24"]                # origin "lan" (login and MFA rules); empty = every client is external
+lan_name = "LAN"
+vpn_cidrs = ["198.51.100.0/24"]             # origin "wg"
+vpn_name = "VPN"
+domains = ["example.lan"]                   # local DNS suffixes for target names
+reverse_dns = true                          # reverse lookups for unknown addresses; env STEWARD_RDNS
+
+[paths]                                     # all optional; defaults shown
+data_dir = "/var/lib/steward"               # env STEWARD_DATA (state: DB, attachments, lever copy)
+# home = "~"                                # env STEWARD_HOME; workdir = home (env STEWARD_WORKDIR)
+# workplans = "~/werkplannen"  reports = "~/werkplannen/verslagen"  measurements = "~/werkplannen/metingen.csv"
+# backups = "~/backups"  handoff = "~/handoffs"  analysis = "~/analyse-tokens"
+# claude.dir = "~/.claude"  claude.json = "~/.claude.json"  claude.bin = "~/.local/bin/claude"
+# claude.credentials = "~/.claude/.credentials.json"   # written by the claude CLI itself, so not a systemd credential
+# attachments = "<data_dir>/attachments"  web_log = "<data_dir>/local-web.log"
+# machines_json = "/etc/steward/machines.json"   # made by deploy/helpers/steward-machines; ignored unless only root can change it
+# projects = "<claude.dir>/projects/<workdir key>"  memory = "<projects>/memory"   # Claude Code memory folder
+# intern_socket = "/run/steward/intern.sock"  permission_socket = "/run/steward/permission.sock"
+# ssh_dir = "~/.ssh"
+# file_view_roots = ["~", "/opt/steward/app", "/tmp", "/usr/local/bin", "/usr/local/sbin"]  # default; env STEWARD_FILE_VIEW_ROOTS (colon list)
+secret_globs = []                           # files/folders the local model may never read, relative to paths.backups;
+                                            # a trailing * matches every name that starts with it (e.g. "router-backup-*")
+secret_patterns = []                        # extra secret names/paths (regexes, case-insensitive, on the full path), e.g.
+                                            # ["ACCESS-DATA", "/router-api\\.sh$"]: never in the file viewer, never for the local model
+target_vars = ["~/.config/homelab-tools/config"]  # KEY=value files that fill the variables
+                                            # of a "# steward-target: <command>" line in a root-owned script
+
+[target_check]
+harmless_settings = ["HT_BROWSER_TEST_DIR"] # environment variables of your own tools that never change where a command goes;
+                                            # any other unknown one in front of a command makes its target uncertain
+
+[paths.helpers]                             # root helpers called via sudo; must match /etc/sudoers.d/steward
+fallback = "/usr/local/sbin/steward-fallback"      # deploy/helpers/steward-fallback; missing file = local fallback copies off
+change_log = "/usr/local/sbin/steward-change-log"  # deploy/helpers/steward-change-log; missing = change log off
+lever = "/usr/local/sbin/steward-lever"     # missing = self-delivery off
+start_watcher = "/usr/local/sbin/steward-start-watcher"
+
+[ui]
+time_zone = "Europe/Amsterdam"             # month boundaries of the cost overview and stamps in files; default: the host zone;
+                                            # env STEWARD_TIME_ZONE
+locale = "en-GB"                           # dates and numbers in texts the server writes; default: the host locale; env STEWARD_LOCALE
+# source_url = "https://git.example.lan/homelab/steward"  # link "Source code" in the menu, for all users; default: the field
+                                            # repository in package.json; "" = no link. Let others use a changed Steward?
+                                            # Then the AGPL (section 13) asks you to link to the source of your version.
+
+[change_log]
+commands = ["steward-change-log"]          # Bash commands whose calls show up in "What has changed"; default: the
+                                            # name of paths.helpers.change_log
+
+[log]
+level = "info"                             # debug | info | warn | error; env STEWARD_LOG_LEVEL
+
+[claude_cli]
+guard = "warn"                              # warn: a CLI version that is not pinned or smoke-tested only shows on the status page;
+                                            # block: chat turns are refused until an admin runs the smoke test (status page)
+# pin_version = "2.1.0"                     # optional: the only accepted CLI version
+disable_autoupdater = true                  # Steward's own CLI processes never update the CLI (DISABLE_AUTOUPDATER=1)
+
+[dep_scan]
+enabled = false                             # weekly `npm audit` of package-lock.json; contacts the npm registry, so off by default.
+                                            # Without an answer from the registry the status says "not run", never clean.
+interval_hours = 168
+# npm = "/opt/node/bin/npm"                 # default: npm next to the node that runs Steward
+# accepted_file = "/opt/steward/app/deploy/security/accepted.json"   # accepted risks with reason and expiry (deploy/security/README.md)
+[voice]
+# stt_url = "http://stt.example.lan:8080/inference"   # self-hosted whisper endpoint; unset = no microphone button
+max_mb = 10
+timeout_ms = 60000
+[repo_view]
+# dirs = ["/home/steward/some-repo"]     # git folders the admin may inspect read-only (⋯ menu → Git changes); must lie inside paths.file_view_roots; env STEWARD_REPO_VIEW_DIRS; empty = off
+
+[limits]
+max_message_mb = 60
+workplan_parallel = 3
+fork_poll_ms = 2000
+mcp_auto_off_after = 10
+tool_hang_minutes = 180                     # unattended work plan: warn when a tool runs this many minutes without output (0 = off); env STEWARD_TOOL_HANG_MINUTES
+# wait_watch = "lock_min=20 load=1 sleep_min=5 factor=3"  # wait watchdog rules (#221, lib/workplan/wait-watch.js); env STEWARD_WAIT_WATCH
+#   also: alert=1 scan_sec=120 backoff_min=30 backoff_max_min=360 inv_timeout_min=15 max_per_hour=3 forget_min=10 (lib/workplan/wait-alert.js; alert=0 = off)
+usage_fetch = true                          # poll the subscription usage endpoint; env STEWARD_LIMIT_USAGE
+# since = 2026-01-01T00:00:00Z              # optional: ignore measurements before this moment for tokens-per-%
+session_stop = 0.95                         # 5-hour window: no new work plan item if utilisation + expected use of the item (estimate x factor of the plan) exceeds this; env STEWARD_SESSION_STOP
+session_serial = 0.60                       # 5-hour window: at most one item at a time from here; env STEWARD_SESSION_SERIAL
+week_stop = 0.96                            # 7-day window: no new item from here until the weekly reset (10 points ahead of schedule: Sonnet only, one item at a time)
+
+# Every service section below (backup, local_llm, web, memory, playground, notify.push, notify.ha) also takes
+# enabled = true|false (default true), so a drop-in can switch a service off without repeating its settings.
+[backup]                                    # nightly copy of data_dir; no target = backup off
+target = "workstation"                     # target id from targets.toml (ssh host and user come from there)
+# host = "backup@192.0.2.200"               # optional explicit user@host instead of the target; env STEWARD_BACKUP_HOST
+path = "/srv/backup/steward"                # directory on the target (= BACKUP_DIR in deploy/remote/steward-target.example)
+time = "03:30"                              # daily backup, local time (ui.time_zone)
+keep = 21                                   # archives kept on the target; when set here it goes along as `prune <n>` (target needs the current steward-backup-root + sudoers), otherwise BACKUP_KEEP there
+
+[local_llm]                                 # local model via llama-server; no target = feature off
+target = "workstation"
+url = "http://192.0.2.200:8080"             # host must be an address or hostname of the target
+models_dir = "/srv/llm"
+# host = "192.0.2.200"  ssh_user = "steward"  # default: first address and ssh_user of the target
+run_user = "llm"                            # owner of the llama-server process on the target
+helper = "/usr/local/sbin/steward-llm"
+
+[local_llm.model.example-7b]                # whitelist: only these can be started
+label = "Example 7B"
+script = "start-example.sh"
+log = "llama-server-example.log"
+vram_mib = 6144
+vision = false
+start_max_ms = 60000
+
+[web]
+searxng_url = "http://192.0.2.65:8080"      # unset = web search tool off; env STEWARD_SEARXNG
+# accept_language = "en"                    # default: from ui.locale, e.g. "de,en;q=0.8"
+
+[memory]                                    # remote memory service; no target = off
+target = "playground"
+command = "/usr/local/bin/memory --json"     # fixed command; the request goes as JSON over stdin
+# host = "qwen@192.0.2.67"                   # default: ssh_user@address of the target; env STEWARD_MEMORY_HOST
+
+[playground]                                # sandbox machine for the local model; no target = off
+target = "playground"
+key_dir = "/var/lib/steward/speeltuin"      # env STEWARD_PLAYGROUND
+
+[code_review]                               # "Gemini code review" with tickets; no command or no project = off (hidden)
+# command = "/usr/local/bin/gemini-code-review"  # wrapper: plan-opschonen --code + Gemini runner, JSON findings out
+# scrub_command = "/usr/local/bin/plan-opschonen"  # local pre-scan of ALL parts before the first part is sent
+# data_dir = "/var/lib/steward/code-review"  # reviews per project (JSON without code) + consent per project
+# call_bytes = 122880                       # per Gemini call (the wrapper refuses above 128 KB); larger = split
+# calls_max = 6                             # Gemini calls per review at most
+# tickets_max = 15                          # new tickets per review at most (security, then bug, then nit)
+# reviews_per_day = 3                       # separate from the plan review
+# keep_reviews = 20                         # per project
+# claude_model = "opus"                     # triage: one call without tools per batch of triage_batch findings
+# claude_effort = "medium"                  # same verdicts as "high" on a test source with known bugs, ~30% faster
+# claude_token_cap = 300000                 # per review, input + output without cache reads
+# triage_batch = 10
+# triage_parallel = 2                       # triage batches at once (a second only when the cost so far fits the cap)
+# scan_parallel = 3                         # local pre-scans at once (Gemini calls always run one after the other)
+# claude_timeout = 600
+# review_timeout = 1140
+
+# [code_review.project.steward]             # one table per project; inactive until an admin allows it once
+# label = "Steward"
+# path = "/opt/steward/app"
+# source = "copy"                           # git = a git range in path; copy = voor-<version> copies in copies_dir
+# copies_dir = "~/steward"
+# forgejo_repo = "projecten/steward"        # tickets go here (a private repository only)
+# forgejo_repo_private_checked = "<date>"   # when the repository was confirmed private; without it no tickets
+# exclude = ["bin/test-issues.mjs"]         # globs on top of the built-in list (keys, .env, node_modules, fixtures, …)
+# extensions = []                           # empty = the built-in list of source extensions
+
+[notify.push]
+vapid_subject = "mailto:admin@example.lan"
+
+[forgejo]                                   # "Report bug" / "Request feature" buttons; no url or no repos = buttons off
+url = "https://git.example.lan"
+repos = ["projecten/steward"]               # owner/name; the dialog offers these, the first is the default
+# default_repo = "projecten/steward"
+token_credential = "forgejo-token"          # file under $CREDENTIALS_DIRECTORY, a token with the write:issue scope only
+# ca_file = "/etc/ssl/certs/home-ca.pem"    # CA that signed the Forgejo certificate, when the system store lacks it
+
+[gemini_review]                             # "Gemini review" of a work plan; no command = off (button hidden)
+# command = "/usr/local/bin/gemini-review"  # wrapper: plan-opschonen + Gemini runner, prints "VERDICT: ..." first
+# rounds_max = 5                            # rounds per series (one click = one series)
+# claude_model = "opus"                     # Claude applies the review: one call without tools, JSON out
+# claude_effort = "medium"                  # medium: same result as high on the proof plan, ~30% faster
+# claude_token_cap = 400000                 # per series, input + output without cache reads
+# claude_timeout = 600                      # seconds per Claude step
+# review_timeout = 1140                     # seconds per review call (above the wrapper's own limit)
+# keep_rounds = 20                          # round files kept per plan
+# series_per_hour = 6
+# size_margin = 0.5                         # a changed plan may grow or shrink at most this fraction
+
+[notify.ha]                                 # Home Assistant script call; no url = off
+url = "http://192.0.2.70:8123"
+script = "claude_melding"
+token_credential = "ha-token"               # file name under $CREDENTIALS_DIRECTORY (outside systemd: /etc/steward/credentials)
+# token_file = "~/.homeassistant-token"     # transition only: read when the credential is missing
+# allow_insecure = false                    # true: accept an http:// url (the token then travels unencrypted);
+                                            # without it an http:// url gives a warning in `steward config check`
+
+# Generic notification channels, next to Web Push (each off until enabled = true). They get the same events as the
+# push (and the same "absent" rule), but only a fixed text, the machine name and a link: no prompt, answer or command.
+# The secret (token, bot token, signing key) only from a credential file; never put it in this file.
+# [notify.channels.phone]
+# enabled = true
+# preset = "ntfy"                           # ntfy | telegram | gotify | json-webhook
+# url = "https://ntfy.example.lan/steward"  # telegram: leave out (api.telegram.org); gotify: the server root
+# credential = "ntfy-token"                 # optional for ntfy; required for telegram, gotify and json-webhook
+# chat_id = "123456"                        # telegram only
+# kinds = ["permission", "plan", "error"]   # also "done"
+# include_title = false                     # true: also the chat title
+# allow_insecure = false                    # true: allow an http:// url (the credential then travels unencrypted)
+# json-webhook: Standard Webhooks headers webhook-id/-timestamp/-signature (HMAC-SHA256; a key "whsec_<base64>" or raw text)
+# [api_keys]                                # external triggers (Checkmk, Home Assistant, `steward-ask`); off by default
+# enabled = false                           # env STEWARD_API_KEYS; keys are made by an admin under Settings → Scheduling
+# rate_per_minute = 30                      # calls per key per minute
+
+[prompts]
+instructions_dir = "/etc/steward/instructions.d"  # NN-*.md: appended to Claude's system prompt; local-NN-*.md: to the
+                                            # local model; health-report.md: assignment of the template "Weekly health report"
+
+# [offer_file]                              # #225: files Claude offers for download in the chat (MCP tool offer_file)
+# roots = []                                # source folders; empty = the working folder (paths.workdir)
+# max_mb = 200                              # size limit per offered file
+
+[browser_tool]                              # browser for Claude through an MCP server that is already installed; off by default
+enabled = false
+command = "/usr/local/bin/mcp-server-playwright"  # must exist and be executable, otherwise the tool stays off
+args = ["--headless", "--isolated"]
+allow_actions = false                       # false: only open pages, read them and take screenshots (no click/type/run code)

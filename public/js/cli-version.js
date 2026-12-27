@@ -1,0 +1,54 @@
+// Claude CLI on the status page (#78), admin only: known-good and pinned version, recent versions, and the smoke test
+// that marks the installed version good. The check line itself comes with the other checks (lib/status.js).
+import { api, notification } from './api.js';
+import { t } from './language.js';
+import { $, dateTime } from './util.js';
+import { place } from './login-sessions.js';
+
+function cliNode(tag, text, className) {
+  const e = document.createElement(tag);
+  if (className) e.className = className;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+async function fill(section) {
+  let r;
+  try { r = await api('GET', '/api/cli-version'); } catch (e) { notification($('notification'), 'error', e.message); return; }
+  const facts = section.querySelector('.facts');
+  facts.textContent = t('Installed {v} · known good {g} · pinned {p} · guard {m}', { v: r.w?.v || '?', g: r.known_good || '–', p: r.pinned || '–', m: r.guard });
+  // A run started elsewhere (another tab or admin, or before a reload) keeps the button off until it is done (#205).
+  const run = section.querySelector('button');
+  if (run && !run.dataset.busy) run.disabled = !!r.smoke_running;
+  if (r.smoke_running) setTimeout(() => fill(section), 5000);
+  const list = section.querySelector('ul');
+  list.replaceChildren(...(r.history || []).map((h) => cliNode('li', `${h.version}: ${h.smoke_ok === 1 ? t('smoke test passed') : h.smoke_ok === 0 ? t('smoke test failed: {r}', { r: h.smoke_reason || '?' }) : t('not smoke-tested')} (${dateTime(h.smoke_at || h.first_seen)})`)));
+}
+
+async function show() {
+  let me;
+  try { me = await api('GET', '/api/me'); } catch { return; }
+  if (me.role !== 'admin') return;
+  const section = cliNode('div');
+  section.id = 'cli-version';
+  const run = cliNode('button', t('Run the CLI smoke test'), 'small');
+  run.type = 'button';
+  run.addEventListener('click', async () => {
+    if (run.disabled) return;
+    run.disabled = true;
+    run.dataset.busy = '1';
+    try {
+      const r = await api('POST', '/api/cli-version/smoke-test');
+      notification($('notification'), r.good ? 'ok' : 'error', r.good ? t('Smoke test passed: {v}', { v: r.version }) : t('smoke test failed: {r}', { r: r.reason }));
+    } catch (e) { notification($('notification'), 'error', e.status === 409 ? t('A smoke test is already running') : e.message); }
+    delete run.dataset.busy;
+    run.disabled = false;
+    fill(section);
+  });
+  section.append(cliNode('h2', t('Claude CLI version')), cliNode('p', '', 'sub facts'), run, cliNode('ul'));
+  place(section);
+  fill(section);
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show, { once: true });
+else show();

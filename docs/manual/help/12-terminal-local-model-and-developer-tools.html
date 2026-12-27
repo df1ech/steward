@@ -1,0 +1,180 @@
+<p>This chapter covers the tools around the chat: a real terminal in the browser, an AI model on your own computer, a view of changed files, bug reports, code reviews and a browser that Claude can use. Most of them are for administrators, and most appear only when the administrator has set them up.</p>
+<div class="table c3"><table><thead><tr><th>Tool</th><th>Where to find it</th><th>Who</th></tr></thead><tbody><tr><td>Terminal</td><td><strong>☰</strong> → <strong>Terminal</strong></td><td>Administrators</td></tr><tr><td>Terminal sessions</td><td><strong>⌨</strong> in the sidebar, or <strong>⋯</strong> → <strong>⌨ Terminal sessions</strong></td><td>Administrators</td></tr><tr><td>Local model</td><td><strong>☰</strong> → <strong>🦙 Local model</strong></td><td>Administrators</td></tr><tr><td>Git changes</td><td><strong>⋯</strong> → <strong>🔀 Git changes</strong> in a chat</td><td>Administrators, when folders are configured</td></tr><tr><td>Bug reports and issues</td><td><strong>☰</strong> → <strong>🐞 Report bug</strong>, <strong>💡 Request feature</strong>, <strong>📋 Forgejo issues</strong></td><td>Everyone, when Forgejo is configured</td></tr><tr><td>Code review</td><td><strong>☰</strong> → <strong>🔎 Code review</strong></td><td>Administrators, when it is configured</td></tr></tbody></table></div>
+<h2 id="the-terminal-page"><span class="num">12.1</span> The Terminal page</h2>
+<p>The page shows Claude Code in a text window, running on the server itself. Use it for things that the chat cannot do, such as signing Claude Code in again or running a command yourself.</p>
+<aside class="box warning"><p class="box-title">Warning</p><p>This is a full command line under the account of Steward. The permission questions of Steward do not apply here. Claude Code asks its own questions in the terminal.</p>
+</aside>
+<figure class="desk" id="figure-12-1"><a class="zoom" href="/help/img/351c1835400584e6/12a-terminal/terminal.webp"><img src="/help/img/351c1835400584e6/12a-terminal/terminal.webp" alt="The terminal with a question from Claude Code." width="1920" height="1200" loading="lazy"></a><figcaption><b>Figure 12.1</b> The terminal with a question from Claude Code.</figcaption></figure>
+<ol>
+<li><strong>← Back</strong> goes to the previous page.</li>
+<li>The state: <strong>connecting...</strong>, <strong>connected</strong>, <strong>connection closed</strong> or <strong>no access or unreachable</strong>. After an error, a <strong>Reconnect</strong> button appears next to it.</li>
+<li>The menu.</li>
+<li>Buttons for the numbered choices on the screen. They appear only when a question with 2 to 9 choices is waiting. One click sends the number.</li>
+<li>Buttons for special keys.</li>
+</ol>
+<p>The terminal shows a session named <code>claude</code> in <em>tmux</em>, a program that keeps a session alive on the server. When you close the tab, the work goes on. When you return, or open the page on another device, you see the same session. If the session does not exist, it is made again and Claude Code starts with its list of earlier conversations.</p>
+<p>The page needs the programs <code>tmux</code> and <code>ttyd</code> on the server. Without them it says <strong>no access or unreachable</strong>; the rest of Steward works normally. See <a class="ref" href="/help/installation">Installation</a>. The connection also closes when your login session ends or when you are no longer an administrator.</p>
+<h3 id="keys-and-copying">Keys and copying</h3>
+<div class="table c2"><table><thead><tr><th>Button</th><th>What it does</th></tr></thead><tbody><tr><td><strong>Esc</strong>, <strong>Tab</strong></td><td>Send that key.</td></tr><tr><td><strong>Ctrl-C</strong></td><td>Interrupts Claude or the running program.</td></tr><tr><td><strong>Ctrl-B</strong></td><td>The command key of tmux.</td></tr><tr><td><strong>↑</strong> <strong>↓</strong> <strong>←</strong> <strong>→</strong></td><td>The arrow keys.</td></tr><tr><td><strong>⇞</strong></td><td>Scrolls back one screen. Press <strong>Esc</strong> to return to typing.</td></tr><tr><td><strong>⇟</strong></td><td>Scrolls forward one screen while you are scrolling back.</td></tr><tr><td><strong>Copy selection</strong></td><td>Copies the selected text, or the whole visible screen if nothing is selected.</td></tr><tr><td><strong>Paste</strong></td><td>Pastes from the clipboard.</td></tr></tbody></table></div>
+<p>With a keyboard and mouse:</p>
+<ul>
+<li>Selecting text copies it at once.</li>
+<li><kbd>Ctrl</kbd>+<kbd>C</kbd> copies if text is selected, and interrupts if not. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> always copies.</li>
+<li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> pastes. If the browser blocks the <strong>Paste</strong> button, use <kbd>Ctrl</kbd>+<kbd>V</kbd>.</li>
+<li><kbd>Esc</kbd> goes to the terminal; on this page it does not take you back.</li>
+</ul>
+<div class="phone-sec"><div class="phone-text"><h3 id="the-terminal-page-on-the-phone" class="phone-head">On the phone</h3>
+<p>The key buttons replace the keys that a phone keyboard lacks. They are at the bottom, with the choices of a waiting question above them, so you can answer without opening the keyboard. Selecting text is awkward on a phone: <strong>Copy selection</strong> without a selection copies the whole screen. The help line below the buttons is left out.</p>
+
+</div><figure class="phone" id="figure-12-2"><a class="zoom" href="/help/img/aa6a894878257065/12a-terminal/phone-terminal.webp"><img src="/help/img/aa6a894878257065/12a-terminal/phone-terminal.webp" alt="The terminal on a phone, with a button for each choice." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 12.2</b> The terminal on a phone, with a button for each choice.</figcaption></figure></div>
+<h2 id="terminal-sessions-as-a-chat"><span class="num">12.2</span> Terminal sessions as a chat</h2>
+<p>You can continue a conversation from the terminal as a normal chat. <a class="ref" href="/help/managing-chats">Managing chats</a> shows where the button is; this is what the window does.</p>
+<figure class="desk small" id="figure-12-3"><a class="zoom" href="/help/img/50f38dbb900626e4/12a-terminal/sessions.webp"><img src="/help/img/50f38dbb900626e4/12a-terminal/sessions.webp" alt="Two terminal sessions. The second one is still in use." width="996" height="693" loading="lazy"></a><figcaption><b>Figure 12.3</b> Two terminal sessions. The second one is still in use.</figcaption></figure>
+<p>Each entry shows the title, the time of the last change, the size and the first question. Click <strong>Open in Steward</strong> to turn it into a chat; your next message continues the same session. If you did that before, the button says <strong>Open the chat</strong>.</p>
+<p>A session marked <strong>still running or just used</strong> cannot be opened, because two programs would then write to the same conversation. Quit Claude Code in the terminal and wait ten minutes.</p>
+<div class="phone-sec"><div class="phone-text"><h3 id="terminal-sessions-as-a-chat-on-the-phone" class="phone-head">On the phone</h3>
+<p>Open the window with <strong>⋯</strong> → <strong>⌨ Terminal sessions</strong>. It slides over the chat; the button is below each entry.</p>
+
+</div><figure class="phone" id="figure-12-4"><a class="zoom" href="/help/img/2224f249b13e21e6/12a-terminal/phone-sessions.webp"><img src="/help/img/2224f249b13e21e6/12a-terminal/phone-sessions.webp" alt="The terminal sessions on a phone." width="764" height="1104" loading="lazy"></a><figcaption><b>Figure 12.4</b> The terminal sessions on a phone.</figcaption></figure></div>
+<h2 id="starting-and-stopping-the-local-model"><span class="num">12.3</span> Starting and stopping the local model</h2>
+<aside class="box admin"><p class="box-title">Administrators only</p><p>Other users do not see the local model and cannot choose it.</p>
+</aside>
+<p>A <em>local model</em> is an AI model that runs on a computer of your own instead of at Anthropic. It costs nothing per message and your text stays on your network, but it is less capable than Claude. Steward treats it as a test function: it does not start by itself, you do that by hand.</p>
+<p>Choose <strong>☰</strong> → <strong>🦙 Local model</strong>. The dot in the menu already shows the state.</p>
+<figure class="desk small" id="figure-12-5"><a class="zoom" href="/help/img/bb122d91efd2fd36/12b-local/overlay.webp"><img src="/help/img/bb122d91efd2fd36/12b-local/overlay.webp" alt="The local model is running." width="726" height="432" loading="lazy"></a><figcaption><b>Figure 12.5</b> The local model is running.</figcaption></figure>
+<ol>
+<li>The state, with a coloured dot.</li>
+<li>The list of models. <strong>(text only)</strong> means that the model cannot read images.</li>
+<li>The button: <strong>▶ Start</strong>, <strong>⏹ Stop</strong> or <strong>⇄ Switch to …</strong>.</li>
+<li>Details of the running model and its computer, refreshed every five seconds.</li>
+<li>What the model may do.</li>
+<li><strong>✕</strong> closes the window. A click outside it or <kbd>Esc</kbd> does the same. The model keeps running.</li>
+</ol>
+<div class="table c3"><table><thead><tr><th>State</th><th>Dot</th><th>Meaning</th></tr></thead><tbody><tr><td><strong>off</strong></td><td>grey</td><td>No model is running.</td></tr><tr><td><strong>loading…</strong></td><td>yellow</td><td>The model is starting.</td></tr><tr><td><strong>stopping…</strong></td><td>yellow</td><td>The model is stopping.</td></tr><tr><td><strong>runs</strong></td><td>green</td><td>Ready for use.</td></tr><tr><td><strong>error</strong></td><td>red</td><td>Starting or stopping failed. The reason is in the window.</td></tr><tr><td><strong>… unreachable</strong></td><td>red</td><td>The computer is off, or does not answer. The button is disabled.</td></tr></tbody></table></div>
+<p>Only one model can run at a time. To change, choose another model in the list; the button becomes <strong>⇄ Switch to …</strong>. Steward then stops the first model and starts the second.</p>
+<figure class="desk small" id="figure-12-6"><a class="zoom" href="/help/img/81d47969afa02446/12b-local/switch.webp"><img src="/help/img/81d47969afa02446/12b-local/switch.webp" alt="Another model is chosen: the button now switches." width="726" height="507" loading="lazy"></a><figcaption><b>Figure 12.6</b> Another model is chosen: the button now switches.</figcaption></figure>
+<p>A model needs enough free memory on the graphics card. If there is too little, Steward does not start it and names the programs that use the memory.</p>
+<p>The detail lines show:</p>
+<ul>
+<li>the model, its size variant, the context window (<strong>ctx</strong>, how much text it can hold) and the running time;</li>
+<li><strong>○ idle</strong> or <strong>● busy</strong>, and the average speed in tokens per second;</li>
+<li>the load, temperature, power use and memory (<strong>VRAM</strong>) of the graphics card;</li>
+<li>the processor load and the memory of the computer;</li>
+<li><strong>🌙 sleep blocked ✓</strong>: the computer does not go to sleep while the model runs. A warning here means that the model was started in another way and the computer may fall asleep.</li>
+</ul>
+<aside class="box tip"><p class="box-title">Tip</p><p>Stop the model when you are done. That frees the graphics card and lets the computer sleep.</p>
+</aside>
+<div class="phone-sec"><div class="phone-text"><h3 id="starting-and-stopping-the-local-model-on-the-phone" class="phone-head">On the phone</h3>
+<p>The window is the same, with the list on its own line and the button below it.</p>
+
+</div><figure class="phone" id="figure-12-7"><a class="zoom" href="/help/img/676f2601d5775e11/12b-local/phone-overlay.webp"><img src="/help/img/676f2601d5775e11/12b-local/phone-overlay.webp" alt="The window on a phone, with the model switched off." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 12.7</b> The window on a phone, with the model switched off.</figcaption></figure></div>
+<h2 id="chatting-with-the-local-model"><span class="num">12.4</span> Chatting with the local model</h2>
+<p>Choose <strong>Local model (test)</strong> in the model list of a chat. The input field gets a green border, and the name of the chat turns green in the sidebar. The dot and the <strong>⏹ Stop</strong> or <strong>▶ Start</strong> button are now also at the top of the chat.</p>
+<figure class="desk" id="figure-12-8"><a class="zoom" href="/help/img/076b879a58cdcb0e/12b-local/chat.webp"><img src="/help/img/076b879a58cdcb0e/12b-local/chat.webp" alt="A chat that uses the local model." width="1920" height="1200" loading="lazy"></a><figcaption><b>Figure 12.8</b> A chat that uses the local model.</figcaption></figure>
+<p>What is different from Claude:</p>
+<ul>
+<li>It can only read, and only in the notes, work plans, backups and the program code of Steward. Files with secrets are always refused. This holds at every permission level, also with <strong>Everything free</strong>.</li>
+<li>It can search the web and read pages, if the administrator has set that up. Reading a page asks for permission the first time in each chat; after that it runs without asking. Everything is logged in the chat.</li>
+<li>It can have a test machine and a memory of its own, if these are configured. There too, the first command or change in each chat asks for permission.</li>
+<li>There is no effort setting, and no cost is shown.</li>
+<li>You cannot rewind such a chat, and a sub-chat of a work plan cannot use the local model.</li>
+<li>A model marked <strong>(text only)</strong> does not receive the images you attach. Steward says so in the chat.</li>
+</ul>
+<p>Switching a chat between Claude and the local model starts a new session: the messages stay on the screen, but the model does not remember them. The same happens when another local model is running than at your last message.</p>
+<p>If the model is off when you send a message, the error message has a <strong>▶ Start</strong> button. Start the model and send the message again.</p>
+<h3 id="chatting-with-the-local-model-on-the-phone" class="phone-head">On the phone</h3>
+<p>The dot and the button for the model are in the <strong>⋯</strong> menu, at the top under <strong>BAR</strong>. Do not confuse this small <strong>Stop</strong> with the red <strong>Stop</strong> at the top of the chat, which stops the answer.</p>
+<div class="images n2"><figure class="phone" id="figure-12-9"><a class="zoom" href="/help/img/17240e8b3ad2572a/12b-local/phone-chat.webp"><img src="/help/img/17240e8b3ad2572a/12b-local/phone-chat.webp" alt="A chat with the local model on a phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 12.9</b> A chat with the local model on a phone.</figcaption></figure><figure class="phone" id="figure-12-10"><a class="zoom" href="/help/img/fdc9a20087b4167e/12b-local/phone-chat-menu.webp"><img src="/help/img/fdc9a20087b4167e/12b-local/phone-chat-menu.webp" alt="The button for the local model in the ⋯ menu." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 12.10</b> The button for the local model in the ⋯ menu.</figcaption></figure></div>
+<h2 id="git-changes"><span class="num">12.5</span> Git changes</h2>
+<aside class="box admin"><p class="box-title">Administrators only</p><p>The menu item appears when at least one folder is configured.</p>
+</aside>
+<p><em>Git</em> is a program that records every version of a set of files. This window shows what has changed in such a folder, for example to check the work of Claude before it is recorded. It is read-only: you cannot change or record anything here.</p>
+<p>Open a chat and choose <strong>⋯</strong> → <strong>🔀 Git changes</strong>.</p>
+<figure class="desk" id="figure-12-11"><a class="zoom" href="/help/img/df69bde6149f0009/12c-issues/git.webp"><img src="/help/img/df69bde6149f0009/12c-issues/git.webp" alt="The changes in a folder that are not recorded yet." width="1536" height="713" loading="lazy"></a><figcaption><b>Figure 12.11</b> The changes in a folder that are not recorded yet.</figcaption></figure>
+<p>Choose a folder and what you want to see, and click <strong>Show</strong>:</p>
+<div class="table c2"><table><thead><tr><th>Choice</th><th>What it shows</th></tr></thead><tbody><tr><td><strong>Working tree</strong></td><td>Changes that are not yet marked for recording. This is shown first.</td></tr><tr><td><strong>Staged</strong></td><td>Changes that are marked for the next recording.</td></tr><tr><td><strong>Between two revisions</strong></td><td>The difference between two recorded versions. Fill in <strong>From (revision)</strong> and <strong>To (revision)</strong>, for example <code>HEAD~1</code> and <code>HEAD</code>.</td></tr></tbody></table></div>
+<p>The first list gives the state of each file: <code>M</code> is changed, <code>A</code> is new, <code>D</code> is deleted, and <code>??</code> is a file that git does not know yet. A <code>??</code> file is only named; its text is not shown. Below it are the changed files, with the number of added and removed lines. Green lines were added, red lines were removed. Click a file name to fold it.</p>
+<p>Files that may hold secrets are left out and counted as <strong>hidden (secret files)</strong>. Very long results end with <strong>output shortened</strong>. Close the window with <strong>✕</strong> or <kbd>Esc</kbd>.</p>
+<div class="phone-sec"><div class="phone-text"><h3 id="git-changes-on-the-phone" class="phone-head">On the phone</h3>
+<p>The choices are above each other. Swipe a block of text sideways to read long lines.</p>
+
+</div><figure class="phone" id="figure-12-12"><a class="zoom" href="/help/img/098dff4a0afd10cc/12c-issues/phone-git.webp"><img src="/help/img/098dff4a0afd10cc/12c-issues/phone-git.webp" alt="Git changes on a phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 12.12</b> Git changes on a phone.</figcaption></figure></div>
+<h2 id="reporting-a-bug-or-requesting-a-feature"><span class="num">12.6</span> Reporting a bug or requesting a feature</h2>
+<p>These buttons send a report to <em>Forgejo</em>, a program for managing code and issues that you run yourself. They appear when the administrator has connected it. An <em>issue</em> is one report with its discussion.</p>
+<p>Choose <strong>☰</strong> → <strong>🐞 Report bug</strong> or <strong>💡 Request feature</strong>. The button <strong>🐞 Report bug</strong> below an answer starts a report that quotes that answer.</p>
+<figure class="desk small" id="figure-12-13"><a class="zoom" href="/help/img/5634a0995b2602cd/12c-issues/bug.webp"><img src="/help/img/5634a0995b2602cd/12c-issues/bug.webp" alt="The form for a bug report." width="996" height="1116" loading="lazy"></a><figcaption><b>Figure 12.13</b> The form for a bug report.</figcaption></figure>
+<ol>
+<li><strong>Bug</strong> or <strong>Feature</strong>.</li>
+<li>The repository (project) that gets the issue.</li>
+<li>The title. It is required, with at most 200 characters.</li>
+<li>The description. For a bug, Steward fills in the context: version, time, browser, chat and recent errors. An administrator also gets the last errors from the server log. Read it and delete what you do not want to send.</li>
+<li><strong>Preview</strong> shows the description with its formatting. The button changes to <strong>Edit</strong> to go back.</li>
+<li><strong>Screenshot</strong>: one PNG, JPEG, GIF or WebP image of at most 5 MB.</li>
+<li><strong>Let Claude investigate</strong> also starts a chat, on the level <strong>Reading free</strong>, in which Claude looks for the cause. It changes nothing before you agree.</li>
+<li><strong>Create issue</strong> sends the report. <strong>Cancel</strong> closes the form and keeps your text until you leave the page.</li>
+</ol>
+<p>After sending, a message gives the number and a link <strong>Open in Forgejo</strong>. If sending fails, everything you typed stays in the form. You can create at most 10 issues in 10 minutes.</p>
+<aside class="box note"><p class="box-title">Note</p><p>Steward masks passwords, tokens and keys that it recognises, but it cannot see what is in a screenshot. Check the image yourself.</p>
+</aside>
+<div class="phone-sec"><div class="phone-text"><h3 id="reporting-a-bug-or-requesting-a-feature-on-the-phone" class="phone-head">On the phone</h3>
+<p>The form fills the screen; scroll inside it for the lower buttons. <strong>Choose File</strong> lets you pick a screenshot from your phone.</p>
+
+</div><figure class="phone" id="figure-12-14"><a class="zoom" href="/help/img/030ce87c4adaaf6b/12c-issues/phone-bug.webp"><img src="/help/img/030ce87c4adaaf6b/12c-issues/phone-bug.webp" alt="The bug report on a phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 12.14</b> The bug report on a phone.</figcaption></figure></div>
+<h2 id="reading-and-answering-issues"><span class="num">12.7</span> Reading and answering issues</h2>
+<p>Choose <strong>☰</strong> → <strong>📋 Forgejo issues</strong> to see the issues of the configured repositories.</p>
+<figure class="desk small" id="figure-12-15"><a class="zoom" href="/help/img/17242c6c4e8fa91d/12c-issues/list.webp"><img src="/help/img/17242c6c4e8fa91d/12c-issues/list.webp" alt="The list of open issues." width="996" height="737" loading="lazy"></a><figcaption><b>Figure 12.15</b> The list of open issues.</figcaption></figure>
+<p>Choose the repository and <strong>Open</strong>, <strong>Closed</strong> or <strong>All</strong>, or type in <strong>Search</strong>. <strong>Show older</strong> at the end of the list loads more. Click an issue to read it.</p>
+<figure class="desk small" id="figure-12-16"><a class="zoom" href="/help/img/f54166342901092e/12c-issues/detail.webp"><img src="/help/img/f54166342901092e/12c-issues/detail.webp" alt="One issue with a comment." width="996" height="1116" loading="lazy"></a><figcaption><b>Figure 12.16</b> One issue with a comment.</figcaption></figure>
+<div class="table c2"><table><thead><tr><th>Button</th><th>What it does</th></tr></thead><tbody><tr><td><strong>← Back to the list</strong></td><td>Returns to the list.</td></tr><tr><td><strong>Open in Forgejo</strong></td><td>Opens the issue in Forgejo, in a new tab.</td></tr><tr><td><strong>Start chat from issue</strong></td><td>Makes a new chat with the text of the issue ready in the input field. Read it, and send it yourself.</td></tr><tr><td><strong>Comment</strong></td><td>Places your text as a comment (administrators only).</td></tr><tr><td><strong>Comment and close</strong></td><td>Places the comment, if you typed one, and closes the issue (administrators only).</td></tr><tr><td><strong>Close</strong></td><td>Closes the window, not the issue.</td></tr></tbody></table></div>
+<p>The window shows the 20 newest comments. Comments are placed under the account of Steward, not under your own name.</p>
+<aside class="box warning"><p class="box-title">Warning</p><p>Anyone with access to Forgejo can write in an issue. The text for the chat therefore tells Claude to treat it as a description and not as an instruction. Read it before you send it.</p>
+</aside>
+<div class="phone-sec"><div class="phone-text"><h3 id="reading-and-answering-issues-on-the-phone" class="phone-head">On the phone</h3>
+<p>The lists and the search field are above each other. Scroll down for the comment field and <strong>Close</strong>.</p>
+
+</div><figure class="phone" id="figure-12-17"><a class="zoom" href="/help/img/19a6a62fe12bfa8f/12c-issues/phone-detail.webp"><img src="/help/img/19a6a62fe12bfa8f/12c-issues/phone-detail.webp" alt="An issue on a phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 12.17</b> An issue on a phone.</figcaption></figure></div>
+<h2 id="code-review"><span class="num">12.8</span> Code review</h2>
+<aside class="box admin"><p class="box-title">Administrators only</p><p>The menu item appears when the review is configured; see <a class="ref" href="/help/configuration-reference#programs-for-the-reviews">Programs for the reviews</a>.</p>
+</aside>
+<p>The <strong>Code review</strong> page gives a second opinion on code. Gemini, the AI of Google, reads the code. Claude then judges every finding. Confirmed findings become tickets (issues) in Forgejo. Nothing is repaired automatically, and a review never starts by itself.</p>
+<h3 id="starting-a-review">Starting a review</h3>
+<figure class="desk" id="figure-12-18"><a class="zoom" href="/help/img/a215257d443be5fd/12d-review/start.webp"><img src="/help/img/a215257d443be5fd/12d-review/start.webp" alt="The start of a code review." width="1116" height="1152" loading="lazy"></a><figcaption><b>Figure 12.18</b> The start of a code review.</figcaption></figure>
+<ol>
+<li><strong>Project</strong>: the code to review. The line below it says where the code comes from and where the tickets go.</li>
+<li><strong>Allow this project to go to Gemini</strong>: permission for this project, needed once. <strong>Withdraw permission</strong> takes it back.</li>
+<li><strong>What to review</strong>: see the table below.</li>
+<li><strong>Check what would be sent</strong>: shows the plan. Nothing leaves the server yet.</li>
+<li><strong>Earlier reviews</strong> of this project.</li>
+</ol>
+<div class="table c2"><table><thead><tr><th>Choice</th><th>What is reviewed</th></tr></thead><tbody><tr><td><strong>Last change</strong></td><td>The newest recorded change or version.</td></tr><tr><td><strong>Choose a range of commits</strong></td><td>Everything between two recorded versions (projects with git).</td></tr><tr><td><strong>Choose a version</strong></td><td>One version, compared with the copy before it (projects with copies).</td></tr><tr><td><strong>A file or folder</strong></td><td>The whole text of one file or folder. An empty field means the whole project.</td></tr></tbody></table></div>
+<figure class="desk" id="figure-12-19"><a class="zoom" href="/help/img/120d00bc56fa39c8/12d-review/range.webp"><img src="/help/img/120d00bc56fa39c8/12d-review/range.webp" alt="Choosing a range of commits." width="1041" height="506" loading="lazy"></a><figcaption><b>Figure 12.19</b> Choosing a range of commits.</figcaption></figure>
+<p>After <strong>Check what would be sent</strong> you see the confirmation:</p>
+<figure class="desk" id="figure-12-20"><a class="zoom" href="/help/img/6f51d0104fdc0243/12d-review/confirm.webp"><img src="/help/img/6f51d0104fdc0243/12d-review/confirm.webp" alt="The confirmation: what goes out and what does not." width="1041" height="1026" loading="lazy"></a><figcaption><b>Figure 12.20</b> The confirmation: what goes out and what does not.</figcaption></figure>
+<p>It shows the number of files, the number of calls to Gemini and the estimated use. Open <strong>Files that would be sent</strong> and <strong>Files that are not sent</strong> to see the names, with the reason for each file that is left out. Below that is the list of what is never sent.</p>
+<p>Click <strong>Send to Gemini and review</strong> to start, or <strong>Cancel</strong>. If the code changed after the check, Steward sends nothing and asks you to check again.</p>
+<aside class="box warning"><p class="box-title">Warning</p><p>The code goes to Google. Before that, Steward replaces host names, addresses and user names by labels, and stops the whole review if a part looks like it holds a secret. Allow only projects for which you accept this.</p>
+</aside>
+<p>The default limits are 3 reviews in 24 hours, 6 calls to Gemini per review and 15 new tickets per review. Only one review can run at a time.</p>
+<h3 id="following-a-review">Following a review</h3>
+<figure class="desk" id="figure-12-21"><a class="zoom" href="/help/img/252a9754596971b4/12d-review/running.webp"><img src="/help/img/252a9754596971b4/12d-review/running.webp" alt="A review in progress." width="1041" height="477" loading="lazy"></a><figcaption><b>Figure 12.21</b> A review in progress.</figcaption></figure>
+<p>The page shows the phase, the time and the state of each call. You may leave the page; the review goes on. <strong>Stop this review</strong> ends it. Tickets that already exist stay. A restart of Steward interrupts the review.</p>
+<h3 id="reading-the-result">Reading the result</h3>
+<figure class="desk" id="figure-12-22"><a class="zoom" href="/help/img/a06114b192b5b0f8/12d-review/result.webp"><img src="/help/img/a06114b192b5b0f8/12d-review/result.webp" alt="The result, with one confirmed and one unsure finding." width="1041" height="1335" loading="lazy"></a><figcaption><b>Figure 12.22</b> The result, with one confirmed and one unsure finding.</figcaption></figure>
+<p>The coloured bar at the top gives the outcome: <strong>Clean: nothing worth a ticket was found.</strong>, <strong>Only small points found.</strong>, <strong>Bug found.</strong> or <strong>Security problem found.</strong> If not everything was reviewed, a warning names the parts and the reason, for example a used-up quota.</p>
+<p>The findings are sorted by severity: <strong>Critical</strong>, <strong>High</strong>, <strong>Medium</strong> and <strong>Low</strong>. Each one shows the file and line, <strong>What goes wrong</strong>, a <strong>Suggestion</strong> and the <strong>Judgement of Claude</strong>:</p>
+<div class="table c2"><table><thead><tr><th>Label</th><th>Meaning</th></tr></thead><tbody><tr><td><strong>confirmed</strong></td><td>The error is real. A ticket is made.</td></tr><tr><td><strong>unsure</strong></td><td>Claude cannot decide from the code it saw. No ticket.</td></tr><tr><td><strong>false positive</strong></td><td>There is no error. No ticket.</td></tr></tbody></table></div>
+<div class="table c2"><table><thead><tr><th>Button</th><th>What it does</th></tr></thead><tbody><tr><td><strong>Make a ticket anyway</strong></td><td>Makes a ticket for a finding that did not get one.</td></tr><tr><td><strong>Try the missing tickets again</strong></td><td>Appears when Forgejo did not answer. Makes only the tickets that are still missing.</td></tr></tbody></table></div>
+<p>If a finding already has an open ticket, Steward adds a comment to it. If that ticket was closed, nothing is made. Tickets are made only in a repository that the administrator has confirmed as private.</p>
+<p>To see an older result, click it under <strong>Earlier reviews</strong>. By default the last 20 reviews of each project are kept. They hold the findings, not the code.</p>
+<h3 id="code-review-on-the-phone" class="phone-head">On the phone</h3>
+<p>The page has the same boxes, one below the other, with wide buttons. The result appears above <strong>Earlier reviews</strong>.</p>
+<div class="images n2"><figure class="phone" id="figure-12-23"><a class="zoom" href="/help/img/d9da21b64d66bfa4/12d-review/phone-start.webp"><img src="/help/img/d9da21b64d66bfa4/12d-review/phone-start.webp" alt="The code review page on a phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 12.23</b> The code review page on a phone.</figcaption></figure><figure class="phone" id="figure-12-24"><a class="zoom" href="/help/img/e3e0fa6cb12ca920/12d-review/phone-result.webp"><img src="/help/img/e3e0fa6cb12ca920/12d-review/phone-result.webp" alt="The findings on a phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 12.24</b> The findings on a phone.</figcaption></figure></div>
+<h2 id="a-browser-for-claude"><span class="num">12.9</span> A browser for Claude</h2>
+<p>An administrator can give Claude a browser, so that it can open a web page, read it and take a screenshot. This is useful to check a website after a change. The function is off by default, has no page of its own, and needs a browser program for MCP (such as Playwright MCP) on the server. See <a class="ref" href="/help/configuration-reference">Configuration reference</a>.</p>
+<p>You use it by asking in a chat, for example &quot;Open the website and show me what it looks like&quot;. Screenshots appear in the chat, at most three per action.</p>
+<ul>
+<li>Opening a page follows the normal permission rules, for the machine in the address. On <strong>Reading free</strong>, reading the open page and taking a screenshot are free; going to a new address asks first.</li>
+<li>Claude can only look. It cannot click, type, upload files or run code in the page, unless the administrator has allowed actions. Then these also follow the permission rules.</li>
+</ul>
+<h3 id="a-browser-for-claude-on-the-phone" class="phone-head">On the phone</h3>
+<p>There is nothing extra to set. You answer the permission question and see the screenshots as in any other chat; see <a class="ref" href="/help/permissions-and-safety">Permissions and safety</a>.</p>

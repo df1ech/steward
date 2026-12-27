@@ -1,0 +1,12 @@
+{
+  "name": "steward-ci-tools",
+  "private": true,
+  "description": "Pinned tools of the CI workflow: linter, type checker and browser driver. Not dependencies of Steward.",
+  "license": "AGPL-3.0-only",
+  "dependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@types/node": "24.19.5",
+    "playwright": "1.66.1",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,138 @@
+<p>This chapter explains the <strong>Status</strong> page: whether Steward is healthy, how much of your Claude subscription is used, who is signed in, and what has happened. To open the page, choose <strong>☰</strong> → <strong>Status</strong>.</p>
+<h2 id="the-status-page-at-a-glance"><span class="num">10.1</span> The status page at a glance</h2>
+<p>Every user can open the page. The <strong>Local model</strong> line, the <strong>Back up now</strong> button, the repair buttons, <strong>Claude CLI version</strong> and <strong>History</strong> are for administrators.</p>
+<figure class="desk" id="figure-10-1"><a class="zoom" href="/help/img/33ecae2cec54a467/10a-status/overview.webp"><img src="/help/img/33ecae2cec54a467/10a-status/overview.webp" alt="The status page of a healthy installation." width="1041" height="1923" loading="lazy"></a><figcaption><b>Figure 10.1</b> The status page of a healthy installation.</figcaption></figure>
+<ol>
+<li>The summary: <strong>All good.</strong> or <strong>{n} item(s) need attention.</strong>, with the time of the last update.</li>
+<li>The meters of the five-hour limit (<strong>5h</strong>) and the weekly limit (<strong>wk</strong>). See <a class="ref" href="#session-and-weekly-limits">Session and weekly limits</a>.</li>
+<li>The checks, one per line.</li>
+<li><strong>Refresh</strong> runs the checks again and reloads the history. The checks also refresh by themselves every 30 seconds.</li>
+<li><strong>Back up now</strong> makes a backup at once. See <a class="ref" href="#making-a-backup-now">Making a backup now</a>.</li>
+</ol>
+<p>Each check has one of three signs. Hold the mouse pointer on a sign to see its name.</p>
+<div class="table c3"><table><thead><tr><th>Sign</th><th>Colour</th><th>Meaning</th></tr></thead><tbody><tr><td>✓</td><td>green</td><td>good</td></tr><tr><td>!</td><td>yellow</td><td>attention: it works, but something needs a look</td></tr><tr><td>✗</td><td>red</td><td>error: something is broken or unsafe</td></tr></tbody></table></div>
+<p>The <strong>Local model</strong> line can also show <strong>–</strong>: the model is off or its machine cannot be reached. That is not an error, and the line does not count in the summary.</p>
+<h3 id="the-status-page-at-a-glance-on-the-phone" class="phone-head">On the phone</h3>
+<p>The page is one long column in the same order. The texts of the checks wrap over several lines, so scroll down for the buttons. <strong>🔍</strong> at the top opens the command palette.</p>
+<div class="images n2"><figure class="phone" id="figure-10-2"><a class="zoom" href="/help/img/d085db639c63a6a3/10a-status/phone.webp"><img src="/help/img/d085db639c63a6a3/10a-status/phone.webp" alt="The top of the status page on a phone, with two kinds of warning." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 10.2</b> The top of the status page on a phone, with two kinds of warning.</figcaption></figure><figure class="phone" id="figure-10-3"><a class="zoom" href="/help/img/416561c5dc4f529b/10a-status/phone-checks.webp"><img src="/help/img/416561c5dc4f529b/10a-status/phone-checks.webp" alt="The last checks and the buttons on a phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 10.3</b> The last checks and the buttons on a phone.</figcaption></figure></div>
+<h2 id="what-each-check-means"><span class="num">10.2</span> What each check means</h2>
+<figure class="desk" id="figure-10-4"><a class="zoom" href="/help/img/64bac8b5f05e025e/10a-status/attention.webp"><img src="/help/img/64bac8b5f05e025e/10a-status/attention.webp" alt="Checks that need attention. Two of them have a repair button." width="1041" height="597" loading="lazy"></a><figcaption><b>Figure 10.4</b> Checks that need attention. Two of them have a repair button.</figcaption></figure>
+<h3 id="services-terminal-and-certificate">Services, terminal and certificate</h3>
+<div class="table c3"><table><thead><tr><th>Check</th><th>Yellow or red when</th><th>What to do</th></tr></thead><tbody><tr><td><strong>Service …</strong> (one line per system service that the administrator chose to watch)</td><td>Red: the service is not active.</td><td>Look at the service on the server with <code>systemctl status</code>.</td></tr><tr><td><strong>tmux session &quot;claude&quot;</strong></td><td>Red: the session behind the Terminal page is missing.</td><td>Open the <a class="ref" href="/help/terminal-local-model-and-developer-tools#the-terminal-page">Terminal</a>; its start script makes the session again.</td></tr><tr><td><strong>Terminal (ttyd socket)</strong></td><td>Red: <strong>socket missing</strong>. The program that shows the terminal is not running.</td><td>Start its service. When all is well the line says how many terminals are open.</td></tr><tr><td><strong>Certificate …</strong></td><td>Yellow: 7 days or less left. Red: 1 day or less left, or the certificate cannot be read.</td><td>Check the automatic renewal of the certificate.</td></tr></tbody></table></div>
+<p>By default the watched services are <code>steward</code>, <code>claude-ttyd</code>, <code>claude-tmux</code>, <code>nftables</code> and <code>certbot.timer</code>. If you do not use one of them, take it out of the list; see <a class="ref" href="/help/configuration-reference">Configuration reference</a>.</p>
+<h3 id="storage-and-memory">Storage and memory</h3>
+<div class="table c3"><table><thead><tr><th>Check</th><th>Yellow or red when</th><th>What to do</th></tr></thead><tbody><tr><td><strong>Database</strong></td><td>Red: the integrity check did not answer <strong>ok</strong>, or could not run.</td><td>Do not delete anything. See <a class="ref" href="/help/maintenance-and-recovery">Maintenance and recovery</a>.</td></tr><tr><td><strong>Backup to …</strong></td><td>Yellow: a backup has waited more than 5 days for the backup machine. Red: no new backup for 26 hours, or a backup was dropped after 7 days in the queue.</td><td>Switch the backup machine on, or check the connection. Then use <strong>Back up now</strong>.</td></tr><tr><td><strong>Disk /</strong></td><td>Yellow: 15% free or less. Red: 5% free or less.</td><td>Free up space on the server.</td></tr><tr><td><strong>Memory …</strong></td><td>Yellow: 20% available or less. Red: 8% or less.</td><td>Stop chats you do not need, or give the server more memory.</td></tr></tbody></table></div>
+<p>The database check runs at most once every six hours; in between, the page shows the last result. A backup that waits for a machine that is switched off is normal and stays green for the first five days. Without a configured backup the line says <strong>not configured</strong>.</p>
+<h3 id="claude">Claude</h3>
+<div class="table c3"><table><thead><tr><th>Check</th><th>Yellow or red when</th><th>What to do</th></tr></thead><tbody><tr><td><strong>Claude subscription</strong></td><td>Yellow: no limits seen yet, a warning from Claude, or 90% or more of a limit used. Red: Claude refuses new work.</td><td>Wait for the reset, or use a lighter model.</td></tr><tr><td><strong>Claude CLI</strong></td><td>Yellow: this version has not passed the smoke test, or the version is unknown. Red: it differs from the pinned version.</td><td>See <a class="ref" href="#claude-cli-version-and-smoke-test">Claude CLI version and smoke test</a>.</td></tr><tr><td><strong>Conversations</strong></td><td>Always green. Shows how many chats are busy and how many wait for permission.</td><td>Nothing.</td></tr><tr><td><strong>steward</strong></td><td>Always green. Shows the version, the running time and the Node.js version.</td><td>Nothing.</td></tr></tbody></table></div>
+<p>The <em>Claude CLI</em> is the command-line program Claude Code that Steward uses to talk to Claude.</p>
+<h3 id="self-check">Self check</h3>
+<p>These lines check whether anything could weaken the permission questions of Steward. Paths and rule names are shown to administrators only.</p>
+<div class="table c3"><table><thead><tr><th>Check</th><th>Yellow or red when</th><th>What to do</th></tr></thead><tbody><tr><td><strong>Trust anchors</strong></td><td>Red: the account Steward runs as can change Steward&#39;s own files, configuration or root helpers. Claude could then change the program that asks for approval.</td><td>Make the listed files owned by root and not writable for others.</td></tr><tr><td><strong>Claude CLI program</strong></td><td>Yellow: the same account can replace the Claude program, or the program was not found.</td><td>Install the program so that only root can change it.</td></tr><tr><td><strong>Machine list</strong></td><td>Yellow: the extra list of machines is ignored because others than root can change it or it cannot be read, or there are proposed machines that are not on the list.</td><td>Correct the file, or add the machine.</td></tr><tr><td><strong>Claude transcripts</strong></td><td>Yellow: Claude deletes its transcripts (the files that hold each conversation) in less than 90 days. Red: at once. Rewinding, forking and importing need these files.</td><td>Click <strong>Set to 365 days</strong>.</td></tr><tr><td><strong>Claude permission rules</strong></td><td>Yellow or red: a Claude settings file, skill, command or agent approves tools outside Steward.</td><td>Open the named file and remove the rule. See <a class="ref" href="/help/memory-users-and-claude-configuration#claude-configuration">Claude configuration</a>.</td></tr><tr><td><strong>Claude state (~/.claude.json)</strong></td><td>Yellow: no copy yet, or the file is larger than 32 MB. Red: the file is missing or damaged.</td><td>Click <strong>Restore last good copy</strong> if it is shown.</td></tr></tbody></table></div>
+<aside class="box note"><p class="box-title">Note</p><p>The state file holds the MCP servers and the project data of Claude Code. Steward looks at it every six hours and keeps a copy when it changed: the ten newest copies, and the last copy of each day for 14 days.</p>
+</aside>
+<h3 id="repair-buttons">Repair buttons</h3>
+<aside class="box admin"><p class="box-title">Administrators only</p><p>These buttons appear in the line of the check, and only when they can help.</p>
+</aside>
+<div class="table c2"><table><thead><tr><th>Button</th><th>What it does</th></tr></thead><tbody><tr><td><strong>Set to 365 days</strong></td><td>Changes <code>cleanupPeriodDays</code> in the Claude settings, without a further question. It is not offered when a policy file of root decides the value.</td></tr><tr><td><strong>Restore last good copy</strong></td><td>After a question, puts the last good copy of <code>~/.claude.json</code> back. A damaged file is kept next to the copies.</td></tr></tbody></table></div>
+<h3 id="dependency-scan">Dependency scan</h3>
+<p>The dependency scan compares the software packages inside Steward with the public list of known vulnerabilities. It is <strong>off</strong> by default, because it contacts the npm registry on the internet. An administrator turns it on in the configuration; it then runs every week. The page has no button to start a scan.</p>
+<div class="table c2"><table><thead><tr><th>Text</th><th>Meaning</th></tr></thead><tbody><tr><td><strong>off (dep_scan.enabled)</strong></td><td>The scan is switched off. The line is green, but nothing was checked.</td></tr><tr><td><strong>no known vulnerabilities</strong> or <strong>no open findings</strong></td><td>Clean, or only findings that the administrator accepted.</td></tr><tr><td><strong>{o} open finding(s)</strong> …</td><td>Yellow: only less serious findings. Red: at least one high or critical finding. Update Steward, or accept the risk with a reason and an end date.</td></tr><tr><td><strong>not run yet</strong>, <strong>not run: …</strong>, <strong>last scan … days ago</strong></td><td>Yellow: there is no recent result. A failed scan is never shown as clean.</td></tr></tbody></table></div>
+<p>A new high or critical finding also gives a notification.</p>
+<div class="phone-sec"><div class="phone-text"><h3 id="what-each-check-means-on-the-phone" class="phone-head">On the phone</h3>
+<p>The table keeps its three columns: the sign, the name and the text. A repair button is below the text in the third column. Tooltips are not available; the sign itself tells you the state.</p>
+
+</div><figure class="phone" id="figure-10-5"><a class="zoom" href="/help/img/200245142d133a57/10a-status/phone-repair.webp"><img src="/help/img/200245142d133a57/10a-status/phone-repair.webp" alt="Two checks with their repair buttons on a phone." width="696" height="1112" loading="lazy"></a><figcaption><b>Figure 10.5</b> Two checks with their repair buttons on a phone.</figcaption></figure></div>
+<h2 id="making-a-backup-now"><span class="num">10.3</span> Making a backup now</h2>
+<aside class="box admin"><p class="box-title">Administrators only</p><p>A <code>user</code> sees the backup line, but not the button.</p>
+</aside>
+<p>Steward makes a backup every night. The line below the buttons shows the time, the place and how many backups are kept. To make an extra one, for example before an update:</p>
+<ol>
+<li>Click <strong>Back up now</strong>. The page says <strong>Backup running...</strong>.</li>
+<li>Wait for <strong>Created and sent to …</strong>.</li>
+</ol>
+<p>If sending fails, the page says so and the archive stays in the queue. Steward tries again every 15 minutes, for at most 7 days. Only one backup can run at a time. What a backup contains and how to restore it is explained in <a class="ref" href="/help/maintenance-and-recovery">Maintenance and recovery</a>.</p>
+<div class="phone-sec"><div class="phone-text"><h3 id="making-a-backup-now-on-the-phone" class="phone-head">On the phone</h3>
+<p>The buttons <strong>Refresh</strong> and <strong>Back up now</strong> are side by side below the last check. The message appears just below them.</p>
+
+</div><figure class="phone" id="figure-10-6"><a class="zoom" href="/help/img/2afafa01116c742e/10a-status/phone-backup.webp"><img src="/help/img/2afafa01116c742e/10a-status/phone-backup.webp" alt="Both buttons on a phone, with the backup schedule." width="696" height="318" loading="lazy"></a><figcaption><b>Figure 10.6</b> Both buttons on a phone, with the backup schedule.</figcaption></figure></div>
+<h2 id="session-and-weekly-limits"><span class="num">10.4</span> Session and weekly limits</h2>
+<p>A Claude subscription has two limits: one for a period of five hours (a <em>session</em>) and one for a week. The meters at the top of the page show how much is used.</p>
+<ul>
+<li>The coloured bar and the percentage show the part that is used.</li>
+<li>The small vertical line shows how much of the period has passed. If the bar is left of the line, you use less than an even pace.</li>
+<li>The bar turns yellow when you are ahead of that pace, and red from 90%.</li>
+</ul>
+<p>Hold the mouse pointer on a meter to read both numbers. The meters are hidden as long as no limits are known; they arrive with the first answer of Claude. The <strong>Claude subscription</strong> check says how old the numbers are.</p>
+<p>The limits belong to the subscription, not to a user: all chats of all users count, and so does Claude Code outside Steward. By default a work plan starts no new items from 95% of the five-hour limit or 96% of the weekly limit. See <a class="ref" href="/help/work-plans">Work plans</a>.</p>
+<div class="phone-sec"><div class="phone-text"><h3 id="session-and-weekly-limits-on-the-phone" class="phone-head">On the phone</h3>
+<p>Both meters are side by side below the summary. In a chat you find the same numbers in the status line at the top.</p>
+
+</div><figure class="phone" id="figure-10-7"><a class="zoom" href="/help/img/4960c80bbee36116/10a-status/phone-limits.webp"><img src="/help/img/4960c80bbee36116/10a-status/phone-limits.webp" alt="The meters on a phone, below the summary." width="696" height="242" loading="lazy"></a><figcaption><b>Figure 10.7</b> The meters on a phone, below the summary.</figcaption></figure></div>
+<h2 id="usage-report"><span class="num">10.5</span> Usage report</h2>
+<p>The section <strong>Usage</strong> shows what the chats have used. An administrator sees all chats; a <code>user</code> sees only their own.</p>
+<figure class="desk" id="figure-10-8"><a class="zoom" href="/help/img/18c2bbb9b8293aa5/10a-status/usageday.webp"><img src="/help/img/18c2bbb9b8293aa5/10a-status/usageday.webp" alt="Usage per day over the last seven days." width="1041" height="437" loading="lazy"></a><figcaption><b>Figure 10.8</b> Usage per day over the last seven days.</figcaption></figure>
+<ol>
+<li>How to group the usage.</li>
+<li>The period: <strong>last 7 days</strong>, <strong>last 30 days</strong> (the default), <strong>last 90 days</strong> or <strong>last 365 days</strong>.</li>
+<li>The total: cost, number of turns and number of tokens.</li>
+</ol>
+<p>A <em>turn</em> is one message with everything Claude does to answer it. A <em>token</em> is a small piece of text; Claude counts its work in tokens.</p>
+<aside class="box note"><p class="box-title">Note</p><p>The cost is the <strong>API value</strong>: what the same work would cost at the price per token. With a subscription you do not pay this amount. Use it to compare chats, not as a bill.</p>
+</aside>
+<div class="table c2"><table><thead><tr><th>Group</th><th>What you see</th></tr></thead><tbody><tr><td><strong>per day</strong></td><td>One bar per day. The longest bar is the most expensive day. Hold the mouse pointer on a line for its tokens and turns.</td></tr><tr><td><strong>per model</strong></td><td>Which Claude models were used.</td></tr><tr><td><strong>per chat</strong></td><td>The most expensive chats. <strong>deleted chat</strong> means that the chat no longer exists.</td></tr><tr><td><strong>per kind</strong></td><td>The kind of chat: <strong>chat</strong>, <strong>sub-chat</strong>, <strong>work plan</strong>, <strong>scheduled task</strong> or <strong>deleted chat</strong>.</td></tr><tr><td><strong>per work plan</strong></td><td>The cost of each work plan. <strong>no work plan</strong> is all the rest.</td></tr></tbody></table></div>
+<figure class="desk" id="figure-10-9"><a class="zoom" href="/help/img/cdacd9678788b98e/10a-status/usagechat.webp"><img src="/help/img/cdacd9678788b98e/10a-status/usagechat.webp" alt="Usage per chat over the last thirty days." width="1041" height="594" loading="lazy"></a><figcaption><b>Figure 10.9</b> Usage per chat over the last thirty days.</figcaption></figure>
+<p>All groups except <strong>per day</strong> give a table with the columns <strong>Cost</strong>, <strong>Tokens</strong> and <strong>Turns</strong>, the most expensive first, with at most 50 lines. The tokens include the text that Claude reads again from its cache, so the numbers are high. Older usage can have a cost without tokens: the date after <strong>tokens counted since</strong> says when the counting of tokens started.</p>
+<div class="phone-sec"><div class="phone-text"><h3 id="usage-report-on-the-phone" class="phone-head">On the phone</h3>
+<p>The two lists are next to each other, and the table fits the width of the screen. Long chat names wrap.</p>
+
+</div><figure class="phone" id="figure-10-10"><a class="zoom" href="/help/img/fc4ae2f476493761/10a-status/phone-usage.webp"><img src="/help/img/fc4ae2f476493761/10a-status/phone-usage.webp" alt="The usage per chat on a phone." width="696" height="1126" loading="lazy"></a><figcaption><b>Figure 10.10</b> The usage per chat on a phone.</figcaption></figure></div>
+<h2 id="login-sessions"><span class="num">10.6</span> Login sessions</h2>
+<p>A login session is one browser that is signed in. Here you can end the session of a device that you lost or no longer use. A <code>user</code> sees <strong>Your login sessions</strong>; an administrator sees <strong>Login sessions of all users</strong>.</p>
+<figure class="desk" id="figure-10-11"><a class="zoom" href="/help/img/4fe6679028324efd/10a-status/sessions.webp"><img src="/help/img/4fe6679028324efd/10a-status/sessions.webp" alt="The login sessions, as an administrator sees them." width="1041" height="762" loading="lazy"></a><figcaption><b>Figure 10.11</b> The login sessions, as an administrator sees them.</figcaption></figure>
+<p>The columns show the user (administrators only), the browser as it identifies itself, the network and address, when the session started, and when it was last active. The last active time can be up to five minutes old.</p>
+<div class="table c2"><table><thead><tr><th>Button</th><th>What it does</th></tr></thead><tbody><tr><td><strong>Sign out this login session</strong></td><td>Ends that session after a question. The device has to log in again.</td></tr><tr><td><strong>Sign out all other devices</strong></td><td>Ends all your own sessions except the one you are using. An administrator does not end the sessions of other users with it. It is shown only when you have another session.</td></tr></tbody></table></div>
+<p>Your current session says <strong>This device (login session)</strong>. To end it, use <strong>☰</strong> → <strong>Log out</strong>.</p>
+<p>For a <code>user</code> the page is shorter:</p>
+<figure class="desk" id="figure-10-12"><a class="zoom" href="/help/img/6a8104133e6addba/10a-status/user.webp"><img src="/help/img/6a8104133e6addba/10a-status/user.webp" alt="The lower part of the page for an ordinary user: only their own usage and sessions." width="1041" height="794" loading="lazy"></a><figcaption><b>Figure 10.12</b> The lower part of the page for an ordinary user: only their own usage and sessions.</figcaption></figure>
+<aside class="box tip"><p class="box-title">Tip</p><p>If you see a session that you do not recognise, end it and change your password.</p>
+</aside>
+<div class="phone-sec"><div class="phone-text"><h3 id="login-sessions-on-the-phone" class="phone-head">On the phone</h3>
+<p>The table is wider than the screen. Swipe it sideways to reach the start time, the last active time and the sign-out buttons. <strong>Sign out all other devices</strong> is below the table.</p>
+
+</div><figure class="phone" id="figure-10-13"><a class="zoom" href="/help/img/feb7936cf2e76378/10a-status/phone-sessions.webp"><img src="/help/img/feb7936cf2e76378/10a-status/phone-sessions.webp" alt="The login sessions on a phone; swipe the table to the left for the rest." width="696" height="1192" loading="lazy"></a><figcaption><b>Figure 10.13</b> The login sessions on a phone; swipe the table to the left for the rest.</figcaption></figure></div>
+<h2 id="claude-cli-version-and-smoke-test"><span class="num">10.7</span> Claude CLI version and smoke test</h2>
+<aside class="box admin"><p class="box-title">Administrators only</p><p>This section is not shown to other users.</p>
+</aside>
+<p>Steward depends on the way the Claude CLI asks for permission. A new version could change that. The <em>smoke test</em> is a short test turn that proves that a permission question still arrives in Steward.</p>
+<figure class="desk" id="figure-10-14"><a class="zoom" href="/help/img/85da299ba3b604b5/10a-status/cli.webp"><img src="/help/img/85da299ba3b604b5/10a-status/cli.webp" alt="The Claude CLI versions and the smoke test." width="1041" height="326" loading="lazy"></a><figcaption><b>Figure 10.14</b> The Claude CLI versions and the smoke test.</figcaption></figure>
+<p>The first line shows:</p>
+<ul>
+<li><strong>Installed</strong>: the version on the server.</li>
+<li><strong>known good</strong>: the pinned version, or else the last version that passed the test.</li>
+<li><strong>pinned</strong>: the only version the administrator accepts, if one is set.</li>
+<li><strong>guard</strong>: <strong>warn</strong> only shows a warning. <strong>block</strong> refuses new Claude turns on a version that is not pinned and has not passed the test.</li>
+</ul>
+<p>The list below shows up to 20 versions that Steward has seen, with the result of the test.</p>
+<p>To test after an update, click <strong>Run the CLI smoke test</strong>. It uses a small part of your Claude limit and takes at most three minutes. The test asks Claude to run one harmless command, which Steward refuses on purpose. The result is <strong>Smoke test passed: …</strong> or the reason why it failed. Only one test can run at a time.</p>
+<aside class="box note"><p class="box-title">Note</p><p>Steward does not update the Claude CLI. When it sees a new version, it writes this in the history and, if there is a known-good version, sends a notification.</p>
+</aside>
+<div class="phone-sec"><div class="phone-text"><h3 id="claude-cli-version-and-smoke-test-on-the-phone" class="phone-head">On the phone</h3>
+<p>The section looks the same; the lines wrap.</p>
+
+</div><figure class="phone" id="figure-10-15"><a class="zoom" href="/help/img/40d9fe497816c0de/10a-status/phone-cli.webp"><img src="/help/img/40d9fe497816c0de/10a-status/phone-cli.webp" alt="The Claude CLI section on a phone." width="696" height="622" loading="lazy"></a><figcaption><b>Figure 10.15</b> The Claude CLI section on a phone.</figcaption></figure></div>
+<h2 id="history"><span class="num">10.8</span> History</h2>
+<aside class="box admin"><p class="box-title">Administrators only</p><p>The history names other users, addresses and chats.</p>
+</aside>
+<p>The history lists what happened in Steward: logins, changed settings, permissions, backups, restarts and errors. The newest event is at the top. Failures and refusals have a red background.</p>
+<figure class="desk" id="figure-10-16"><a class="zoom" href="/help/img/2de356923c946235/10a-status/history.webp"><img src="/help/img/2de356923c946235/10a-status/history.webp" alt="The history with all types of events." width="1041" height="1005" loading="lazy"></a><figcaption><b>Figure 10.16</b> The history with all types of events.</figcaption></figure>
+<ul>
+<li>To see one type only, choose it in the <strong>Type</strong> list. The number behind each type is the number of events.</li>
+<li>To look further back, click <strong>Show older</strong>. The page loads 100 events at a time; the button is hidden when there are no more.</li>
+</ul>
+<p>Steward keeps the events for 400 days. The types you will look for most often:</p>
+<div class="table c2"><table><thead><tr><th>Type</th><th>What it holds</th></tr></thead><tbody><tr><td><code>login</code>, <code>login-failed</code>, <code>login-denied</code></td><td>Logins, wrong passwords and refused logins.</td></tr><tr><td class="key"><code>security</code></td><td>Ended sessions, new vulnerabilities, writable trust anchors.</td></tr><tr><td><code>permission</code>, <code>role-denied</code></td><td>Permission levels and rules, and actions that a <code>user</code> may not do.</td></tr><tr><td><code>settings</code>, <code>users</code>, <code>memory</code></td><td>Changes to settings, Claude configuration, users and memory notes.</td></tr><tr><td><code>backup</code>, <code>maintenance</code>, <code>restart</code></td><td>Backups, version checks and scans, starts and stops.</td></tr><tr><td class="key"><code>error</code></td><td>Errors in Steward itself.</td></tr></tbody></table></div>
+<div class="phone-sec"><div class="phone-text"><h3 id="history-on-the-phone" class="phone-head">On the phone</h3>
+<p>The <strong>Time</strong> column is left out to save space. Everything else works the same.</p>
+
+</div><figure class="phone" id="figure-10-17"><a class="zoom" href="/help/img/032fb614eda198d7/10a-status/phone-history.webp"><img src="/help/img/032fb614eda198d7/10a-status/phone-history.webp" alt="The history on a phone, showing only backups." width="696" height="588" loading="lazy"></a><figcaption><b>Figure 10.17</b> The history on a phone, showing only backups.</figcaption></figure></div>

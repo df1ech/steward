@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title data-t>Work plans · Steward</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#2b2a27">
+<script src="/static/js/theme-boot.js"></script>
+<link rel="icon" href="/static/icon/favicon-48.png" sizes="48x48">
+<link rel="apple-touch-icon" href="/static/icon/apple-touch-icon.png">
+<script type="module" src="/static/js/pwa.js"></script>
+<script src="/static/vendor/marked.js" defer></script>
+<script src="/static/vendor/purify.js" defer></script>
+<script src="/static/vendor/highlight.js" defer></script>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/gemini-review.css">
+<script type="module" src="/static/js/commands.js"></script>
+<script type="module" src="/static/js/palette.js"></script>
+<script type="module" src="/static/js/workplans.js"></script>
+</head>
+<body>
+<main class="middle above wp-middle">
+  <section class="card wide wp-card">
+    <nav class="page-nav" aria-label="Navigation" data-ta="aria-label">
+      <button type="button" class="small" id="back" data-t>← Back</button>
+      <div class="menu"><button type="button" class="menu-button" id="menu-button" aria-haspopup="true" aria-expanded="false" aria-controls="menu-list" aria-label="Menu" data-ta="aria-label">☰</button><div class="menu-list hidden" id="menu-list"><button type="button" id="menu-sign-out" class="menu-off" data-t>Log out</button></div></div>
+    </nav>
+
+    <div id="list-box">
+      <h1 data-t>📋 Work plans</h1>
+      <p class="sub" data-t>The work plans folder: read, edit, compare with a previous version and start. Steward keeps the previous version before every change.</p>
+      <div class="row links">
+        <input id="filter" type="search" placeholder="Filter by name or title" aria-label="Filter by name or title" data-ta="placeholder,aria-label" autocomplete="off">
+      </div>
+      <ul id="list" class="memory-list wp-list"></ul>
+    </div>
+
+    <div id="plan-box" class="hidden">
+      <div class="wp-head">
+        <button type="button" class="small" id="to-list" data-t>← All work plans</button>
+        <h2 id="title" class="memory-name"></h2>
+        <p class="explanation" id="info"></p>
+      </div>
+      <div class="buttons wp-buttons" id="plan-buttons">
+        <button type="button" class="small full" id="start" data-t>▶ Start work plan</button>
+        <button type="button" class="small" id="edit" data-t>✎ Edit</button>
+        <button type="button" class="small" id="difference" data-t>⇄ Diff</button>
+        <button type="button" class="small" id="gemini" disabled>🔍 Gemini Review</button>
+        <button type="button" class="small" id="reload" data-t>Reload</button>
+        <button type="button" class="small" id="board-toggle" aria-pressed="false" data-t>▦ Board</button>
+        <a class="small button-link hidden" id="main-conversation" href="/" data-t>↗ Main chat</a>
+      </div>
+
+      <div id="gemini-area">
+        <p class="explanation hidden" id="gemini-note"></p>
+        <div id="gemini-box" class="hidden"></div>
+      </div>
+
+      <div id="board" class="wp-board hidden" aria-live="polite"></div>
+      <div id="format" class="content wp-format"></div>
+
+      <div id="edit-box" class="hidden">
+        <textarea id="text" rows="24" spellcheck="false" class="memory-text" aria-label="Content" data-ta="aria-label"></textarea>
+        <div class="buttons wp-buttons">
+          <button type="button" class="small full" id="save" data-t>Save</button>
+          <button type="button" class="small" id="cancel" data-t>Cancel</button>
+        </div>
+      </div>
+
+      <div id="difference-box" class="hidden">
+        <label for="version" data-t>Compare with</label>
+        <select id="version" class="large"></select>
+        <p class="explanation" id="difference-info"></p>
+        <pre id="diff" class="wp-diff"></pre>
+      </div>
+    </div>
+
+    <div id="gemini-confirm" class="issue-dialog hidden" role="dialog" aria-modal="true" aria-labelledby="gemini-confirm-heading">
+      <div class="issue-card">
+        <h2 id="gemini-confirm-heading" data-t>Start Gemini Review?</h2>
+        <p id="gemini-confirm-text"></p>
+        <div class="issue-row">
+          <button type="button" class="small full" id="gemini-confirm-ok" data-t>Start</button>
+          <button type="button" class="small" id="gemini-confirm-cancel" data-t>Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="notification" class="notification fixed" role="status"></div>
+  </section>
+</main>
+</body>
+</html>

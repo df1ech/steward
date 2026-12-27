@@ -1,0 +1,28 @@
+# Optional example: tmux session "pfsense-console" with the serial console of a firewall (pfSense), as OS user steward,
+# in the same tmux server as the session "claude" (TMUX_TMPDIR=/var/lib/steward), so it shows up in the terminal tab.
+# Install it but do NOT enable it: while it runs, screen holds the serial port, so any other program that opens the port
+# would share it. Start/stop: systemctl start|stop pfsense-console (steward may do so via sudo -n, see sudoers.example).
+# Watch read-only as root: tmux -S /var/lib/steward/tmux-<uid of steward>/default attach -r -t pfsense-console
+[Unit]
+Description=pfsense-console: tmux session "pfsense-console" with the pfSense serial console (as steward)
+After=claude-tmux.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=steward
+Group=steward
+SupplementaryGroups=dialout
+Environment=HOME=/home/steward TERM=xterm-256color LANG=C.UTF-8 TMUX_TMPDIR=/var/lib/steward PFSENSE_SERIAL=/dev/ttyUSB0 PFSENSE_BAUD=115200
+WorkingDirectory=/home/steward
+ExecStartPre=+/usr/local/sbin/pfsense-console-start perms
+ExecStart=/usr/local/sbin/pfsense-console-start session
+ExecStop=-/usr/local/sbin/pfsense-console-start stop
+# Do NOT close the tmux server (it also holds the session "claude") when this unit stops.
+KillMode=process
+PrivateTmp=yes
+ProtectSystem=full
+ReadWritePaths=/home/steward /var/lib/steward
+
+[Install]
+WantedBy=multi-user.target

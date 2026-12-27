@@ -1,0 +1,20 @@
+#!/bin/bash
+# /usr/local/sbin/steward-llm (root:root 0755) - start/stop of the local test models for Steward (lib/local.js).
+# Only whitelisted scripts (LLM_MODELS in /etc/default/steward-target), started as LLM_USER.
+#   start <script>      stop
+set -euo pipefail
+CONF=/etc/default/steward-target
+[ -r "$CONF" ] || { echo "steward-llm: $CONF missing" >&2; exit 2; }
+# shellcheck source=/dev/null
+. "$CONF"
+: "${LLM_DIR:?LLM_DIR not set in $CONF}" "${LLM_USER:?LLM_USER not set in $CONF}" "${LLM_MODELS:?LLM_MODELS not set in $CONF}"
+case "${1:-}" in
+  start) [ $# -eq 2 ] || exit 2
+         log=
+         for pair in $LLM_MODELS; do [ "${pair%%:*}" = "$2" ] && log=${pair#*:}; done
+         [ -n "$log" ] || { echo "steward-llm: unknown script" >&2; exit 2; }
+         exec runuser -u "$LLM_USER" -- bash -c 'nohup "$0" > "$1" 2>&1 < /dev/null &' "$LLM_DIR/$2" "$LLM_DIR/$log" ;;
+  stop)  [ $# -eq 1 ] || exit 2
+         exec pkill -u "$LLM_USER" -x llama-server ;;
+  *)     echo "usage: start <script> | stop" >&2; exit 2 ;;
+esac

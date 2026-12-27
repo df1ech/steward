@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title data-t>Users · Steward</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#2b2a27">
+<script src="/static/js/theme-boot.js"></script>
+<link rel="icon" href="/static/icon/favicon-48.png" sizes="48x48">
+<link rel="apple-touch-icon" href="/static/icon/apple-touch-icon.png">
+<script type="module" src="/static/js/pwa.js"></script>
+<link rel="stylesheet" href="/static/style.css">
+<script type="module" src="/static/js/commands.js"></script>
+<script type="module" src="/static/js/palette.js"></script>
+<script type="module" src="/static/js/users.js"></script>
+</head>
+<body>
+<main class="middle above">
+  <section class="card wide">
+    <nav class="page-nav" aria-label="Navigation" data-ta="aria-label">
+      <button type="button" class="small" id="back" data-t>← Back</button>
+      <div class="menu"><button type="button" class="menu-button" id="menu-button" aria-haspopup="true" aria-expanded="false" aria-controls="menu-list" aria-label="Menu" data-ta="aria-label">☰</button><div class="menu-list hidden" id="menu-list"><button type="button" id="menu-sign-out" class="menu-off" data-t>Log out</button></div></div>
+    </nav>
+    <div id="notification" class="notification" role="status"></div>
+    <div class="row"><h1 data-t>Users</h1></div>
+    <p class="sub" data-t>Web users of Steward. Admins may do everything; users may chat and run work plans, but not use Everything free, free machine rules, settings, users or the terminal.</p>
+    <table class="table"><thead><tr><th data-t>Name</th><th data-t>Role</th><th data-t>Status</th><th data-t>Passkeys</th><th data-t>Sessions</th><th></th></tr></thead><tbody id="list"></tbody></table>
+    <h2 data-t>New user</h2>
+    <form id="new-user" autocomplete="off">
+      <input id="new-name" maxlength="32" placeholder="name" aria-label="Name" data-ta="placeholder,aria-label" required>
+      <input id="new-password" type="password" minlength="8" placeholder="password (at least 8 characters)" aria-label="Password" data-ta="placeholder,aria-label" autocomplete="new-password" required>
+      <select id="new-role" class="large" aria-label="Role" data-ta="aria-label"><option value="user">user</option><option value="admin">admin</option></select>
+      <button type="submit" class="small full" data-t>Create</button>
+    </form>
+    <p class="explanation" data-t>A new user enrols a passkey after the first login once an admin has opened the enrolment window in the container: steward user passkey-enroll NAME.</p>
+  </section>
+</main>
+</body>
+</html>

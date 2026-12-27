@@ -1,0 +1,89 @@
+# Test fixture targets (RFC 5737 addresses, example.lan).
+[target.proxmox]
+name = "Proxmox-host"
+kind = "host"
+addresses = ["192.0.2.240"]
+hostnames = ["proxmox", "pve"]
+commands = ["pct", "qm", "pvesh", "vzdump"]
+script_words = ["proxmox", "pve", "vzdump"]
+ssh_user = "root"
+fallback.kind = "proxmox-snapshot"
+
+[target.pfsense]
+name = "pfSense"
+kind = "vm"
+guest_id = 100
+addresses = ["192.0.2.254"]
+hostnames = ["pfsense", "vpfsense"]
+commands = ["pfapi.sh", "pfrun.sh"]
+read_only_commands = ["pfapi.sh GET"]
+script_words = ["pfsense", "pfapi", "pfrun"]
+serial_devices = ["/dev/ttyUSB0"]
+tmux_sessions = ["pfsense-console"]
+ssh_user = "admin"
+fallback.kind = "pfsense-config"
+
+[target.homeassistant]
+name = "HomeAssistant"
+kind = "vm"
+guest_id = 113
+addresses = ["192.0.2.70"]
+hostnames = ["homeassistant", "ha"]
+fqdns = ["homeassistant.local"]
+script_words = ["homeassistant"]
+ssh_user = "root"
+fallback.kind = "files"
+fallback.paths = ["/config/configuration.yaml", "/config/packages"]
+fallback.remote_dir = "/config/steward-fallback"
+
+[target.pihole]
+name = "Pi-hole"
+kind = "ct"
+guest_id = 101
+addresses = ["192.0.2.252"]
+hostnames = ["pihole", "pi.hole"]
+commands = ["pihole"]
+script_words = ["pihole"]
+ssh_user = "claude"
+fallback.kind = "files"
+fallback.paths = ["/etc/pihole/pihole.toml", "/etc/dnsmasq.d"]
+fallback.match_dirs = ["/etc/pihole", "/etc/dnsmasq.d"]
+fallback.remote_dir = "/var/backups/steward-terugval"
+
+[target.unifi]
+name = "UniFi OS"
+kind = "vm"
+guest_id = 117
+addresses = ["192.0.2.243"]
+hostnames = ["unifi", "unifi-os"]
+ports = [11443]
+script_words = ["unifi"]
+
+[target.workstation]
+name = "workstation"
+kind = "workstation"
+addresses = ["192.0.2.200"]
+hostnames = ["workstation"]
+words = ["workstation"]
+script_words = ["workstation"]
+ssh_user = "steward"
+
+[target.playground]
+name = "playground (CT 124)"
+kind = "ct"
+guest_id = 124
+addresses = ["192.0.2.67"]
+hostnames = ["playground"]
+ssh_user = "qwen"
+
+[mcp_server.pfsense]
+target = "pfsense"
+pattern = 'pf\s?sense|firewall|\bvlans?\b'
+readonly_tool_pattern = '^\w+_(get|list)_'
+description = "firewall/router: firewall rules, NAT, VPN, DHCP, gateways, VLAN interfaces"
+
+[mcp_server.proxmox]
+target = "proxmox"
+pattern = 'proxmox|\bpve\b|\b(vm|ct|lxc)[\s-]?(?!{self.ct_id}\b)\d{3}\b'
+readonly_tool_pattern = '^\w+_(get|list)_'
+description = "hypervisor: VMs and containers, starting/stopping, snapshots, backups, disks, resources"

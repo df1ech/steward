@@ -1,0 +1,191 @@
+#!/usr/bin/env node
+// Runs every bin/test-*.mjs in its own process with its own throwaway data folder and sockets, a few in parallel, and
+// prints one line per file; exit 1 when any file failed or timed out. This is what `npm test` runs.
+// Usage: node bin/run-tests.mjs [--fast] [--jobs N] [--timeout SECONDS] [--dir DIR] [name ...]
+//   --fast   leave out the browser tests (files that declare "// requires: playwright")
+//   name     only the files whose name contains one of these words (e.g. roles, file-view); every word must match
+// Every file gets its own HOME, TMPDIR, data folder and sockets, all removed afterwards. A file that exits with
+// SKIP_CODE (77, as in automake) counts as skipped. A file that prints no line at all, or a line starting with FAIL,
+// fails even with exit 0. A comment line "// timeout: SECONDS" raises the limit of one file.
+// Browser tests are skipped when playwright cannot be loaded; STEWARD_REQUIRE_BROWSER=1 turns every skip into a
+// failure, except of files marked "// optional: devtools" (they need tools that are not part of the app).
+// A green run of the whole suite of the app itself leaves a gate stamp for steward-lever (see bin/fixtures/gate.mjs).
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { nodeProblem } from './fixtures/node-guard.mjs';
+import { treeHash, writeStamp } from './fixtures/gate.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const SKIP_CODE = 77;
+const DEFAULT_JOBS = 4;
+const DEFAULT_TIMEOUT_S = 120;
+const TAIL_LINES = 20;
+const BROWSER_MARK = /^\/\/ requires: playwright$/m; // a whole comment line, not the text inside a string
+const DEVTOOL_MARK = /^\/\/ optional: devtools$/m;
+const TIMEOUT_MARK = /^\/\/ timeout: (\d+)$/m;
+const FAIL_LINE = /^\s*FAIL\b/m;
+const OUTPUT_MAX_CHARS = 1024 * 1024;
+const EXIT_GRACE_MS = 200; // time to drain the pipes after the test process itself has exited
+
+const usage = () => fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 12).join('\n');
+/** @param {string} message @returns {never} */
+function die(message) { console.error(`${message}\n${usage()}`); process.exit(2); }
+function positive(value, option) {
+  const n = Number(value);
+  if (!(n >= 1)) die(`${option} needs a number of at least 1`);
+  return n;
+}
+
+function parseArgs(argv) {
+  const o = { fast: false, jobs: DEFAULT_JOBS, timeoutS: DEFAULT_TIMEOUT_S, dir: HERE, names: [] };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--fast') o.fast = true;
+    else if (a === '--jobs') o.jobs = positive(argv[++i], a);
+    else if (a === '--timeout') o.timeoutS = positive(argv[++i], a);
+    else if (a === '--dir') o.dir = path.resolve(argv[++i] || die('--dir needs a folder'));
+    else if (a === '-h' || a === '--help') { console.log(usage()); process.exit(0); }
+    else if (a.startsWith('-')) die(`unknown option ${a}`);
+    else o.names.push(a);
+  }
+  return o;
+}
+
+// Can the browser tests load playwright the way bin/fixtures/browser.mjs does (CommonJS from the cwd, then ESM)?
+async function hasPlaywright() {
+  try { createRequire(`${process.cwd()}/`).resolve('playwright'); return true; } catch { /* try the ESM resolution next */ }
+  const name = 'playwright'; // a variable: the package is optional, the type checker must not look for it
+  try { await import(name); return true; } catch { return false; }
+}
+
+const tail = (text, n = TAIL_LINES) => text.trimEnd().split('\n').slice(-n).join('\n');
+const lastLine = (text) => text.trimEnd().split('\n').pop() || '';
+
+// Process groups of the running tests: killed on a time-out, when the test exits and when the runner is stopped.
+const groups = new Set();
+function killGroup(pid) {
+  try { process.kill(-pid, 'SIGKILL'); } catch { /* the group is gone */ }
+  groups.delete(pid);
+}
+
+// The environment of one test: nothing of the caller's home, temporary files or chat.
+function testEnv(tmp) {
+  const env = {
+    ...process.env,
+    HOME: path.join(tmp, 'home'), TMPDIR: path.join(tmp, 't'),
+    PLAYWRIGHT_BROWSERS_PATH: process.env.PLAYWRIGHT_BROWSERS_PATH || path.join(os.homedir(), '.cache', 'ms-playwright'),
+    STEWARD_DATA: path.join(tmp, 'data'), STEWARD_PERMISSION: path.join(tmp, 'run', 'permission.sock'), STEWARD_INTERN: path.join(tmp, 'run', 'intern.sock'),
+  };
+  for (const name of ['STEWARD_CONVERSATION', 'STEWARD_HOME', 'XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'XDG_STATE_HOME', 'XDG_CACHE_HOME']) delete env[name];
+  for (const dir of [env.HOME, env.TMPDIR, env.STEWARD_DATA]) fs.mkdirSync(dir);
+  return env;
+}
+
+function verdict(code, output, timedOut) {
+  if (timedOut) return 'TIMEOUT';
+  if (code === SKIP_CODE) return 'SKIP';
+  return code === 0 && output.trim() && !FAIL_LINE.test(output) ? 'PASS' : 'FAIL';
+}
+
+// One test file in a child process; never rejects. → { name, status: PASS|FAIL|SKIP|TIMEOUT, ms, output }
+function runOne(file, timeoutS) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'steward-run-tests-'));
+  const env = testEnv(tmp);
+  const limit = Math.max(timeoutS, Number(TIMEOUT_MARK.exec(fs.readFileSync(file, 'utf8'))?.[1] ?? 0));
+  const begin = Date.now();
+  return new Promise((resolve) => {
+    let output = '', timedOut = false, done = false, grace = null;
+    const child = spawn(process.execPath, [file], { cwd: path.dirname(HERE), env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    if (child.pid) groups.add(child.pid);
+    const add = (b) => { if (output.length < OUTPUT_MAX_CHARS) output += b; };
+    child.stdout.on('data', add);
+    child.stderr.on('data', add);
+    const timer = setTimeout(() => { timedOut = true; killGroup(child.pid); }, limit * 1000);
+    const finish = (code, error) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      clearTimeout(grace);
+      child.stdout.destroy(); // a grandchild outside the group could keep the pipe open for ever
+      child.stderr.destroy();
+      fs.rmSync(tmp, { recursive: true, force: true });
+      resolve({ name: path.basename(file), status: verdict(code, output, timedOut), ms: Date.now() - begin, output: error ? `${output}\n${error}` : output });
+    };
+    child.on('error', (e) => finish(-1, e.message));
+    // Not only 'close': that waits for every process that inherited the pipes.
+    child.on('exit', (code) => { clearTimeout(timer); killGroup(child.pid); grace = setTimeout(() => finish(code, null), EXIT_GRACE_MS); });
+    child.on('close', (code) => finish(code, null));
+  });
+}
+
+async function runAll(files, jobs, timeoutS, onResult) {
+  const queue = [...files];
+  const results = [];
+  const worker = async () => {
+    for (let f = queue.shift(); f; f = queue.shift()) { const r = await runOne(f, timeoutS); results.push(r); onResult(r); }
+  };
+  await Promise.all(Array.from({ length: Math.min(jobs, files.length) }, worker));
+  return results;
+}
+
+function selectFiles(o) {
+  const all = fs.readdirSync(o.dir).filter((f) => /^test-.*\.mjs$/.test(f)).sort();
+  const picked = o.names.length ? all.filter((f) => o.names.some((n) => f.includes(n))) : all;
+  return picked.map((f) => path.join(o.dir, f));
+}
+const unmatched = (o, files) => o.names.filter((n) => !files.some((f) => path.basename(f).includes(n)));
+const isBrowserTest = (file) => BROWSER_MARK.test(fs.readFileSync(file, 'utf8'));
+const skipped = (file, why) => ({ name: path.basename(file), status: 'SKIP', ms: 0, output: why });
+
+const count = (results, status) => results.filter((r) => r.status === status).length;
+const isOptional = (dir, r) => DEVTOOL_MARK.test(fs.readFileSync(path.join(dir, r.name), 'utf8'));
+
+function report(o, results) {
+  const strict = process.env.STEWARD_REQUIRE_BROWSER === '1';
+  const bad = results.filter((r) => r.status === 'FAIL' || r.status === 'TIMEOUT' || (strict && r.status === 'SKIP' && !isOptional(o.dir, r)));
+  for (const r of bad) console.log(`\n---- ${r.status} ${r.name} (last ${TAIL_LINES} lines)\n${tail(r.output)}`);
+  const notRun = results.filter((r) => r.status === 'SKIP' && isOptional(o.dir, r)).map((r) => r.name);
+  if (notRun.length) console.log(`\nNOT RUN (developer tools missing): ${notRun.join(', ')}`);
+  const skipped = count(results, 'SKIP');
+  console.log(`\n${count(results, 'PASS')} passed, ${count(results, 'FAIL') + count(results, 'TIMEOUT')} failed, ${skipped} skipped${strict && skipped ? ' (skips count as failures: STEWARD_REQUIRE_BROWSER=1)' : ''} — ${results.length} files`);
+  return { ok: !bad.length, notRun };
+}
+
+// A run over the whole suite of this tree leaves a stamp, only when the tree did not change underneath.
+function stamp(o, before, results, notRun) {
+  if (!before) return;
+  if (treeHash(path.dirname(HERE)) !== before) { console.log('gate: no stamp, the tree changed during the run'); return; }
+  const browser = results.some((r) => r.status === 'SKIP' && isBrowserTest(path.join(o.dir, r.name))) ? 'browser tests NOT RUN' : 'browser tests run';
+  const written = writeStamp(before, `${browser}${notRun.length ? `; not run: ${notRun.join(', ')}` : ''}`);
+  if (written) console.log(`gate: stamp ${before.slice(0, 16)} (${browser})`);
+}
+
+async function main() {
+  const engines = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'package.json'), 'utf8')).engines?.node;
+  const problem = nodeProblem(process.version, engines);
+  if (problem) die(problem);
+  const o = parseArgs(process.argv.slice(2));
+  const files = selectFiles(o);
+  const missing = unmatched(o, files);
+  if (!files.length || missing.length) { console.error(`no test files in ${o.dir}${missing.length ? ` matching ${missing.join(', ')}` : ''}`); process.exit(1); }
+  const before = !o.names.length && o.dir === HERE ? treeHash(path.dirname(HERE)) : null;
+  const browser = files.filter(isBrowserTest);
+  const browserReason = o.fast ? 'browser test, left out by --fast' : (await hasPlaywright()) ? null : 'playwright not installed (npm install --no-save playwright && npx playwright install chromium)';
+  const pre = browserReason ? browser.map((f) => skipped(f, browserReason)) : [];
+  const toRun = files.filter((f) => !browserReason || !browser.includes(f));
+  const show = (r) => console.log(`${r.status.padEnd(7)} ${r.name.padEnd(34)} ${(r.ms / 1000).toFixed(1).padStart(6)}s  ${lastLine(r.output).slice(0, 100)}`);
+  pre.forEach(show);
+  const results = [...pre, ...(await runAll(toRun, o.jobs, o.timeoutS, show))];
+  const { ok, notRun } = report(o, results);
+  if (ok) stamp(o, before, results, notRun);
+  process.exit(ok ? 0 : 1);
+}
+
+for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]]) {
+  process.on(/** @type {NodeJS.Signals} */ (signal), () => { for (const pid of groups) killGroup(pid); process.exit(Number(code)); });
+}
+await main();

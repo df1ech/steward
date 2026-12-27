@@ -1,0 +1,15 @@
+#!/bin/sh
+# /usr/local/sbin/steward-fix-owner (root:root 0755): gives files that root created in the data folders of the OS user
+# `steward` back to that user. Called as ExecStopPost= of timer services that must stay root (migrate-to-user.sh).
+# Runs as root over a tree the unprivileged user can write to, so it must never follow a symlink: -P keeps find from
+# descending through links and -execdir chowns "./name" relative to the directory find itself holds open, so a
+# directory swapped for a symlink mid-run cannot redirect the chown outside the tree.
+set -eu
+U=${STEWARD_USER:-steward}
+id -u "$U" >/dev/null 2>&1 || exit 0
+H=$(getent passwd "$U" | cut -d: -f6)
+for d in "$H" /var/lib/steward; do
+  [ -d "$d" ] && [ ! -L "$d" ] || continue
+  find -P "$d" -xdev -user root -execdir chown -h -v "$U:$U" -- {} + 2>&1 | logger -t steward-fix-owner || true
+done
+exit 0

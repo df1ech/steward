@@ -1,0 +1,84 @@
+// 1.30 proof script: tokens per percent only counts measurements after the last plan change. Usage: node bin/test-limit.mjs
+import './fixtures/env.mjs';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'limit-'));
+process.env.STEWARD_DATA = tmp; process.env.STEWARD_PERMISSION = path.join(tmp, 'p.sock');
+delete process.env.STEWARD_LIMIT_SINCE;
+let good = 0, bad = 0;
+const ok = (c, name, extra = '') => { if (c) good++; else bad++; console.log(`${c ? 'OK  ' : 'FAIL'} ${name}${extra ? ` — ${extra}` : ''}`); };
+const { db } = await import('../lib/db.js');
+const L = await import('../lib/limit.js');
+const H = 3_600_000, M = 1e6, NOW = Date.UTC(2026, 11, 21, 12);
+const clear = () => db.exec('DELETE FROM limit_measurements');
+const add = (win, time, util, reset, tokens) => db.prepare('INSERT INTO limit_measurements (time, win, util, reset, tokens, source) VALUES (?,?,?,?,?,?)').run(time, win, util, reset, tokens, 'usage');
+let tokens = 0;
+// One 5-hour window ending at `end` (ms) that goes from 0 to `util` using perPct tokens per percent (4 measurements).
+const window5 = (end, util, perPct) => {
+  for (let i = 0; i <= 3; i++) { add('five_hour', end - 5 * H + i * H, (util * i) / 3, end, tokens + Math.round((util * 100 * perPct * i) / 3)); }
+  tokens += Math.round(util * 100 * perPct);
+};
+const per = (v) => (v == null ? null : Math.round(v / 1e8 * 100) / 100); // in M per percent
+const ending = (n) => NOW - n * 5 * H; // n windows before now (finished)
+
+clear(); tokens = 0;
+for (let i = 4; i >= 1; i--) window5(ending(i), 0.6, 0.26 * M);
+ok(L.planChange(NOW) === 0 && per(L.tokensPerUnit('five_hour', NOW)) === 0.26, 'Pro only: no change, 0.26 M/%', String(per(L.tokensPerUnit('five_hour', NOW))));
+
+clear(); tokens = 0;
+for (let i = 4; i >= 1; i--) window5(ending(i), 0.6, 1.34 * M);
+ok(L.planChange(NOW) === 0 && per(L.tokensPerUnit('five_hour', NOW)) === 1.34, 'Max only: 1.34 M/%');
+
+clear(); tokens = 0;
+for (let i = 5; i >= 4; i--) window5(ending(i), 0.6, 0.26 * M);
+for (let i = 3; i >= 1; i--) window5(ending(i), 0.6, 1.34 * M);
+ok(L.planChange(NOW) === ending(3) - 5 * H && per(L.tokensPerUnit('five_hour', NOW)) === 1.34, 'mixed: upward jump found, only Max counts', String(per(L.tokensPerUnit('five_hour', NOW))));
+
+clear(); tokens = 0;
+for (let i = 5; i >= 4; i--) window5(ending(i), 0.6, 1.34 * M);
+for (let i = 3; i >= 1; i--) window5(ending(i), 0.6, 0.26 * M);
+ok(L.planChange(NOW) === ending(3) - 5 * H && per(L.tokensPerUnit('five_hour', NOW)) === 0.26, 'downgrade: downward jump found');
+
+clear(); tokens = 0;
+for (let i = 5; i >= 3; i--) window5(ending(i), 0.6, 0.26 * M);
+window5(ending(2), 0.02, 3 * M); // noise: 2% window with a wild ratio
+window5(ending(1), 0.6, 0.26 * M);
+ok(L.planChange(NOW) === 0, 'noise window of 2% is ignored (no jump)');
+
+clear(); tokens = 0;
+for (let i = 4; i >= 1; i--) window5(ending(i), 0.6, 0.26 * M);
+// limits.since is read once at start: check it in a child process on the same database (env = the override layer).
+const since = (value) => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e',
+  `const L = await import(${JSON.stringify(new URL('../lib/limit.js', import.meta.url).href)}); console.log(JSON.stringify([L.planChange(${NOW}), L.tokensPerUnit('five_hour', ${NOW})]))`],
+  { env: { ...process.env, STEWARD_LIMIT_SINCE: value }, encoding: 'utf8' }));
+const [pc, tpu] = since(new Date(ending(2) - 5 * H).toISOString());
+ok(pc === ending(2) - 5 * H && per(tpu) === 0.26, 'override limits.since (env STEWARD_LIMIT_SINCE) is used');
+ok(since('nonsense')[0] === 0, 'invalid override is not applied');
+
+// seven_day: change in the middle of the week; only steps after it, none over a week reset
+clear(); tokens = 0;
+for (let i = 4; i >= 3; i--) window5(ending(i), 0.6, 0.26 * M);
+for (let i = 2; i >= 1; i--) window5(ending(i), 0.6, 1.34 * M);
+const change = L.planChange(NOW), wk = NOW + 3 * 24 * H;
+add('seven_day', change - 10 * H, 0.10, wk, 1000 * M); add('seven_day', change - 5 * H, 0.18, wk, 1000 * M + 8 * 0.26 * M * 100 / 100 * 100); // before the change: must not count
+add('seven_day', change, 0.20, wk, 5000 * M);
+add('seven_day', change + 4 * H, 0.22, wk, 5000 * M + 2 * 20 * M);
+add('seven_day', change + 8 * H, 0.25, wk, 5000 * M + 5 * 20 * M);
+ok(per(L.tokensPerUnit('seven_day', NOW)) === 20, 'seven_day: only steps after the change, 20 M/%', String(per(L.tokensPerUnit('seven_day', NOW))));
+// week reset inside the series: util falls back and reset differs -> that step is skipped, no negative delta
+add('seven_day', change + 9 * H, 0.01, wk + 7 * 24 * H, 5000 * M + 5 * 20 * M + 1 * M);
+add('seven_day', change + 10 * H, 0.05, wk + 7 * 24 * H, 5000 * M + 5 * 20 * M + 1 * M + 4 * 20 * M);
+const after = L.tokensPerUnit('seven_day', NOW);
+ok(per(after) === 20, 'seven_day: week reset step skipped', String(per(after)));
+clear(); add('seven_day', change, 0.20, wk, 1); add('seven_day', change + H, 0.205, wk, 100);
+ok(L.tokensPerUnit('seven_day', NOW) === null, 'seven_day: reset in the data, too little left gives null');
+
+clear(); tokens = 0;
+ok(L.tokensPerUnit('five_hour', NOW) === null && L.tokensPerUnit('seven_day', NOW) === null && L.planChange(NOW) === 0, 'no data: null as before');
+add('five_hour', NOW - H, 0.10, NOW + 4 * H, 0); add('five_hour', NOW - 1000, 0.101, NOW + 4 * H, 1000);
+ok(L.tokensPerUnit('five_hour', NOW) === null, 'too little data: null');
+
+console.log(`${good} OK, ${bad} FAIL`);
+process.exit(bad ? 1 : 0);

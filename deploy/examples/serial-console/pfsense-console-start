@@ -1,0 +1,52 @@
+#!/bin/bash
+# /usr/local/sbin/pfsense-console-start (root:root 0755), optional example. Used by pfsense-console.service.
+#   pfsense-console-start perms    (root, ExecStartPre=+) serial port group dialout, mode 0660. A udev rule does not
+#                                  work in an unprivileged container without udevd. Lasting alternative on
+#                                  the Proxmox host: pct set <ct> -dev0 /dev/ttyUSB0,gid=20,mode=0660.
+#   pfsense-console-start session  (steward) create the tmux session pfsense-console if it is missing
+#   pfsense-console-start run      (inside the session) serial terminal (screen), reopened 5 s after it closes
+#   pfsense-console-start stop     (steward, ExecStop) quit screen and the tmux session; screen must not stay behind
+#                                  detached (with autodetach on it keeps the port open after a hangup)
+# Port and speed: PFSENSE_SERIAL (default /dev/ttyUSB0), PFSENSE_BAUD (default 115200).
+set -eu
+DEV=${PFSENSE_SERIAL:-/dev/ttyUSB0}
+BAUD=${PFSENSE_BAUD:-115200}
+SESSION=pfsense-console
+SCREEN_NAME=pfsense-serial
+RC=${TMUX_TMPDIR:-/var/lib/steward}/pfsense-console.screenrc
+case $BAUD in ''|*[!0-9]*) echo "bad PFSENSE_BAUD" >&2; exit 2;; esac
+case "${1-}" in
+perms)
+  case $DEV in /dev/*) ;; *) echo "PFSENSE_SERIAL must be under /dev" >&2; exit 2;; esac
+  R=$(readlink -f -- "$DEV" 2>/dev/null || true)
+  if [ -z "$R" ] || [ ! -c "$R" ]; then echo "$DEV: no character device (yet); the session waits for it"; exit 0; fi
+  case $R in /dev/*) ;; *) echo "$DEV resolves outside /dev" >&2; exit 2;; esac
+  getent group dialout >/dev/null || { echo "no group dialout" >&2; exit 1; }
+  chgrp dialout -- "$R" && chmod 0660 -- "$R" || echo "WARNING: could not change $R; use the pct option above" >&2
+  echo "$R: $(stat -c '%U:%G %a' -- "$R")"
+  ;;
+session)
+  tmux has-session -t "=$SESSION" 2>/dev/null && exit 0
+  tmux new-session -d -s "$SESSION" -x 200 -y 50 -e "PFSENSE_SERIAL=$DEV" -e "PFSENSE_BAUD=$BAUD" "exec $0 run"
+  ;;
+run)
+  while :; do
+    screen -S "$SCREEN_NAME" -X quit >/dev/null 2>&1 || true
+    pkill -u "$(id -u)" -f "^SCREEN .*$DEV( |\$)" 2>/dev/null || true  # a detached screen on this port (older start)
+    if [ -c "$(readlink -f -- "$DEV" 2>/dev/null || echo none)" ] && [ -r "$DEV" ] && [ -w "$DEV" ]; then
+      printf 'autodetach off\nstartup_message off\n' > "$RC"
+      SYSSCREENRC=/dev/null screen -c "$RC" -S "$SCREEN_NAME" "$DEV" "$BAUD" || true
+      echo "[pfsense-console] serial terminal closed; reopening in 5 s"
+    else
+      echo "[pfsense-console] $DEV missing or not readable/writable for $(id -un) ($(id -Gn)); retry in 5 s"
+    fi
+    sleep 5
+  done
+  ;;
+stop)
+  tmux kill-session -t "=$SESSION" 2>/dev/null || true
+  screen -S "$SCREEN_NAME" -X quit >/dev/null 2>&1 || true
+  sleep 0.5; pkill -u "$(id -u)" -f "^SCREEN .*$DEV( |\$)" 2>/dev/null || true
+  ;;
+*) echo "usage: $0 perms|session|run|stop" >&2; exit 2;;
+esac

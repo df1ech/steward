@@ -1,0 +1,242 @@
+<p>Steward can warn you when a chat is ready or needs you, and it can start work by itself. This chapter explains notifications on your devices and through other services, the marks inside Steward, scheduled tasks, and keys that let other systems start a chat.</p>
+<aside class="box admin"><p class="box-title">Administrators only</p><p>The <strong>Notifications</strong> and <strong>Scheduling</strong> tabs are part of <strong>Settings</strong>, which only the <code>admin</code> role can open. A <code>user</code> gets no notifications on their devices, but does have the bell and the marks in the chat list.</p>
+</aside>
+<h2 id="notifications-on-your-devices"><span class="num">9.1</span> Notifications on your devices</h2>
+<p>A notification reaches your phone or computer through the push service of the browser maker, also when Steward is closed. You turn it on separately on every device.</p>
+<p>Open ☰, <strong>Settings</strong>, <strong>Notifications</strong>.</p>
+<figure class="desk" id="figure-9-1"><a class="zoom" href="/help/img/4124aa70fb1938b0/09a-notifications/off.webp"><img src="/help/img/4124aa70fb1938b0/09a-notifications/off.webp" alt="The Notifications tab on a device that has not been turned on yet." width="1041" height="743" loading="lazy"></a><figcaption><b>Figure 9.1</b> The Notifications tab on a device that has not been turned on yet.</figcaption></figure>
+<ol>
+<li><strong>When to notify</strong>: counts for all devices together.</li>
+<li>The state of the device you are using now, and the number of devices with notifications.</li>
+<li><strong>Turn on notifications on this device</strong>.</li>
+<li><strong>Test notification</strong>.</li>
+<li>The devices that receive notifications.</li>
+</ol>
+<h3 id="turning-notifications-on">Turning notifications on</h3>
+<p><strong>On Android or a computer</strong></p>
+<ol>
+<li>Open Steward on that device in the browser, or in the installed app.</li>
+<li>Go to <strong>Settings</strong>, <strong>Notifications</strong> and choose <strong>Turn on notifications on this device</strong>.</li>
+<li>Allow notifications when the browser asks.</li>
+<li>Choose <strong>Test notification</strong> to check.</li>
+</ol>
+<p><strong>On an iPhone or iPad</strong></p>
+<ol>
+<li>Open Steward in Safari, and use Share and <strong>Add to Home Screen</strong>. Notifications work only in the installed app.</li>
+<li>Open Steward from its new icon.</li>
+<li>Follow steps 2 to 4 above.</li>
+</ol>
+<p>The state then reads <strong>Notifications are ON on this device.</strong> The button changes to <strong>Turn off notifications on this device</strong>.</p>
+<figure class="desk" id="figure-9-2"><a class="zoom" href="/help/img/7e79ea6f02758e02/09a-notifications/on.webp"><img src="/help/img/7e79ea6f02758e02/09a-notifications/on.webp" alt="Notifications are on for this device." width="1005" height="131" loading="lazy"></a><figcaption><b>Figure 9.2</b> Notifications are on for this device.</figcaption></figure>
+<div class="table c2"><table><thead><tr><th>Message</th><th>What to do</th></tr></thead><tbody><tr><td><strong>This browser cannot receive notifications.</strong></td><td>Use another browser. On an iPhone or iPad, open the installed app instead of a browser tab.</td></tr><tr><td><strong>The browser blocks notifications for this site: allow them in the browser&#39;s site settings.</strong></td><td>Notifications were refused earlier. Allow them in the site settings of the browser and reload the page.</td></tr><tr><td><strong>Permission for notifications was not granted.</strong></td><td>You closed or refused the browser&#39;s question. Try again.</td></tr></tbody></table></div>
+<figure class="desk" id="figure-9-3"><a class="zoom" href="/help/img/cd5ce19b16509346/09a-notifications/blocked.webp"><img src="/help/img/cd5ce19b16509346/09a-notifications/blocked.webp" alt="The browser blocks notifications for Steward." width="1005" height="164" loading="lazy"></a><figcaption><b>Figure 9.3</b> The browser blocks notifications for Steward.</figcaption></figure>
+<aside class="box note"><p class="box-title">Note</p><p>Logging out does not turn notifications off. Do that with the button on the device, before you give the device away.</p>
+</aside>
+<h3 id="when-to-notify">When to notify</h3>
+<div class="table c2"><table><thead><tr><th>Choice</th><th>Effect</th></tr></thead><tbody><tr><td><strong>Only when you are not actively using that chat</strong></td><td>The default. If you have the chat on screen and used the keyboard, mouse or touch screen in the last 30 seconds, the notification waits.</td></tr><tr><td><strong>Always</strong></td><td>Every notification is sent at once.</td></tr><tr><td><strong>Never</strong></td><td>No notifications to devices or other channels.</td></tr></tbody></table></div>
+<p>A waiting notification is checked again after two minutes. It is dropped if you have answered the question or seen the answer by then. It is sent if you have stopped using the chat, and after five minutes in any case.</p>
+<h3 id="what-you-are-notified-about">What you are notified about</h3>
+<div class="table c2"><table><thead><tr><th>Title</th><th>When</th></tr></thead><tbody><tr><td><strong>Permission needed: …</strong></td><td>Claude wants to do something that needs your permission. The text names the machine and the action.</td></tr><tr><td><strong>Question from Claude: …</strong></td><td>Claude asks you a question.</td></tr><tr><td><strong>Plan ready: …</strong></td><td>A plan is waiting for your approval.</td></tr><tr><td><strong>Done: …</strong></td><td>A chat has finished, with the first words of the answer.</td></tr><tr><td><strong>Scheduled task done: …</strong></td><td>The same, for a scheduled task.</td></tr><tr><td><strong>Context full: …</strong> or <strong>Handoff suggestion: …</strong></td><td>The conversation has passed the When-full threshold.</td></tr><tr><td><strong>Error: …</strong></td><td>A turn broke off with an error.</td></tr><tr><td><strong>⏰ …</strong></td><td>A reminder, or a scheduled task that was missed.</td></tr></tbody></table></div>
+<p>Notifications also report a message that could not be sent later, a work plan item that has been waiting for too long, a changed version of Claude Code, and serious new findings of the dependency scan.</p>
+<p>The notifications go to every device in the list and cover the chats of <strong>all</strong> users. They show part of the answer or action on the lock screen; known secrets are masked. If that is too much, set your device to hide notification contents on the lock screen.</p>
+<p>Tapping a notification opens its chat. When you answer the question or open the chat elsewhere, Steward removes the notification from your other devices. A device that is offline misses a notification after ten minutes, or after an hour if it is urgent, such as a question or an error.</p>
+<h3 id="answering-from-a-notification">Answering from a notification</h3>
+<p>Some permission requests have the buttons <strong>Deny</strong> and <strong>Allow once</strong> in the notification. <strong>Allow once</strong> never makes a rule. A short message confirms the answer:</p>
+<div class="table c2"><table><thead><tr><th>Message</th><th>Meaning</th></tr></thead><tbody><tr><td><strong>Allowed from the notification</strong> / <strong>Denied from the notification</strong></td><td>Your answer has been carried out.</td></tr><tr><td><strong>This question was already answered.</strong></td><td>Someone answered it elsewhere.</td></tr><tr><td><strong>Could not answer from the notification: tap to open Steward.</strong></td><td>You are logged out or offline, for example. Steward opens at the question.</td></tr></tbody></table></div>
+<p>The buttons appear only if all of these are true:</p>
+<ul>
+<li>the action only reads, on a known machine, so in practice the chat is on <strong>Strict</strong>;</li>
+<li>the whole action fits in the notification: one line of at most 200 characters, without a secret;</li>
+<li>you are logged in on that device and it does not have the lock <strong><a class="ref" href="/help/settings#passkey-for-every-new-window">Passkey for every new window</a></strong>; with the default setting that means a phone;</li>
+<li>the browser supports buttons in notifications.</li>
+</ul>
+<p>In all other cases, tap the notification and answer in the chat.</p>
+<h3 id="testing-and-checking-devices">Testing and checking devices</h3>
+<p><strong>Test notification</strong> sends a test to <strong>all</strong> devices with notifications, whatever you chose under <strong>When to notify</strong>.</p>
+<p>Each device in the list shows <strong>phone</strong> or <strong>computer</strong> with the date on which you turned it on, the last characters of its address, and <strong>Last delivered</strong>. <strong>Last failure</strong> with a reason appears when the most recent attempt failed. A device that has withdrawn its permission disappears from the list after the next attempt. You can turn a device off only on the device itself.</p>
+<div class="phone-sec"><div class="phone-text"><h3 id="notifications-on-your-devices-on-the-phone" class="phone-head">On the phone</h3>
+<p>Swipe the tab bar to <strong>Notifications</strong>. The buttons sit below each other, above the list of devices. Install Steward as an app first if you want to use the app icon and its <a class="ref" href="#the-bell-and-the-marks-in-steward">number</a>.</p>
+
+</div><figure class="phone" id="figure-9-4"><a class="zoom" href="/help/img/949d0487b25988e0/09a-notifications/phone-notifications.webp"><img src="/help/img/949d0487b25988e0/09a-notifications/phone-notifications.webp" alt="The Notifications tab on a phone that receives notifications." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 9.4</b> The Notifications tab on a phone that receives notifications.</figcaption></figure></div>
+<h2 id="other-channels"><span class="num">9.2</span> Other channels</h2>
+<p>Besides your devices, Steward can send notifications to ntfy, Telegram, Gotify, or your own system through a <em>webhook</em> (a message to a web address).</p>
+<figure class="desk" id="figure-9-5"><a class="zoom" href="/help/img/28aa79ed8748a915/09a-notifications/channels.webp"><img src="/help/img/28aa79ed8748a915/09a-notifications/channels.webp" alt="Three channels; the first shows the result of a dry run." width="1041" height="1118" loading="lazy"></a><figcaption><b>Figure 9.5</b> Three channels; the first shows the result of a dry run.</figcaption></figure>
+<ol>
+<li><strong>Send test</strong> sends a real test message. The answer is <strong>Test sent.</strong> or <strong>Not sent:</strong> with the reason.</li>
+<li><strong>Dry run</strong> sends nothing, but shows what would be sent.</li>
+<li>The result. Secrets are shown as <code>***</code>.</li>
+</ol>
+<p>Each channel shows its name, its type and <strong>on</strong> or <strong>off</strong>, followed by <strong>Events:</strong> with the kinds it receives. <strong>Not ready:</strong> names what is missing, for example a credential. <strong>Last delivered</strong> and <strong>Last failure</strong> count from the last start of Steward.</p>
+<h3 id="what-a-channel-receives">What a channel receives</h3>
+<p>These services are often run by others. They therefore get only the kind of event, the machine name and a link to the chat, never the question, answer or command. The administrator can add the title of the chat with <code>include_title = true</code>.</p>
+<p>Channels follow the choice under <strong>When to notify</strong>. They know four kinds: <code>permission</code>, <code>plan</code>, <code>error</code> and <code>done</code>. Reminders and missed tasks do not go to these channels.</p>
+<h3 id="setting-up-a-channel">Setting up a channel</h3>
+<p>Channels are set up in the configuration file, not on this page:</p>
+<pre><code class="lang-toml">[notify.channels.phone]
+enabled = true
+preset = &quot;ntfy&quot;          # ntfy, telegram, gotify or json-webhook
+url = &quot;https://ntfy.example.lan/steward&quot;
+credential = &quot;ntfy-token&quot;
+kinds = [&quot;permission&quot;, &quot;plan&quot;, &quot;error&quot;]   # the default; &quot;done&quot; is also possible</code></pre>
+<div class="table c2"><table><thead><tr><th>Type</th><th>Needs</th></tr></thead><tbody><tr><td class="key"><code>ntfy</code></td><td><code>url</code> with the topic; <code>credential</code> only for a protected topic</td></tr><tr><td class="key"><code>telegram</code></td><td><code>chat_id</code> and <code>credential</code> (the bot token); no <code>url</code></td></tr><tr><td class="key"><code>gotify</code></td><td><code>url</code> of the server and <code>credential</code> (the application token)</td></tr><tr><td class="key"><code>json-webhook</code></td><td><code>url</code> and <code>credential</code> (the signing key)</td></tr></tbody></table></div>
+<p><code>credential</code> is the name of a file with the secret; the secret itself never goes into the configuration file. An address must start with <code>https://</code>, unless you set <code>allow_insecure = true</code>. The webhook is signed according to Standard Webhooks, with the headers <code>webhook-id</code>, <code>webhook-timestamp</code> and <code>webhook-signature</code>. If sending fails for a temporary reason, Steward tries again after 10 seconds and after another minute. See <a class="ref" href="/help/configuration-reference">Configuration reference</a>.</p>
+<p>Without channels you read <strong>No notification channels configured (steward.toml, [notify.channels.&lt;id&gt;]).</strong></p>
+<h3 id="home-assistant">Home Assistant</h3>
+<p>Steward can also call a script in Home Assistant, which can pass the message on to a phone or speaker. This is set up under <code>[notify.ha]</code> in the configuration file and does not appear on this page. It is used for:</p>
+<ul>
+<li>the result of each scheduled task, and each reminder;</li>
+<li>progress and problems of work plans that run unattended;</li>
+<li>security warnings, for example when permissions were changed outside Steward.</li>
+</ul>
+<p>The script receives <code>title</code>, <code>text</code> (at most 900 characters) and <code>feature</code>. Known secrets are masked, but the text <strong>does</strong> contain Claude&#39;s answer. The choice under <strong>When to notify</strong> does not affect Home Assistant.</p>
+<div class="phone-sec"><div class="phone-text"><h3 id="other-channels-on-the-phone" class="phone-head">On the phone</h3>
+<p>The channels are below the list of devices, with the same buttons. A dry run is easier to read on a computer.</p>
+
+</div><figure class="phone" id="figure-9-6"><a class="zoom" href="/help/img/7185db0bf8414527/09a-notifications/phone-channels.webp"><img src="/help/img/7185db0bf8414527/09a-notifications/phone-channels.webp" alt="Devices and other channels on the phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 9.6</b> Devices and other channels on the phone.</figcaption></figure></div>
+<h2 id="the-bell-and-the-marks-in-steward"><span class="num">9.3</span> The bell and the marks in Steward</h2>
+<p>Steward also shows inside the app what needs your attention. This works for every role; a <code>user</code> sees only their own chats. Steward itself plays no sounds. Whether a notification makes a sound is up to your device.</p>
+<figure class="desk" id="figure-9-7"><a class="zoom" href="/help/img/9f9167fb1712d857/09a-notifications/marks.webp"><img src="/help/img/9f9167fb1712d857/09a-notifications/marks.webp" alt="A chat with news and the bell with one waiting question." width="1920" height="1200" loading="lazy"></a><figcaption><b>Figure 9.7</b> A chat with news and the bell with one waiting question.</figcaption></figure>
+<ol>
+<li>A bold title with a coloured dot: this chat has news you have not seen. Opening the chat removes the mark. A work plan chat also shows how many of its subchats have news.</li>
+<li>The bell 🔔 with the number of questions waiting for you. On the chat page it appears at the right edge when something is waiting; on other pages it is next to ☰. A chat that is waiting also has its own bell at the top.</li>
+</ol>
+<p>Click the bell to open <strong>Waiting for you</strong>:</p>
+<figure class="desk small" id="figure-9-8"><a class="zoom" href="/help/img/f8e26462fd9d81bb/09a-notifications/bell.webp"><img src="/help/img/f8e26462fd9d81bb/09a-notifications/bell.webp" alt="The list behind the bell." width="786" height="413" loading="lazy"></a><figcaption><b>Figure 9.8</b> The list behind the bell.</figcaption></figure>
+<div class="table c2"><table><thead><tr><th>Item</th><th>Buttons</th></tr></thead><tbody><tr><td>Permission request or plan</td><td><strong>✅ Allow</strong> (this once) and <strong>⛔ Deny</strong>. If the action is too long to show in full, <strong>Allow</strong> is missing; open the chat. A question from Claude can only be denied here.</td></tr><tr><td>Full context</td><td><strong>🤝 Make handoff</strong>, <strong>🗜 Compact</strong>, <strong>➡ Continue this time</strong>, <strong>⏱ Postpone +60k</strong> and <strong>🚫 Ignore</strong></td></tr></tbody></table></div>
+<p><strong>Open chat →</strong> (or <strong>Open sub-chat →</strong>) goes to the chat. ✕, <kbd>Esc</kbd> or a click beside the list closes it. <strong>✅ Allow</strong> works only with a mouse click or tap, not with the keyboard. When nothing is waiting, you read <strong>Nothing is waiting for you.</strong></p>
+<h3 id="the-number-on-the-app-icon">The number on the app icon</h3>
+<p>The tab title starts with a number, such as <strong>(3) Steward</strong>: the questions waiting for you plus the chats with news. If you installed Steward as an app and the device supports it, the same number is on the app icon. When a notification arrives while the app is closed, the icon shows the number of Steward notifications on that device.</p>
+<div class="phone-sec"><div class="phone-text"><h3 id="the-bell-and-the-marks-in-steward-on-the-phone" class="phone-head">On the phone</h3>
+<p>In a chat, only the bell of that chat is shown, because the general bell would cover the text. On the other pages the general bell is next to ☰. The list fills the width of the screen.</p>
+
+</div><figure class="phone" id="figure-9-9"><a class="zoom" href="/help/img/2d6f25e356d0c82e/09a-notifications/phone-bell.webp"><img src="/help/img/2d6f25e356d0c82e/09a-notifications/phone-bell.webp" alt="Waiting for you, opened from the Work plans page on the phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 9.9</b> Waiting for you, opened from the Work plans page on the phone.</figcaption></figure></div>
+<h2 id="scheduled-tasks"><span class="num">9.4</span> Scheduled tasks</h2>
+<p>A scheduled task gives Claude an assignment at a set time, in a new chat with ⏰ in its title. Examples are a network check every morning or a report every Sunday. It can also be a simple reminder.</p>
+<p>Open <strong>Settings</strong>, <strong>Scheduling</strong>. All times are in the time zone shown there, which the administrator sets in the configuration.</p>
+<figure class="desk" id="figure-9-10"><a class="zoom" href="/help/img/0410915964704713/09b-scheduling/tasks.webp"><img src="/help/img/0410915964704713/09b-scheduling/tasks.webp" alt="The list of scheduled tasks." width="1041" height="1035" loading="lazy"></a><figcaption><b>Figure 9.10</b> The list of scheduled tasks.</figcaption></figure>
+<ol>
+<li><strong>Run now</strong> starts the task at once and opens the chat, also if the task is off. For a reminder you read <strong>Reminder sent.</strong></li>
+<li><strong>Edit</strong> opens the form.</li>
+<li><strong>Turn off</strong> pauses the task; <strong>Turn on</strong> resumes it.</li>
+<li><strong>Delete</strong> removes the task after confirmation. Chats that it made remain.</li>
+<li><strong>last chat</strong> opens the chat of the last run.</li>
+<li><strong>+ Scheduled task</strong> opens an empty form.</li>
+</ol>
+<p>Each card shows the name, the schedule, the permission level, <strong>off</strong> if it is paused, the last run and the assignment. Everyone with the <code>admin</code> role sees and manages the same list.</p>
+<h3 id="making-a-task">Making a task</h3>
+<figure class="desk" id="figure-9-11"><a class="zoom" href="/help/img/919a7e4d6005aa50/09b-scheduling/form.webp"><img src="/help/img/919a7e4d6005aa50/09b-scheduling/form.webp" alt="The form for a scheduled task." width="1041" height="1637" loading="lazy"></a><figcaption><b>Figure 9.11</b> The form for a scheduled task.</figcaption></figure>
+<ol>
+<li><strong>Template</strong> fills in the form for you; see below.</li>
+<li><strong>Name</strong>: at most 60 characters.</li>
+<li><strong>Task for Claude</strong>: what Claude has to do, at most 8,000 characters. Claude knows nothing of earlier runs or other chats, so write everything it needs.</li>
+<li><strong>When</strong>: the kind of schedule.</li>
+<li><strong>Time</strong>, for tasks on set days.</li>
+<li>The days on which the task runs; at least one.</li>
+<li><strong>Permission</strong>: <strong>Reading free</strong> (the default), <strong>Strict</strong> or <strong>Plan first</strong>.</li>
+<li><strong>Model</strong>: <strong>Model: default</strong>, <strong>Model: auto</strong> or a Claude model. The local model cannot be used.</li>
+<li><strong>Effort</strong>: how much Claude thinks before it answers, from <strong>low</strong> to <strong>maximum</strong>, or <strong>Effort: default</strong>.</li>
+<li><strong>Quiet when nothing needs attention</strong>: see below.</li>
+<li><strong>Reminder only: a notification, no chat</strong>: see below.</li>
+<li><strong>Active</strong>: clear it to save the task without running it.</li>
+<li><strong>Cancel</strong> closes the form without saving.</li>
+<li><strong>Save</strong> stores the task. You read <strong>Scheduled task saved.</strong></li>
+</ol>
+<p><strong>When</strong> has three kinds:</p>
+<div class="table c3"><table><thead><tr><th>Choice</th><th>Extra fields</th><th>Runs</th></tr></thead><tbody><tr><td><strong>On set days, at a set time</strong></td><td><strong>Time</strong> and the days</td><td>On each chosen day at that time</td></tr><tr><td><strong>Every so many hours</strong></td><td><strong>Every … hours</strong>, 1 to 168; 24 by default</td><td>For the first time that many hours after you made it, then that long after each run</td></tr><tr><td><strong>Once, at a set moment</strong></td><td><strong>Moment</strong>, at most a year ahead</td><td>Once; then it turns itself off</td></tr></tbody></table></div>
+<figure class="desk" id="figure-9-12"><a class="zoom" href="/help/img/86cffbb4cd6ff48d/09b-scheduling/form-once.webp"><img src="/help/img/86cffbb4cd6ff48d/09b-scheduling/form-once.webp" alt="A task that runs once has a date and time." width="1002" height="272" loading="lazy"></a><figcaption><b>Figure 9.12</b> A task that runs once has a date and time.</figcaption></figure>
+<p>To use a one-time task again, edit it and choose a new moment. <strong>Run now</strong> before the moment is only a trial: the task still runs at its own time.</p>
+<h3 id="templates">Templates</h3>
+<ul>
+<li><strong>Weekly health report</strong>: Sundays at 09:00, on <strong>Reading free</strong>. Claude checks backups, disks, updates, certificates, disk space and monitoring, and changes nothing.</li>
+<li><strong>Nightly memory tidy-up</strong>: every night at 03:15, on <strong>Plan first</strong>, and quiet. Claude looks for duplicate and contradictory memory notes and proposes changes. This template leaves <strong>Active</strong> off, so that you can read it first.</li>
+</ul>
+<p>A template only fills in the form; nothing is saved until you choose <strong>Save</strong>.</p>
+<h3 id="permissions-without-you">Permissions without you</h3>
+<p>Nobody is watching when a task runs, so <strong>Everything free</strong> is not possible. With <strong>Strict</strong>, and with <strong>Reading free</strong> for anything more than reading, Claude stops at a question and you get a notification. The chat waits for your answer. With <strong>Plan first</strong> Claude looks around and presents a plan for your approval.</p>
+<aside class="box warning"><p class="box-title">Warning</p><p><a class="ref" href="/help/settings#fixed-rules">Fixed rules</a> also count in scheduled tasks. On those machines Claude can make changes without asking.</p>
+</aside>
+<h3 id="quiet-tasks-and-reminders">Quiet tasks and reminders</h3>
+<p><strong>Quiet when nothing needs attention</strong> is useful for daily checks. If Claude finds nothing, the chat goes straight to the archive and you get no notification. Otherwise you are notified as usual.</p>
+<p><strong>Reminder only: a notification, no chat</strong> sends the text of the task as a notification to your devices, and to Home Assistant if that is set up. Claude is not used, so level, model and effort have no effect. If <strong>When to notify</strong> is on <strong>Never</strong>, the reminder does not reach your devices.</p>
+<h3 id="missed-and-overlapping-runs">Missed and overlapping runs</h3>
+<div class="table c2"><table><thead><tr><th>Situation</th><th>What happens</th></tr></thead><tbody><tr><td>Steward was off at the time of a task on set days</td><td>The run is not made up for. After the start you get one notification about the missed run.</td></tr><tr><td>Steward was off at the time of a one-time task</td><td>It runs as soon as Steward is back.</td></tr><tr><td>An interval passed while Steward was off</td><td>It runs once as soon as Steward is back.</td></tr><tr><td>The previous run is still busy or waiting for you</td><td>The run is skipped; a one-time task waits until the previous one is ready. <strong>Run now</strong> answers <strong>The previous run of this task is still busy.</strong></td></tr></tbody></table></div>
+<p>A task that is waiting for your permission therefore blocks its next runs. Starts, skipped runs and errors are in the history on the <a class="ref" href="/help/status-and-usage">Status page</a>.</p>
+<h3 id="scheduled-tasks-on-the-phone" class="phone-head">On the phone</h3>
+<p>Swipe the tab bar to <strong>Scheduling</strong>. Each task is a card with the same buttons. The form has one field per line; the tick boxes, <strong>Cancel</strong> and <strong>Save</strong> are at the end.</p>
+<figure class="phone" id="figure-9-13"><a class="zoom" href="/help/img/9e29f2fe6fc337e2/09b-scheduling/phone-tasks.webp"><img src="/help/img/9e29f2fe6fc337e2/09b-scheduling/phone-tasks.webp" alt="Scheduled tasks on the phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 9.13</b> Scheduled tasks on the phone.</figcaption></figure>
+<div class="images n2"><figure class="phone" id="figure-9-14"><a class="zoom" href="/help/img/2f9f9d312afaefce/09b-scheduling/phone-form.webp"><img src="/help/img/2f9f9d312afaefce/09b-scheduling/phone-form.webp" alt="The form on the phone, filled in by a template." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 9.14</b> The form on the phone, filled in by a template.</figcaption></figure><figure class="phone" id="figure-9-15"><a class="zoom" href="/help/img/6e048e8f3f74e98a/09b-scheduling/phone-form-2.webp"><img src="/help/img/6e048e8f3f74e98a/09b-scheduling/phone-form-2.webp" alt="The end of the form with the tick boxes and Save." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 9.15</b> The end of the form with the tick boxes and Save.</figcaption></figure></div>
+<h2 id="letting-claude-propose-a-task"><span class="num">9.5</span> Letting Claude propose a task</h2>
+<p>You do not have to use the form. Ask in a chat, for example &quot;Check my network every morning on weekdays&quot; or &quot;Remind me on Friday at 10:00 to renew the certificate&quot;. Claude prepares the task and shows it as a card.</p>
+<figure class="desk" id="figure-9-16"><a class="zoom" href="/help/img/0d4afdd053cee4f0/09b-scheduling/proposal.webp"><img src="/help/img/0d4afdd053cee4f0/09b-scheduling/proposal.webp" alt="Claude proposes a scheduled task in the chat." width="1326" height="476" loading="lazy"></a><figcaption><b>Figure 9.16</b> Claude proposes a scheduled task in the chat.</figcaption></figure>
+<p>The card shows exactly what will be saved: name, schedule, level, any model and effort, and the assignment. Read the assignment, then choose:</p>
+<div class="table c2"><table><thead><tr><th>Button</th><th>What it does</th></tr></thead><tbody><tr><td><strong>💾 Save scheduled task</strong></td><td>Saves the task, switched on. The card then reads <strong>Saved as a scheduled task.</strong></td></tr><tr><td><strong>Dismiss</strong></td><td>Saves nothing. The card reads <strong>Proposal dismissed.</strong></td></tr></tbody></table></div>
+<p>Claude cannot create or start a task without your confirmation. The same limits count as in the form. If a proposal can no longer be saved, for example because its moment has passed, the card says <strong>Cannot be saved:</strong> with the reason. A chat can have at most five unanswered proposals. To change a proposal, ask Claude for a new one, or save it and edit it under <strong>Scheduling</strong>.</p>
+<aside class="box admin"><p class="box-title">Administrators only</p><p>In the chat of a <code>user</code> the card reads <strong>Only an admin can save scheduled tasks.</strong></p>
+</aside>
+<div class="phone-sec"><div class="phone-text"><h3 id="letting-claude-propose-a-task-on-the-phone" class="phone-head">On the phone</h3>
+<p>The card is in the conversation, with the buttons at the right.</p>
+
+</div><figure class="phone" id="figure-9-17"><a class="zoom" href="/help/img/3aa2d2368332af5c/09b-scheduling/phone-proposal.webp"><img src="/help/img/3aa2d2368332af5c/09b-scheduling/phone-proposal.webp" alt="A proposed task on the phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 9.17</b> A proposed task on the phone.</figcaption></figure></div>
+<h2 id="api-keys-for-other-systems"><span class="num">9.6</span> API keys for other systems</h2>
+<p>An <em>API key</em> is a long password for a program. With it, a monitoring system, a home automation system or a script can start a scheduled task or ask Claude a question. The keys are at the bottom of the <strong>Scheduling</strong> tab.</p>
+<p>They are off by default. The page then says so, and an administrator turns them on in the configuration file:</p>
+<pre><code class="lang-toml">[api_keys]
+enabled = true
+rate_per_minute = 30   # calls per key per minute; this is the default</code></pre>
+<h3 id="creating-and-revoking-a-key">Creating and revoking a key</h3>
+<figure class="desk" id="figure-9-18"><a class="zoom" href="/help/img/150f6a1aaa7e34da/09b-scheduling/keys.webp"><img src="/help/img/150f6a1aaa7e34da/09b-scheduling/keys.webp" alt="The list of API keys and the form for a new one." width="1041" height="1106" loading="lazy"></a><figcaption><b>Figure 9.18</b> The list of API keys and the form for a new one.</figcaption></figure>
+<ol>
+<li><strong>Revoke</strong> ends a key after confirmation. Programs that use it are refused at once. Chats it already started go on.</li>
+<li><strong>Name</strong>: at most 60 characters, for example the system that uses it.</li>
+<li><strong>Runs as user</strong>: the owner of the chats that the key starts.</li>
+<li><strong>May open a chat with a question</strong>: needed for the <code>steward-ask</code> command.</li>
+<li><strong>Highest level</strong>: the highest permission level of such a chat, <strong>Reading free</strong> or <strong>Strict</strong>.</li>
+<li>The scheduled tasks that the key may start. Tasks on <strong>Plan first</strong> are not in the list.</li>
+<li><strong>Create key</strong>.</li>
+</ol>
+<p>A key needs at least one task or the right to open a chat. After <strong>Create key</strong> the key appears once:</p>
+<figure class="desk" id="figure-9-19"><a class="zoom" href="/help/img/19a441d0645e944a/09b-scheduling/key-shown.webp"><img src="/help/img/19a441d0645e944a/09b-scheduling/key-shown.webp" alt="A new key is shown only once." width="1041" height="267" loading="lazy"></a><figcaption><b>Figure 9.19</b> A new key is shown only once.</figcaption></figure>
+<p>Copy it now and keep it in a safe place, such as a password manager. Steward stores only a fingerprint of it and cannot show it again. If you lose the key, revoke it and make a new one. Each key in the list shows its user, its rights and when it was last used.</p>
+<h3 id="what-a-key-can-and-cannot-do">What a key can and cannot do</h3>
+<ul>
+<li>It never gets more than <strong>Reading free</strong> and cannot approve a permission. If Claude needs permission, the chat waits for a person.</li>
+<li>It can read only the chats that it opened itself.</li>
+<li>It works only from the networks that may reach Steward.</li>
+<li>It may make 30 calls a minute by default. After 20 wrong keys in a minute from one address, that address has to wait a minute.</li>
+<li>It can be used for at most 20 tasks. There can be at most 50 active keys.</li>
+<li>It stops working when its user is disabled or deleted. Restoring a backup revokes all keys in it.</li>
+</ul>
+<h3 id="calling-steward-from-a-script">Calling Steward from a script</h3>
+<p>Put the key in the <code>Authorization</code> header. If your certificate comes from your own certificate authority, add <code>--cacert</code> with its file.</p>
+<p><strong>Start a scheduled task.</strong> <code>context</code> is optional: text of at most 4,000 characters that is added to the assignment as information, not as instructions.</p>
+<pre><code class="lang-bash">curl -sS https://steward.example.lan/api/hooks/run \
+  -H &quot;Authorization: Bearer $STEWARD_API_KEY&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;task&quot;: &quot;TASK-ID&quot;, &quot;context&quot;: &quot;Disk alert on the NAS&quot;}'</code></pre>
+<p>The page does not show the ID of a task. An administrator finds it by opening <code>https://steward.example.lan/api/plannings</code> in a browser in which they are logged in, with <strong>Passkey for every new window</strong> off for that browser: the ID is the value of <code>id</code>. The call also starts a task that is switched off.</p>
+<p><strong>Ask a question.</strong> <code>level</code> (<code>read</code> or <code>ask</code>), <code>model</code> and <code>effort</code> are optional. The question can have at most 20,000 characters.</p>
+<pre><code class="lang-bash">curl -sS https://steward.example.lan/api/hooks/ask \
+  -H &quot;Authorization: Bearer $STEWARD_API_KEY&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;prompt&quot;: &quot;Is the web server up?&quot;, &quot;level&quot;: &quot;read&quot;}'</code></pre>
+<p>Both answer with the ID of the new chat, <code>{&quot;conversation&quot;:&quot;…&quot;}</code>. For a reminder without a chat the value is <code>null</code>.</p>
+<p><strong>Fetch the answer.</strong> Repeat this call every few seconds until <code>done</code> is <code>true</code>:</p>
+<pre><code class="lang-bash">curl -sS https://steward.example.lan/api/hooks/chats/CHAT-ID \
+  -H &quot;Authorization: Bearer $STEWARD_API_KEY&quot;</code></pre>
+<pre><code class="lang-json">{&quot;conversation&quot;:&quot;…&quot;,&quot;status&quot;:&quot;done&quot;,&quot;waiting&quot;:false,&quot;done&quot;:true,&quot;answer&quot;:&quot;The web server is up.&quot;}</code></pre>
+<p><code>status</code> is <code>busy</code>, <code>waiting</code>, <code>done</code> or <code>error</code>. With <code>&quot;waiting&quot;: true</code> the chat needs a person.</p>
+<div class="table c2"><table><thead><tr><th>Code</th><th>Meaning</th></tr></thead><tbody><tr><td>400</td><td>The question is empty or too long, or the model or effort is unknown.</td></tr><tr><td>401</td><td>The key is wrong or revoked.</td></tr><tr><td>403</td><td>The key does not have this right, task or level, or the address is not allowed.</td></tr><tr><td>404</td><td>API keys are off, or this key did not open that chat.</td></tr><tr><td>409</td><td>The previous run of the task is still busy.</td></tr><tr><td>429</td><td>Too many calls or wrong keys; wait a minute.</td></tr></tbody></table></div>
+<h3 id="the-steward-ask-command">The steward-ask command</h3>
+<p><code>steward-ask</code> asks a question from the command line, waits, and prints the answer. It comes with Steward and needs Node.js and a key with <strong>May open a chat with a question</strong>.</p>
+<pre><code class="lang-bash">alias steward-ask='node /opt/steward/app/bin/steward-ask.mjs'
+export STEWARD_URL=https://steward.example.lan
+steward-ask --key-file ~/.steward-key -p &quot;Is the web server up?&quot;
+journalctl -u nginx -n 100 | steward-ask --key-file ~/.steward-key -p &quot;What goes wrong here?&quot;</code></pre>
+<p>Text that you pipe in is added to the question.</p>
+<div class="table c2"><table><thead><tr><th>Option</th><th>Meaning</th></tr></thead><tbody><tr><td><code>-p</code>, <code>--prompt</code></td><td>The question</td></tr><tr><td class="key"><code>--url</code></td><td>The address of Steward, instead of <code>STEWARD_URL</code>. Only <code>https://</code>, except for the machine itself.</td></tr><tr><td class="key"><code>--key-file</code></td><td>A file with the key, instead of the variable <code>STEWARD_API_KEY</code></td></tr><tr><td class="key"><code>--level</code></td><td><code>read</code> (<strong>Reading free</strong>, the default) or <code>ask</code> (<strong>Strict</strong>)</td></tr><tr><td><code>--model</code>, <code>--effort</code></td><td>For example <code>claude-opus-5-6</code> and <code>high</code></td></tr><tr><td class="key"><code>--schema</code></td><td>A file with a JSON schema. The answer is then JSON that is checked against it.</td></tr><tr><td class="key"><code>--timeout</code></td><td>How many seconds to wait; 900 by default. The chat continues after that.</td></tr><tr><td><code>-h</code>, <code>--help</code></td><td>A short explanation</td></tr></tbody></table></div>
+<p>If the key allows only <strong>Strict</strong>, add <code>--level ask</code>. For a certificate from your own authority, set <code>NODE_EXTRA_CA_CERTS</code> to its file. When Claude needs permission, the command says so and keeps waiting.</p>
+<div class="table c2"><table><thead><tr><th>Exit code</th><th>Meaning</th></tr></thead><tbody><tr><td>0</td><td>There is an answer.</td></tr><tr><td>1</td><td>An error, or no answer.</td></tr><tr><td>3</td><td>The answer does not match the schema.</td></tr><tr><td>4</td><td>No answer in time.</td></tr><tr><td>64</td><td>Wrong use: an unknown option, or no key, address or question.</td></tr></tbody></table></div>
+<div class="phone-sec"><div class="phone-text"><h3 id="api-keys-for-other-systems-on-the-phone" class="phone-head">On the phone</h3>
+<p>The keys are below the scheduled tasks. You can create and revoke them there, but copying a key to the system that needs it is easier on a computer.</p>
+
+</div><figure class="phone" id="figure-9-20"><a class="zoom" href="/help/img/0fba45f8e550ac3c/09b-scheduling/phone-keys.webp"><img src="/help/img/0fba45f8e550ac3c/09b-scheduling/phone-keys.webp" alt="API keys on the phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 9.20</b> API keys on the phone.</figcaption></figure></div>

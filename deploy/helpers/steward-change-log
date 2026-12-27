@@ -1,0 +1,21 @@
+#!/bin/sh
+# /usr/local/sbin/steward-change-log (root:root 0755): appends one row to the change log, without reading it.
+#   steward-change-log "<system>" "<what>" "<undo>"   → | <date> | <system> | <what> | <undo> |
+# Steward calls it through sudo (deploy/sudoers.steward). The arguments are data only (printf '%s', line breaks become
+# spaces, | is escaped), and the row is written as the owner of the log folder, so root never follows a planted symlink.
+# The log file: STEWARD_CHANGE_LOG in /etc/steward/env (root-owned), default /var/lib/steward/change-log.md.
+# Environment (only honoured when not started through sudo, e.g. in tests): STEWARD_ENV_FILE, STEWARD_CHANGE_LOG.
+set -u
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+[ $# -eq 3 ] || { echo 'usage: steward-change-log "<system>" "<what>" "<undo>"' >&2; exit 2; }
+if [ -n "${SUDO_USER-}" ]; then ENV_FILE=/etc/steward/env; LOG=; else ENV_FILE=${STEWARD_ENV_FILE:-/etc/steward/env}; LOG=${STEWARD_CHANGE_LOG:-}; fi
+if [ -z "$LOG" ] && [ -r "$ENV_FILE" ]; then LOG=$(sed -n 's/^STEWARD_CHANGE_LOG=//p' "$ENV_FILE" | tail -n 1); fi
+LOG=${LOG:-/var/lib/steward/change-log.md}
+case $LOG in /*) ;; *) echo "ERROR change log path must be absolute: $LOG" >&2; exit 2;; esac
+case /$LOG/ in */../*|*/./*) echo "ERROR change log path with . or ..: $LOG" >&2; exit 2;; esac
+clean() { printf '%s' "$1" | tr '\n\r' '  ' | sed 's/|/\\|/g'; }
+ROW=$(printf '| %s | %s | %s | %s |' "$(date +%F)" "$(clean "$1")" "$(clean "$2")" "$(clean "$3")")
+WRITE='[ -s "$1" ] && [ -n "$(tail -c1 "$1")" ] && echo >> "$1"; printf "%s\n" "$2" >> "$1"'
+OWNER=$(stat -L -c %U -- "$(dirname -- "$LOG")" 2>/dev/null) || { echo "ERROR no folder for $LOG" >&2; exit 1; }
+if [ "$OWNER" = root ] || [ "$OWNER" = "$(id -un)" ]; then sh -c "$WRITE" sh "$LOG" "$ROW"
+else runuser -u "$OWNER" -- sh -c "$WRITE" sh "$LOG" "$ROW"; fi

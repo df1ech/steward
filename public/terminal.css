@@ -1,0 +1,16 @@
+/* Terminal tab */
+html, body.terminal-page { height: 100%; overflow: hidden; }
+body.terminal-page { display: flex; flex-direction: column; background: var(--terminal-bg); padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; }
+.tkop { display: flex; align-items: center; gap: 12px; padding: 6px 12px; background: var(--area); border-bottom: 1px solid var(--rand); flex-wrap: wrap; }
+.ttitel { font-weight: 600; font-size: .95rem; flex: 1; min-width: 0; }
+.ttitel code { font-weight: 400; color: var(--soft); }
+.tstand { font-size: .82rem; padding: 2px 10px; border-radius: 99px; background: var(--area2); border: 1px solid var(--rand); color: var(--soft); }
+.tstand.ok { border-color: var(--good); color: var(--good); }
+.tstand.error { border-color: var(--error); color: var(--error-text); }
+.screen { flex: 1; min-height: 0; padding: 4px 0 0 6px; }
+.screen .xterm { height: 100%; }
+.screen .xterm .xterm-viewport { background-color: var(--terminal-bg); } /* xterm paints it black: a strip below the last row (#643) */
+.keys { display: flex; gap: 6px; padding: 6px 12px; align-items: center; flex-wrap: wrap; background: var(--area); border-top: 1px solid var(--rand); }
+.keys button.small { padding: 4px 10px; font-family: ui-monospace, monospace; }
+.keys .explanation { margin: 0 0 0 6px; }
+@media (max-width: 600px) { .keys .explanation { display: none; } }

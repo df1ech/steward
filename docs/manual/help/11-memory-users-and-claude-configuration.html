@@ -1,0 +1,167 @@
+<p>This chapter is about three pages that decide what Claude knows, who may use Steward, and which tools and instructions Claude Code gets. Everyone may read the <strong>Memory</strong> page. <strong>Users</strong> and <strong>Claude configuration</strong> are for administrators only.</p>
+<h2 id="memory"><span class="num">11.1</span> Memory</h2>
+<p>The memory is a folder of notes that Claude keeps for itself: addresses of machines, agreements, your preferences. Claude reads the index <code>MEMORY.md</code> in every chat, and opens the other notes when they fit your question. On the <strong>Memory</strong> page you can read the notes and correct them. Open it with <strong>☰</strong> → <strong>Memory</strong>.</p>
+<aside class="box note"><p class="box-title">Note</p><p>There is one memory for the whole installation. Every signed-in user can read all notes. Only an administrator can add, change or delete them.</p>
+</aside>
+<h3 id="the-list-of-notes">The list of notes</h3>
+<figure class="desk" id="figure-11-1"><a class="zoom" href="/help/img/0d1e104d7e40cdc9/11a-memory/list.webp"><img src="/help/img/0d1e104d7e40cdc9/11a-memory/list.webp" alt="The list of notes. The index is always at the top." width="1116" height="938" loading="lazy"></a><figcaption><b>Figure 11.1</b> The list of notes. The index is always at the top.</figcaption></figure>
+<ol>
+<li><strong>Filter by name or description</strong> shows only the notes that contain your text. It does not search inside the notes.</li>
+<li>The index, marked with ★.</li>
+<li>A note, with its description, type, size and the time of the last change. Click it to open it.</li>
+<li><strong>+ New note</strong> starts a new note (administrators only).</li>
+</ol>
+<h3 id="reading-and-changing-a-note">Reading and changing a note</h3>
+<figure class="desk" id="figure-11-2"><a class="zoom" href="/help/img/2f7ff115ca5e4f53/11a-memory/edit.webp"><img src="/help/img/2f7ff115ca5e4f53/11a-memory/edit.webp" alt="An open note." width="1116" height="1284" loading="lazy"></a><figcaption><b>Figure 11.2</b> An open note.</figcaption></figure>
+<ol>
+<li><strong>← All notes</strong> goes back to the list. If you have unsaved changes, Steward asks first.</li>
+<li>The text of the note. The block between the two lines <code>---</code> at the top holds the name, the description and the type.</li>
+<li><strong>Save</strong> stores the note. <kbd>Ctrl</kbd>+<kbd>S</kbd> does the same. Claude uses the new text from the next message.</li>
+<li><strong>Reload</strong> reads the note again and drops your changes, after a question.</li>
+<li><strong>Delete</strong> removes the note, after a question.</li>
+</ol>
+<p>Claude can change a note while you have it open. Steward then refuses to save and says <strong>Changed in the meantime (by Claude?)</strong>. Copy your text, click <strong>Reload</strong> and make your change again.</p>
+<p>Before every change and deletion Steward keeps the old version on the server, up to 50 per note. The page cannot put an old version back; an administrator can copy it from the <code>back-ups/memory</code> folder in Steward&#39;s data folder.</p>
+<h3 id="making-a-new-note">Making a new note</h3>
+<ol>
+<li>Click <strong>+ New note</strong>.</li>
+<li>Type a name. Use letters, digits, <code>-</code>, <code>_</code> and <code>.</code>. Steward adds <code>.md</code> if you leave it out.</li>
+<li>Fill in <code>name</code> and <code>description</code> at the top, and write the note below the second <code>---</code>.</li>
+<li>Click <strong>Save</strong>.</li>
+<li>Open <code>MEMORY.md</code> and add a line for the note. Without that line Claude does not find it.</li>
+</ol>
+<figure class="desk" id="figure-11-3"><a class="zoom" href="/help/img/a48c7fc3340d2f15/11a-memory/fresh.webp"><img src="/help/img/a48c7fc3340d2f15/11a-memory/fresh.webp" alt="A new note with the ready-made block at the top." width="1041" height="1004" loading="lazy"></a><figcaption><b>Figure 11.3</b> A new note with the ready-made block at the top.</figcaption></figure>
+<p>A line in the index is a link with a short description:</p>
+<pre><code class="lang-markdown">- [Solar panels](solar-panels.md) — type, position and expected yield</code></pre>
+<p>Inside a note, Claude often refers to another note as <code>[[backups]]</code>. These links help Claude; you cannot click them on this page.</p>
+<p>When you delete a note, also remove its line from <code>MEMORY.md</code>. The index itself cannot be deleted. An empty note cannot be saved, and a note may be at most 200 kB.</p>
+<h3 id="notes-with-a-secret">Notes with a secret</h3>
+<p>Passwords, tokens and keys do not belong in the memory. If a note contains something that looks like one, the page shows <code>***</code> in its place and the note is read-only. Steward also refuses to save a text with a secret in it.</p>
+<figure class="desk" id="figure-11-4"><a class="zoom" href="/help/img/f433dfdcab74f25b/11a-memory/masked.webp"><img src="/help/img/f433dfdcab74f25b/11a-memory/masked.webp" alt="A note with a masked password. Save is off." width="1041" height="926" loading="lazy"></a><figcaption><b>Figure 11.4</b> A note with a masked password. Save is off.</figcaption></figure>
+<p>To repair such a note, remove the secret from the file on the server, or delete the note and make a new one. If the secret was real, change it as well.</p>
+<h3 id="memory-on-the-phone" class="phone-head">On the phone</h3>
+<p>The list and the editor use the full width. The buttons <strong>Save</strong>, <strong>Reload</strong> and <strong>Delete</strong> are below the text field, so scroll down to reach them. The keyboard shortcut is not available.</p>
+<div class="images n2"><figure class="phone" id="figure-11-5"><a class="zoom" href="/help/img/60c75bbd257eac2c/11a-memory/phone-list.webp"><img src="/help/img/60c75bbd257eac2c/11a-memory/phone-list.webp" alt="The list of notes on a phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 11.5</b> The list of notes on a phone.</figcaption></figure><figure class="phone" id="figure-11-6"><a class="zoom" href="/help/img/0c91028689220845/11a-memory/phone-edit.webp"><img src="/help/img/0c91028689220845/11a-memory/phone-edit.webp" alt="An open note on a phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 11.6</b> An open note on a phone.</figcaption></figure></div>
+<h2 id="users"><span class="num">11.2</span> Users</h2>
+<aside class="box admin"><p class="box-title">Administrators only</p><p>Other users do not have <strong>Users</strong> in the menu.</p>
+</aside>
+<p>Open the page with <strong>☰</strong> → <strong>Users</strong>. These are accounts of Steward only; they have nothing to do with the accounts on the server.</p>
+<figure class="desk" id="figure-11-7"><a class="zoom" href="/help/img/db4d97b99da23df2/11b-users/users.webp"><img src="/help/img/db4d97b99da23df2/11b-users/users.webp" alt="The users page." width="1116" height="1034" loading="lazy"></a><figcaption><b>Figure 11.7</b> The users page.</figcaption></figure>
+<ol>
+<li><strong>Disable</strong> or <strong>Enable</strong></li>
+<li><strong>Make admin</strong> or <strong>Make user</strong></li>
+<li><strong>New password</strong></li>
+<li>The form for a new user</li>
+</ol>
+<p>The table shows for each user the role, the status (<strong>active</strong> or <strong>disabled</strong>), the number of passkeys and the number of login sessions.</p>
+<h3 id="roles">Roles</h3>
+<div class="table c3"><table><thead><tr><th>Role</th><th>May</th><th>May not</th></tr></thead><tbody><tr><td><strong>admin</strong></td><td>Everything.</td><td>–</td></tr><tr><td><strong>user</strong></td><td>Chat in their own chats, run work plans, allow single actions, read the memory.</td><td>See the chats of others; use <strong>Everything free</strong> or standing rules; use settings, users, scheduled tasks, terminal, local model, code review or Claude configuration; change the memory.</td></tr></tbody></table></div>
+<p>More about what a <code>user</code> can allow is in <a class="ref" href="/help/permissions-and-safety">Permissions and safety</a>.</p>
+<h3 id="adding-a-user">Adding a user</h3>
+<ol>
+<li>Under <strong>New user</strong>, type a name: lower-case letters, digits, dot, dash or underscore, at most 32 characters, starting with a letter or digit.</li>
+<li>Type a password of at least 8 characters.</li>
+<li>Choose the role: <strong>user</strong> or <strong>admin</strong>.</li>
+<li>Click <strong>Create</strong>.</li>
+<li>If the second factor is on, open the enrolment window for the new user on the server, so that they can add their first passkey:</li>
+</ol>
+<pre><code class="lang-bash">steward user passkey-enroll bob</code></pre>
+<p>The window stays open for 15 minutes. You can give another time, from 1 to 60 minutes, at the end of the command. The user signs in with the password within that time and follows the steps to add a <em>passkey</em>: a key on a phone or computer, unlocked with a fingerprint, face or PIN. See <a class="ref" href="/help/getting-started">Getting started</a>.</p>
+<h3 id="changing-a-user">Changing a user</h3>
+<div class="table c2"><table><thead><tr><th>Button</th><th>What it does</th></tr></thead><tbody><tr><td><strong>Disable</strong></td><td>After a question, ends all sessions of the user at once and blocks new logins. The chats stay.</td></tr><tr><td><strong>Enable</strong></td><td>Lets the user log in again.</td></tr><tr><td><strong>Make admin</strong>, <strong>Make user</strong></td><td>Changes the role after a question. It takes effect at once.</td></tr><tr><td><strong>New password</strong></td><td>Opens a field in the row. <strong>Save</strong> sets the password and logs the user out everywhere; <strong>Cancel</strong> closes the field.</td></tr></tbody></table></div>
+<figure class="desk" id="figure-11-8"><a class="zoom" href="/help/img/50c371d1c5650469/11b-users/password.webp"><img src="/help/img/50c371d1c5650469/11b-users/password.webp" alt="Setting a new password for bob." width="1041" height="446" loading="lazy"></a><figcaption><b>Figure 11.8</b> Setting a new password for bob.</figcaption></figure>
+<p>When you change your own account, the question also says <strong>This is your own account.</strong> You cannot disable your own account, and the last active administrator cannot be disabled or made a <code>user</code>.</p>
+<p>There is no button to delete a user; disable the account instead. If nobody can log in as administrator any more, use the recovery commands in <a class="ref" href="/help/maintenance-and-recovery">Maintenance and recovery</a>.</p>
+<h3 id="users-on-the-phone" class="phone-head">On the phone</h3>
+<p>The table is wider than the screen. Swipe it to the left to reach the buttons, which are stacked per user. The name column slides out of view, so check first which row you need. The form for a new user is below the table.</p>
+<div class="images n2"><figure class="phone" id="figure-11-9"><a class="zoom" href="/help/img/c8d8ef75ba2be1ca/11b-users/phone-users.webp"><img src="/help/img/c8d8ef75ba2be1ca/11b-users/phone-users.webp" alt="The table on a phone, swiped to the left." width="696" height="1338" loading="lazy"></a><figcaption><b>Figure 11.9</b> The table on a phone, swiped to the left.</figcaption></figure><figure class="phone" id="figure-11-10"><a class="zoom" href="/help/img/1aafc2d5ca34f83e/11b-users/phone-new.webp"><img src="/help/img/1aafc2d5ca34f83e/11b-users/phone-new.webp" alt="The form for a new user on a phone." width="696" height="622" loading="lazy"></a><figcaption><b>Figure 11.10</b> The form for a new user on a phone.</figcaption></figure></div>
+<h2 id="claude-configuration"><span class="num">11.3</span> Claude configuration</h2>
+<aside class="box admin"><p class="box-title">Administrators only</p><p>The files on this page steer Claude for everybody.</p>
+</aside>
+<p>This page changes the configuration files of Claude Code without a terminal. It is not in the menu. Open it with the link <strong>Claude configuration: …</strong> on the <a class="ref" href="/help/settings">Settings</a> page, or press <kbd>Ctrl</kbd>+<kbd>K</kbd> and type its name.</p>
+<p>There are four tabs: <strong>MCP servers</strong>, <strong>Commands, skills, agents</strong>, <strong>CLAUDE.md</strong> and <strong>Hooks</strong>.</p>
+<aside class="box warning"><p class="box-title">Warning</p><p>Not everything here applies to chats in Steward. The text at the top of the page says so: MCP servers apply to Steward chats. CLAUDE.md, commands, skills, agents and hooks apply to Claude Code in the <a class="ref" href="/help/terminal-local-model-and-developer-tools#the-terminal-page">terminal</a>.</p>
+</aside>
+<div class="phone-sec"><div class="phone-text"><h3 id="claude-configuration-on-the-phone" class="phone-head">On the phone</h3>
+<p>The tabs do not all fit. Swipe the row of tabs to the left for <strong>CLAUDE.md</strong> and <strong>Hooks</strong>. The row stays at the top while you scroll.</p>
+
+</div><figure class="phone" id="figure-11-11"><a class="zoom" href="/help/img/5eb366f59ef52b96/11c-config/phone-mcp.webp"><img src="/help/img/5eb366f59ef52b96/11c-config/phone-mcp.webp" alt="The page on a phone, with the first two tabs in view." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 11.11</b> The page on a phone, with the first two tabs in view.</figcaption></figure></div>
+<h2 id="mcp-servers"><span class="num">11.4</span> MCP servers</h2>
+<p>An <em>MCP server</em> is a program that gives Claude extra tools, for example to read your home automation. This tab lists the servers, and lets you add and remove them. Switching a server on or off per chat is explained in <a class="ref" href="/help/writing-messages">Writing messages</a>; the general switches are in <a class="ref" href="/help/settings">Settings</a>.</p>
+<figure class="desk" id="figure-11-12"><a class="zoom" href="/help/img/689fd8a603ae03c2/11c-config/mcp.webp"><img src="/help/img/689fd8a603ae03c2/11c-config/mcp.webp" alt="Adding a server. Steward shows the full command before it saves anything." width="1116" height="1481" loading="lazy"></a><figcaption><b>Figure 11.12</b> Adding a server. Steward shows the full command before it saves anything.</figcaption></figure>
+<ol>
+<li><strong>Remove</strong> deletes the server for Steward and for Claude Code. You must type its name to confirm. <strong>Off for Steward</strong> in the line above means that the server exists but Steward does not use it.</li>
+<li>The name of the new server: letters, digits, <code>-</code>, <code>_</code> and <code>.</code>, at most 64 characters.</li>
+<li>The definition of the server as JSON.</li>
+<li><strong>Check and show command</strong> checks the definition and shows what will start. Nothing is saved yet.</li>
+<li><strong>Import several</strong> does the same for a text with more than one server.</li>
+<li>The preview, with an <strong>Add</strong> button per server.</li>
+</ol>
+<p>To add a server:</p>
+<ol>
+<li><p>Type the name and paste the definition. There are two kinds: a program on this server, or an address on the network.</p>
+<pre><code class="lang-json">{ &quot;command&quot;: &quot;npx&quot;, &quot;args&quot;: [&quot;-y&quot;, &quot;weather-mcp-server&quot;] }</code></pre>
+<pre><code class="lang-json">{ &quot;type&quot;: &quot;http&quot;, &quot;url&quot;: &quot;https://mcp.example.lan/mcp&quot; }</code></pre>
+</li>
+<li><p>Click <strong>Check and show command</strong> and read the command. Values of <code>env</code> and <code>headers</code> are hidden as <code>***</code>.</p>
+</li>
+<li><p>Click <strong>Add</strong> and confirm. The question shows the command once more.</p>
+</li>
+<li><p>Steward saves the server and tests the connection. You see <strong>connection OK</strong> with the number of tools, or the reason of the failure. After a failed test the server stays in the list.</p>
+</li>
+</ol>
+<aside class="box warning"><p class="box-title">Warning</p><p>An MCP server is a program that runs with the rights of Steward. Add only servers that you trust.</p>
+</aside>
+<p>To copy servers from another program, paste the whole block <code>{&quot;mcpServers&quot;: …}</code> and click <strong>Import several</strong>. Each server gets its own line, with an error or an <strong>Add</strong> button. You add them one by one, at most 50 per import.</p>
+<p>An existing name is not overwritten: remove the old server first. Keys that Steward does not know are refused, so that a typing error does not start something else. Steward keeps a copy of the old file before each change.</p>
+<div class="phone-sec"><div class="phone-text"><h3 id="mcp-servers-on-the-phone" class="phone-head">On the phone</h3>
+<p>The form is the same. The preview and its <strong>Add</strong> button are at the very bottom, below the two buttons.</p>
+
+</div><figure class="phone" id="figure-11-13"><a class="zoom" href="/help/img/508e19129be49da2/11c-config/phone-preview.webp"><img src="/help/img/508e19129be49da2/11c-config/phone-preview.webp" alt="The preview with the Add button on a phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 11.13</b> The preview with the Add button on a phone.</figcaption></figure></div>
+<h2 id="commands-skills-and-agents"><span class="num">11.5</span> Commands, skills and agents</h2>
+<ul>
+<li>A <strong>slash command</strong> is a ready-made message that you call with <code>/name</code>.</li>
+<li>A <strong>skill</strong> is a set of instructions that Claude uses when the task fits.</li>
+<li>A <strong>subagent</strong> is a helper with its own instructions, to which Claude can hand over a part of the work.</li>
+</ul>
+<figure class="desk" id="figure-11-14"><a class="zoom" href="/help/img/06915842a443e850/11c-config/files.webp"><img src="/help/img/06915842a443e850/11c-config/files.webp" alt="The list of slash commands." width="1116" height="803" loading="lazy"></a><figcaption><b>Figure 11.14</b> The list of slash commands.</figcaption></figure>
+<p>Choose <strong>Slash commands</strong>, <strong>Skills</strong> or <strong>Subagents</strong> in the list. Click a name to open it, or <strong>+ New</strong> to make one. <strong>link, read only</strong> marks an entry that points to another place; you cannot change it here. <strong>deleted</strong> marks an entry that you can still put back.</p>
+<figure class="desk" id="figure-11-15"><a class="zoom" href="/help/img/0ba1ba4fab034c0d/11c-config/editor.webp"><img src="/help/img/0ba1ba4fab034c0d/11c-config/editor.webp" alt="Editing a slash command." width="1041" height="776" loading="lazy"></a><figcaption><b>Figure 11.15</b> Editing a slash command.</figcaption></figure>
+<ol>
+<li><strong>← Back to the list</strong> closes the editor. It asks first if you have unsaved changes.</li>
+<li><strong>Save</strong> stores the file. It applies to newly started Claude processes.</li>
+<li>The list of earlier versions, by date and time. Steward keeps up to 20 per file.</li>
+<li><strong>Restore version</strong> puts the chosen version back. The current text is kept as a version too.</li>
+<li><strong>Delete</strong> removes the entry after a question. Steward keeps the last version.</li>
+</ol>
+<p>For a new entry, type a name of lower-case letters, digits, <code>-</code> and <code>_</code> (at most 64 characters), and fill in the description at the top. To bring back a deleted entry, open it, choose a version and click <strong>Restore version</strong>.</p>
+<p>Steward refuses to save a file that:</p>
+<ul>
+<li>has <code>allowed-tools</code>, <code>hooks</code>, <code>permissionMode</code> or <code>permissions</code> in the block at the top, because tools could then run without a permission question;</li>
+<li>contains something that looks like a password, token or key;</li>
+<li>was changed by someone else since you opened it.</li>
+</ul>
+<p>If you open a file that breaks one of the first two rules, the page says <strong>Cannot be saved as it is: …</strong> with the reason.</p>
+<h3 id="commands-skills-and-agents-on-the-phone" class="phone-head">On the phone</h3>
+<p>The list and the editor fill the width. The version list and the buttons are below the text field.</p>
+<div class="images n2"><figure class="phone" id="figure-11-16"><a class="zoom" href="/help/img/e8048bf5b489ff59/11c-config/phone-files.webp"><img src="/help/img/e8048bf5b489ff59/11c-config/phone-files.webp" alt="The list of commands on a phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 11.16</b> The list of commands on a phone.</figcaption></figure><figure class="phone" id="figure-11-17"><a class="zoom" href="/help/img/ea17d2731e369427/11c-config/phone-editor.webp"><img src="/help/img/ea17d2731e369427/11c-config/phone-editor.webp" alt="The editor on a phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 11.17</b> The editor on a phone.</figcaption></figure></div>
+<h2 id="claude-md-files"><span class="num">11.6</span> CLAUDE.md files</h2>
+<p><code>CLAUDE.md</code> holds standing instructions for Claude Code. There can be several; the tab shows them in the order in which Claude Code loads them.</p>
+<figure class="desk" id="figure-11-18"><a class="zoom" href="/help/img/91692b4b1a018eac/11c-config/md.webp"><img src="/help/img/91692b4b1a018eac/11c-config/md.webp" alt="The CLAUDE.md files, in loading order." width="1116" height="818" loading="lazy"></a><figcaption><b>Figure 11.18</b> The CLAUDE.md files, in loading order.</figcaption></figure>
+<div class="table c2"><table><thead><tr><th>Label</th><th>Meaning</th></tr></thead><tbody><tr><td><strong>user</strong></td><td>For all work of this account.</td></tr><tr><td><strong>project</strong></td><td>For the working folder of Steward.</td></tr><tr><td><strong>local</strong></td><td>For the working folder, usually not shared with others.</td></tr><tr><td><strong>nested</strong></td><td>In a subfolder, at most two levels deep. Claude reads it when it works in that folder.</td></tr></tbody></table></div>
+<p>Click a path to edit the file. <strong>does not exist yet</strong> means that saving makes the file; this works only for the fixed places in the list, not for nested ones. A file that cannot be edited shows the reason. A file with a secret is masked and read-only.</p>
+<p>There is no <strong>Delete</strong> button and no version list for these files. Steward does keep the old text on the server before each change.</p>
+<div class="phone-sec"><div class="phone-text"><h3 id="claude-md-files-on-the-phone" class="phone-head">On the phone</h3>
+<p>Swipe the tabs to the left to find <strong>CLAUDE.md</strong>. Long paths wrap. Editing works as for commands: the text field first, then <strong>Save</strong>.</p>
+
+</div><figure class="phone" id="figure-11-19"><a class="zoom" href="/help/img/5ffb805b6b217f42/11c-config/phone-md.webp"><img src="/help/img/5ffb805b6b217f42/11c-config/phone-md.webp" alt="The CLAUDE.md files on a phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 11.19</b> The CLAUDE.md files on a phone.</figcaption></figure></div>
+<h2 id="hooks"><span class="num">11.7</span> Hooks</h2>
+<p>A <em>hook</em> is a command that Claude Code runs by itself at a certain moment, for example before each tool. This tab is <strong>read only</strong>. It shows the hooks of every settings file that exists, and those that Steward made for its own chats.</p>
+<figure class="desk" id="figure-11-20"><a class="zoom" href="/help/img/9acd892258d9c669/11c-config/hooks.webp"><img src="/help/img/9acd892258d9c669/11c-config/hooks.webp" alt="Hooks from the user settings. The first one is marked." width="1116" height="864" loading="lazy"></a><figcaption><b>Figure 11.20</b> Hooks from the user settings. The first one is marked.</figcaption></figure>
+<p>Below each heading you see the file and whether it is <strong>loaded in Steward chats</strong> or <strong>not loaded in Steward chats (terminal only)</strong>. Then follow the moment, the tool it belongs to, and the command. Secrets in a command are masked. A warning sign marks hooks that need attention:</p>
+<div class="table c2"><table><thead><tr><th>Mark</th><th>Meaning</th></tr></thead><tbody><tr><td><strong>can approve a tool call</strong></td><td>The hook could allow an action before Steward asks you.</td></tr><tr><td><strong>runs for every tool</strong></td><td>It is not limited to one tool.</td></tr><tr><td><strong>may hold up every action</strong></td><td>It may take longer than 30 seconds each time.</td></tr></tbody></table></div>
+<p>The hooks under <strong>Steward</strong> belong to the permission system and must stay. To change your own hooks, edit the settings file on the server.</p>
+<div class="phone-sec"><div class="phone-text"><h3 id="hooks-on-the-phone" class="phone-head">On the phone</h3>
+<p>The tab is the last one: swipe the tabs to the left. Commands and warnings wrap over several lines.</p>
+
+</div><figure class="phone" id="figure-11-21"><a class="zoom" href="/help/img/7666c7446ed3f4bb/11c-config/phone-hooks.webp"><img src="/help/img/7666c7446ed3f4bb/11c-config/phone-hooks.webp" alt="The Hooks tab on a phone." width="780" height="1688" loading="lazy"></a><figcaption><b>Figure 11.21</b> The Hooks tab on a phone.</figcaption></figure></div>

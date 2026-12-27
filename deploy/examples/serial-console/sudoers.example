@@ -1,0 +1,4 @@
+# /etc/sudoers.d/steward-serial-console (mode 0440, root:root), only together with pfsense-console.service.
+# Install: visudo -cf sudoers.example && install -m 0440 sudoers.example /etc/sudoers.d/steward-serial-console
+steward ALL=(root) NOPASSWD: /usr/bin/systemctl start pfsense-console
+steward ALL=(root) NOPASSWD: /usr/bin/systemctl stop pfsense-console

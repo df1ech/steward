@@ -1,0 +1,9 @@
+{
+ "title": "Steward",
+ "subtitle": "User and administrator manual",
+ "language": "en-GB",
+ "version": "1.99",
+ "date": "27 December 2026",
+ "licence": "Copyright © 2026 Steward contributors. Licensed under the GNU Affero General Public License, version 3 only (AGPL-3.0-only). Without any warranty.",
+ "parts": { "01": "Using Steward", "10": "Looking after Steward", "13": "Installing and maintaining", "16": "Help and reference" }
+}

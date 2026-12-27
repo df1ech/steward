@@ -1,0 +1,60 @@
+# Example unit for running Steward as OS user `steward` (install as /etc/systemd/system/steward.service).
+# Site-specific values (RP id, cert path, port, ...) belong in a drop-in: /etc/systemd/system/steward.service.d/*.conf
+# NoNewPrivileges is deliberately NOT set: it would break `sudo` (see sudoers.steward). The sandbox options below were
+# checked one by one with the sudo helpers (systemd does not imply NoNewPrivileges for them while it starts as root).
+[Unit]
+Description=steward: web interface for Claude Code
+After=network-online.target claude-tmux.service claude-ttyd.service
+Wants=network-online.target claude-ttyd.service
+StartLimitIntervalSec=300
+StartLimitBurst=10
+
+[Service]
+Type=simple
+User=steward
+Group=steward
+# Only for reading the TLS certificate (group that may read /etc/letsencrypt/live and archive; adapt or remove).
+SupplementaryGroups=ssl-cert
+WorkingDirectory=/opt/steward/app
+Environment=HOME=/home/steward NODE_ENV=production
+# PrivateTmp hides /tmp: the tmux socket (shared with claude-ttyd and claude-tmux) lives in a fixed folder instead.
+Environment=TMUX_TMPDIR=/var/lib/steward
+# Node: STEWARD_NODE in /etc/steward/env (e.g. STEWARD_NODE=/opt/node/bin/node) overrides node from PATH.
+Environment=STEWARD_NODE=node
+EnvironmentFile=-/etc/steward/env
+RuntimeDirectory=steward
+RuntimeDirectoryMode=0700
+ExecStart=/usr/bin/env ${STEWARD_NODE} /opt/steward/app/server.js
+ExecReload=/bin/kill -HUP $MAINPID
+# Port 443 as non-root.
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+# Upper limit for everything started below (also the commands that sudoers allows): sudo needs SETUID/SETGID/AUDIT_WRITE/
+# SYS_RESOURCE; steward-fallback (cp -a keeps owner and mode) needs CHOWN/FOWNER/DAC_OVERRIDE. Steward itself only gets the ambient one.
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE CAP_SETUID CAP_SETGID CAP_AUDIT_WRITE CAP_SYS_RESOURCE CAP_CHOWN CAP_FOWNER CAP_DAC_OVERRIDE
+Restart=always
+RestartSec=3
+TimeoutStopSec=15
+# Safety net for everything that chats start (it all runs in this service): a runaway command cannot exhaust the machine.
+# Sized for 16 sub-chats that run tests at once; adapt to the machine in a drop-in. MemoryHigh slows down, it does not kill.
+TasksMax=3000
+MemoryHigh=16G
+UMask=0077
+# Hardening (sudo needs setuid, so no NoNewPrivileges)
+ProtectSystem=full
+PrivateTmp=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ReadWritePaths=/var/lib/steward /run/steward /home/steward
+# Other homes (and /root itself) read-only; /home/steward stays writable through ReadWritePaths (Claude's own state).
+ProtectHome=read-only
+# A minimal /dev. A serial console that chats use is bound back in by a drop-in, e.g.
+#   BindPaths=-/dev/ttyUSB0
+#   DeviceAllow=/dev/ttyUSB0 rw
+PrivateDevices=yes
+# Netlink stays: ss and ip, which chats use to look at the machine, need it.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+
+[Install]
+WantedBy=multi-user.target

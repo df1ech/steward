@@ -1,0 +1,99 @@
+# Steward targets: /etc/steward/targets.toml (example). The order of the targets is the order of the labels.
+# One table per target, keyed by its id ([target.<id>]), so a drop-in in conf.d can change one field of one
+# target (e.g. `[target.firewall] enabled = false`). Only [target.*] and [mcp_server.*] are allowed in this file.
+#
+# id       lowercase slug, 1-40 chars; also the SSH key id: ~/.ssh/id_ed25519_<id>[_<purpose>]
+# name     label in permission windows, rules and work plan "Machines:" lines (stored in the DB: keep it stable)
+# kind     host | vm | ct | workstation | appliance
+# guest_id Proxmox guest id (pct/qm <id> commands point here)
+# addresses  IPv4/IPv6 addresses
+# hostnames  bare names; matched bare and with every network.domains suffix
+# fqdns      names that only count fully qualified
+# ports      a port number in a command that marks this target (e.g. a web UI port)
+# commands   command words that run on this target (pct, qm, ...)
+# words      other words that mark this target anywhere in a command (e.g. its bare host name)
+# script_words  a word in a helper script name that means this target (firewall-backup.sh)
+# serial_devices, tmux_sessions  local console paths/sessions that reach this target (a trailing number matches any)
+# ssh_user   user for Steward's own SSH calls (fallback, backup, local model)
+# identity_file  optional explicit key; default lookup: env STEWARD_SSH_KEY_<ID>[_<PURPOSE>], then ~/.ssh/id_ed25519_<id>[_<purpose>]
+# fallback   what Steward saves before a risky change (kind: proxmox-snapshot | files | pfsense-config);
+#            files: fallback.paths (default set), fallback.match_dirs (paths in a command below these are saved;
+#            default: the parents of fallback.paths), fallback.remote_dir (where the tar goes on the target)
+# enabled    false = known for labels, but Steward makes no own SSH call to it (staging)
+
+[target.hypervisor]
+name = "Hypervisor"
+kind = "host"
+addresses = ["192.0.2.240"]
+hostnames = ["pve", "hypervisor"]
+commands = ["pct", "qm", "pvesh", "vzdump"]
+script_words = ["proxmox", "pve", "vzdump"]
+ssh_user = "root"
+fallback.kind = "proxmox-snapshot"
+
+[target.firewall]
+name = "Firewall"
+kind = "vm"
+guest_id = 100
+addresses = ["192.0.2.254"]
+hostnames = ["firewall"]
+script_words = ["firewall"]
+serial_devices = ["/dev/ttyUSB0"]
+tmux_sessions = ["firewall-console"]
+ssh_user = "admin"
+fallback.kind = "pfsense-config"            # copies /cf/conf/config.xml to paths.backups
+
+[target.homeassistant]
+name = "HomeAssistant"
+kind = "vm"
+guest_id = 113
+addresses = ["192.0.2.70"]
+hostnames = ["homeassistant", "ha"]
+fqdns = ["homeassistant.local"]
+ssh_user = "root"
+fallback.kind = "files"
+fallback.paths = ["/config/configuration.yaml", "/config/automations.yaml", "/config/packages"]
+fallback.remote_dir = "/config/steward-fallback"
+
+[target.dns]
+name = "DNS"
+kind = "ct"
+guest_id = 101
+addresses = ["192.0.2.252"]
+hostnames = ["dns"]
+ssh_user = "steward"
+fallback.kind = "files"
+fallback.paths = ["/etc/pihole/pihole.toml", "/etc/dnsmasq.d"]
+fallback.remote_dir = "/var/backups/steward-fallback"
+
+[target.workstation]
+name = "workstation"
+kind = "workstation"
+addresses = ["192.0.2.200"]
+hostnames = ["workstation"]
+script_words = ["workstation"]
+ssh_user = "steward"
+
+[target.playground]
+name = "playground"
+kind = "ct"
+guest_id = 124
+addresses = ["192.0.2.67"]
+hostnames = ["playground"]
+ssh_user = "llm"
+
+[target.ca]
+name = "CA"
+kind = "ct"
+guest_id = 121
+addresses = ["192.0.2.62"]
+fqdns = ["ca.example.lan"]
+
+[mcp_server.hypervisor]                     # MCP server name as in Claude's config
+target = "hypervisor"
+# JavaScript regex (flag i) on the request text: a match makes this MCP server needed. {self.ct_id} is replaced.
+pattern = '''proxmox|\bpve\b|\b(vm|ct)[\s-]?(?!{self.ct_id}\b)\d{3}\b|\blxc\b'''
+# regex on the tool name without the mcp__<name>__ prefix: matching tools are read-only and auto-allowed
+readonly_tool_pattern = '''^\w+_(get|list)_'''
+# description: what the server is for, in a few words; the model choice uses it to decide whether a message needs it.
+description = "virtualisation host: containers, VMs, storage"

@@ -1,0 +1,22 @@
+# Weekly pull requests for the actions, the app's dependencies and the CI tools. A new release waits a week first.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+  # A merged change of package-lock.json needs an install by root: steward-lever never runs npm.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+  - package-ecosystem: npm
+    directory: /.github/tools
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7

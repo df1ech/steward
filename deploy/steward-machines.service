@@ -1,0 +1,16 @@
+# Runs deploy/helpers/steward-machines as root (install as /etc/systemd/system/steward-machines.service).
+[Unit]
+Description=Machine list for Steward (/etc/steward/machines.json)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/steward-machines
+TimeoutStartSec=2min
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/etc/steward
+# The ssh key and known_hosts of root.
+ProtectHome=read-only
+PrivateTmp=yes

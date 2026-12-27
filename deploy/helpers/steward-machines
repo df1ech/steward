@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+# /usr/local/sbin/steward-machines (root:root 0755): makes the list of machines Steward knows besides [target.*].
+#   steward-machines [--dry-run] [--config /etc/steward/machines.toml] [--output /etc/steward/machines.json]
+# A command to a machine on that list may get a rule ("always allow on this machine"), so the list must not come from
+# the user Steward runs as: Steward ignores it unless only root can change it. The sources are Proxmox itself (names,
+# numbers and fixed addresses of the guests) and the [[machine]] entries of the root-owned config; see
+# deploy/config/machines.example.toml. deploy/steward-machines.timer runs it every night.
+# When a source fails nothing is written: the list of yesterday stays.
+import argparse, json, os, re, stat, subprocess, sys, tempfile, tomllib
+
+NAME = re.compile(r'^[\w][\w ()._-]{0,39}$')
+HOSTNAME = re.compile(r'^[a-z0-9][a-z0-9-]{0,62}$')
+IP = re.compile(r'^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$')
+SSH_HOST = re.compile(r'^[\w][\w.-]*(@[\w][\w.:-]*)?$')
+GUEST_LINE = re.compile(r'/(lxc|qemu-server)/(\d+)\.conf: (hostname|name|net\d+): (.*)$')
+KIND = {'lxc': 'CT', 'qemu-server': 'VM'}
+# The head of every guest config (what follows a [snapshot] line is an old state).
+GUESTS = r"""awk 'FNR==1{s=0} /^\[/{s=1} !s && /^(hostname|name|net[0-9]+):/{print FILENAME": "$0}' $(ls /etc/pve/nodes/*/lxc/*.conf /etc/pve/nodes/*/qemu-server/*.conf 2>/dev/null) /dev/null"""
+TIMEOUT_S = 60
+
+
+def fail(text):
+    print(f'steward-machines: {text}', file=sys.stderr)
+    sys.exit(1)
+
+
+def only_root(path):
+    """As root, only believe a config that nobody else can change (the file and every folder above it)."""
+    p = os.path.realpath(path)
+    while True:
+        s = os.stat(p)
+        if s.st_uid != 0 or s.st_mode & (stat.S_IWGRP | stat.S_IWOTH):
+            fail(f'{p} can be changed by others than root')
+        if p == '/':
+            return
+        p = os.path.dirname(p)
+
+
+def proxmox_guests(source):
+    host = source.get('ssh', '')
+    if host and not SSH_HOST.match(host):
+        fail(f'[proxmox] ssh is not user@host: {host!r}')
+    cmd = ['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10', '-o', 'StrictHostKeyChecking=yes', host, GUESTS] if host else ['sh', '-c', GUESTS]
+    try:
+        r = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=TIMEOUT_S)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        fail(f'Proxmox: {e}')
+    if r.returncode:
+        fail(f'Proxmox: exit {r.returncode}: {r.stderr.strip()[-300:]}')
+    guests = {}
+    for line in r.stdout.splitlines():
+        m = GUEST_LINE.search(line)
+        if not m:
+            continue
+        kind, number, key, value = KIND[m[1]], int(m[2]), m[3], m[4].strip()
+        g = guests.setdefault(number, {'name': f'{kind} {number}', 'ip': [], 'hostnames': [], 'guest': number, 'kind': kind})
+        if key in ('hostname', 'name'):
+            g['name'] = f'{value} ({kind} {number})'
+            g['hostnames'].append(value.split('.')[0].lower())
+        else:
+            g['ip'] += re.findall(r'(?:^|,)ip=(\d+(?:\.\d+){3})', value)
+    if not guests:
+        fail('Proxmox: no guests found')
+    return [guests[n] for n in sorted(guests)]
+
+
+def add(machines, entry):
+    """A [[machine]] entry: with the number of a guest it adds to that guest, otherwise it is a machine of its own."""
+    known = {'name', 'ip', 'hostnames', 'guest', 'ssh_key'}
+    if not isinstance(entry, dict) or set(entry) - known:
+        fail(f'[[machine]] takes {", ".join(sorted(known))}: {entry!r}')
+    guest = next((m for m in machines if entry.get('guest') is not None and m.get('guest') == entry['guest']), None)
+    if guest is None:
+        if not entry.get('name'):
+            fail(f'[[machine]] without a name and without the number of an existing guest: {entry!r}')
+        guest = {'name': entry['name'], 'ip': [], 'hostnames': [], **({'guest': entry['guest']} if 'guest' in entry else {})}
+        machines.append(guest)
+    guest['ip'] += entry.get('ip', [])
+    guest['hostnames'] += [str(h).lower() for h in entry.get('hostnames', [])]
+    if 'ssh_key' in entry:
+        guest['ssh_key'] = entry['ssh_key']
+
+
+def checked(machines):
+    """Drop what Steward would refuse, and say so; two machines never share an address."""
+    owner = {}
+    for m in machines:
+        for key, form in (('ip', IP), ('hostnames', HOSTNAME)):
+            good = []
+            for x in m[key]:
+                if not isinstance(x, str) or not form.match(x):
+                    print(f'{m["name"]}: {key} {x!r} left out', file=sys.stderr)
+                elif owner.setdefault((key, x), m['name']) != m['name']:
+                    fail(f'{x} belongs to both {owner[(key, x)]} and {m["name"]}')
+                elif x not in good:
+                    good.append(x)
+            m[key] = good
+        if not NAME.match(m['name']):
+            fail(f'not a usable machine name: {m["name"]!r}')
+    return [{k: v for k, v in m.items() if v not in (None, [])} for m in machines]
+
+
+def write(path, text):
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix='.machines-')
+    try:
+        with os.fdopen(fd, 'w') as f:
+            f.write(text)
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, path)
+    except BaseException:
+        os.unlink(tmp)
+        raise
+
+
+def main():
+    ap = argparse.ArgumentParser(prog='steward-machines')
+    ap.add_argument('--config', default='/etc/steward/machines.toml')
+    ap.add_argument('--output', default='/etc/steward/machines.json')
+    ap.add_argument('--dry-run', action='store_true', help='print the list, write nothing')
+    o = ap.parse_args()
+    try:
+        if os.geteuid() == 0:
+            only_root(o.config)
+        with open(o.config, 'rb') as f:
+            config = tomllib.load(f)
+    except (OSError, tomllib.TOMLDecodeError) as e:
+        fail(f'{o.config}: {e}')
+    machines = proxmox_guests(config['proxmox']) if 'proxmox' in config else []
+    for entry in config.get('machine', []):
+        add(machines, entry)
+    text = json.dumps({'source': 'steward-machines', 'machines': checked(machines)}, indent=1, ensure_ascii=False) + '\n'
+    if o.dry_run:
+        print(text, end='')
+        return
+    try:
+        with open(o.output) as f:
+            if f.read() == text and (os.geteuid() != 0 or os.stat(o.output).st_uid == 0):
+                print(f'{o.output}: unchanged ({len(machines)} machines)')
+                return
+    except OSError:
+        pass
+    write(o.output, text)
+    print(f'{o.output}: written ({len(machines)} machines)')
+
+
+if __name__ == '__main__':
+    main()

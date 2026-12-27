@@ -1,0 +1,71 @@
+# Test fixture (bin/test-*.mjs via bin/fixtures/env.mjs): documentation addresses (RFC 5737) and example.lan only.
+schema = 1
+
+[server]
+public_url = "https://steward.example.lan"
+tls.cert_dir = "/nonexistent/steward-test-cert"
+
+[auth]
+rp_id = "steward.example.lan"
+first_admin = "admin"
+
+[self]
+ct_id = 116
+name = "lokaal (CT 116)"
+addresses = ["192.0.2.73"]
+hostnames = ["steward"]
+
+[network]
+lan_cidrs = ["192.0.2.0/24"]
+lan_name = "test LAN"
+vpn_cidrs = ["198.51.100.0/24"]
+vpn_name = "test VPN"
+domains = ["example.lan"]
+reverse_dns = false
+
+[paths]
+secret_patterns = ["ACCESS-DATA", "/router-api\\.sh$"]
+
+[change_log]
+commands = ["afsluit", "wlog"]
+
+[ui]
+time_zone = "Europe/Amsterdam"
+locale = "nl-NL"
+
+[backup]
+target = "workstation"
+path = "/srv/backup/steward"
+
+[local_llm]
+target = "workstation"
+url = "http://192.0.2.200:8080"
+models_dir = "/srv/llm"
+run_user = "llm"
+
+[local_llm.model.test-7b]
+label = "Test 7B"
+script = "start-test.sh"
+log = "llama-server-test.log"
+vram_mib = 4096
+vision = true
+
+[local_llm.model.test-coder]
+label = "Test Coder"
+script = "start-coder.sh"
+log = "llama-server-coder.log"
+vram_mib = 8192
+start_max_ms = 120000
+
+[web]
+searxng_url = "http://192.0.2.65:8080"
+
+[memory]
+target = "playground"
+
+[playground]
+target = "playground"
+
+[notify.ha]
+url = "http://192.0.2.70:8123"
+script = "steward_notify"

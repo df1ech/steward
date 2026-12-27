@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Status · Steward</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#2b2a27">
+<script src="/static/js/theme-boot.js"></script>
+<link rel="icon" href="/static/icon/favicon-48.png" sizes="48x48">
+<link rel="apple-touch-icon" href="/static/icon/apple-touch-icon.png">
+<script type="module" src="/static/js/pwa.js"></script>
+<link rel="stylesheet" href="/static/style.css">
+<script type="module" src="/static/js/commands.js"></script>
+<script type="module" src="/static/js/palette.js"></script>
+<script type="module" src="/static/js/status.js"></script>
+<link rel="stylesheet" href="/static/usage-report.css">
+</head>
+<body>
+<main class="middle above">
+  <section class="card wide">
+    <nav class="page-nav" aria-label="Navigation" data-ta="aria-label">
+      <button type="button" class="small" id="back" data-t>← Back</button>
+      <div class="menu"><button type="button" class="menu-button" id="menu-button" aria-haspopup="true" aria-expanded="false" aria-controls="menu-list" aria-label="Menu" data-ta="aria-label">☰</button><div class="menu-list hidden" id="menu-list"><button type="button" id="menu-sign-out" class="menu-off" data-t>Log out</button></div></div>
+    </nav>
+    <div class="row">
+      <h1 data-t>Status</h1>
+    </div>
+    <p class="sub" id="updated" data-t>Loading...</p>
+
+    <div id="limits" class="limit-meters hidden"></div>
+    <table class="checks"><tbody id="checks"></tbody></table>
+    <div class="buttons">
+      <button type="button" class="small" id="button-refresh" data-t>Refresh</button>
+      <button type="button" class="small full" id="button-backup" data-t>Back up now</button>
+    </div>
+    <p class="explanation" id="backup-explanation"></p>
+    <div id="notification" class="notification" role="status"></div>
+
+    <div id="usage-part"></div>
+
+    <div id="history-part" class="hidden">
+    <h2 data-t>History</h2>
+    <div class="row links">
+      <label for="kind" class="inline" data-t>Type</label>
+      <select id="kind" class="language-choice"><option value="" data-t>all</option></select>
+    </div>
+    <table class="history">
+      <thead><tr><th class="date" data-t>Time</th><th data-t>Type</th><th data-t>What</th></tr></thead>
+      <tbody id="history"></tbody>
+    </table>
+    <button type="button" class="small" id="button-more" data-t>Show older</button>
+    </div>
+  </section>
+</main>
+</body>
+</html>

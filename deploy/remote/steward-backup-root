@@ -1,0 +1,43 @@
+#!/bin/bash
+# /usr/local/sbin/steward-backup-root (root:root 0755) - fixed actions for Steward's daily backup on the backup target.
+# Called only through sudo (exact rules in sudoers.steward-target). Replaces the former free `sudo tee/chown/chmod/sh -c`.
+#   init                   mount check + create the target directory (BACKUP_OWNER, 0700); prints what this version can do
+#   put steward-<stamp>.tar.gz [sha256]   stdin -> temporary file -> atomic rename, 0600 BACKUP_OWNER, prints "<sha256>  <path>";
+#                          with a sha256 the file only gets its name when the content matches (a cut-off upload never does)
+#   prune [n]              keep the newest n archives (default BACKUP_KEEP), remove the rest
+# Everything in BACKUP_DIR happens as BACKUP_OWNER: that user can swap files there while root works on them, and
+# chown/chmod/mv as root would follow a planted symlink.
+# Settings: /etc/default/steward-target (BACKUP_DIR, BACKUP_OWNER, BACKUP_MOUNT, BACKUP_KEEP).
+set -euo pipefail
+umask 077
+CONF=/etc/default/steward-target
+[ -r "$CONF" ] || { echo "steward-backup-root: $CONF missing" >&2; exit 2; }
+# shellcheck source=/dev/null
+. "$CONF"
+DIR=${BACKUP_DIR:?BACKUP_DIR not set in $CONF}
+OWNER=${BACKUP_OWNER:?BACKUP_OWNER not set in $CONF}
+KEEP=${BACKUP_KEEP:-21}
+[[ $KEEP =~ ^[0-9]+$ ]] || { echo "steward-backup-root: BACKUP_KEEP is not a number" >&2; exit 2; }
+NAME_RE='^steward-[0-9]{8}-[0-9]{6}\.tar\.gz$'
+[ -z "${BACKUP_MOUNT:-}" ] || mountpoint -q "$BACKUP_MOUNT" || { echo "steward-backup-root: $BACKUP_MOUNT not mounted" >&2; exit 3; }
+as_owner() { if [ "$(id -un)" = "$OWNER" ]; then "$@"; else runuser -u "$OWNER" -- "$@"; fi; }
+case "${1:-}" in
+  init)  [ $# -eq 1 ] || exit 2
+         install -d -o "$OWNER" -g "$OWNER" -m 700 "$DIR"
+         echo put-sha256 ;;
+  put)   { [ $# -eq 2 ] || [ $# -eq 3 ]; } && [[ $2 =~ $NAME_RE ]] || { echo "steward-backup-root: bad name" >&2; exit 2; }
+         [ $# -eq 2 ] || [[ $3 =~ ^[0-9a-f]{64}$ ]] || { echo "steward-backup-root: bad checksum" >&2; exit 2; }
+         [ -d "$DIR" ] || { echo "steward-backup-root: run init first" >&2; exit 2; }
+         tmp=$(as_owner mktemp "$DIR/.recv.XXXXXX"); trap 'as_owner rm -f -- "$tmp"' EXIT
+         as_owner sh -c 'umask 077; cat > "$1"' sh "$tmp"
+         if [ $# -eq 3 ]; then
+           sum=$(as_owner sha256sum -- "$tmp")
+           [ "${sum%% *}" = "$3" ] || { echo "steward-backup-root: checksum differs, upload not kept" >&2; exit 4; }
+         fi
+         as_owner mv -f -T -- "$tmp" "$DIR/$2"; trap - EXIT
+         as_owner sha256sum -- "$DIR/$2" ;;
+  prune) [ $# -le 2 ] || exit 2
+         if [ $# -eq 2 ]; then [[ $2 =~ ^[1-9][0-9]*$ ]] || { echo "steward-backup-root: bad count" >&2; exit 2; }; KEEP=$2; fi
+         as_owner sh -c 'cd -- "$1" && ls -1t steward-*.tar.gz 2>/dev/null | tail -n +"$2" | xargs -r rm --' sh "$DIR" "$((KEEP + 1))" ;;
+  *)     echo "usage: init | put <name> [sha256] | prune [n]" >&2; exit 2 ;;
+esac

@@ -1,0 +1,40 @@
+name: Bug report
+description: Something does not work as described
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Vulnerabilities do not belong here: see SECURITY.md.
+        Remove host names, addresses, tokens and chat texts from everything you paste.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Steward version
+      placeholder: "1.99"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Distribution, Node.js version, Claude Code version, and the browser for a problem in the interface
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Output of "steward config check" and relevant log lines
+      render: text

@@ -1,0 +1,69 @@
+#!/bin/bash
+# /usr/local/sbin/steward-cert (root:root 0755): the TLS certificate of Steward in /etc/steward/tls. Steward reads a copy
+# there, so its user needs no access to the folders of certbot or another ACME client.
+#   steward-cert install <host> <fullchain.pem> <privkey.pem>   checks a pair and puts it in place (also as a renewal hook)
+#   steward-cert local <host>    signs a certificate with an authority of this machine, made when it does not exist yet
+#   steward-cert renew           renews a certificate of that authority when it ends within 30 days (steward-cert.timer)
+#   steward-cert check <host>    says whether the certificate in place fits the host and is still valid
+set -euo pipefail
+umask 077
+DIR=${STEWARD_TLS_DIR:-/etc/steward/tls}
+GROUP=${STEWARD_TLS_GROUP:-steward}
+CA=$DIR/ca
+LEAF_DAYS=397   # browsers and phones refuse longer ones
+CA_DAYS=3650
+RENEW_SECONDS=$((30 * 86400))
+die() { echo "steward-cert: $*" >&2; exit 1; }
+end_date() { openssl x509 -in "$1" -noout -enddate | cut -d= -f2; }
+valid_host() { [[ $1 =~ ^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$ ]] || die "invalid host name: $1"; }
+
+check() { # $1 host, $2 certificate
+  openssl x509 -in "$2" -noout 2>/dev/null || die "$2 is not a PEM certificate"
+  openssl x509 -in "$2" -noout -checkend 0 > /dev/null || die "$2 has expired"
+  openssl x509 -in "$2" -noout -checkhost "$1" | grep -q 'does match' || die "$2 is not for $1"
+}
+put() { # $1 host, $2 certificate with chain, $3 key
+  check "$1" "$2"
+  [ "$(openssl x509 -in "$2" -noout -pubkey)" = "$(openssl pkey -in "$3" -passin pass: -pubout 2>/dev/null)" ] || die "the key does not belong to the certificate (or has a passphrase)"
+  install -d -o root -g "$GROUP" -m 0750 "$DIR"
+  install -o root -g "$GROUP" -m 0640 "$2" "$DIR/.fullchain.new"
+  install -o root -g "$GROUP" -m 0640 "$3" "$DIR/.privkey.new"
+  mv -f "$DIR/.privkey.new" "$DIR/privkey.pem"; mv -f "$DIR/.fullchain.new" "$DIR/fullchain.pem"
+  # SIGHUP: Steward reads the certificate again, running chats go on.
+  if systemctl is-active -q steward 2>/dev/null; then systemctl reload steward; fi
+  echo "  certificate for $1, valid until $(end_date "$DIR/fullchain.pem")"
+}
+make_authority() { # $1 host; the name constraint makes the authority useless for any other site
+  install -d -o root -g "$GROUP" -m 0750 "$DIR"
+  install -d -m 0700 "$CA"
+  openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -sha256 -days "$CA_DAYS" -subj "/CN=Steward local CA ($1)" \
+    -addext basicConstraints=critical,CA:TRUE,pathlen:0 -addext keyUsage=critical,keyCertSign,cRLSign \
+    -addext "nameConstraints=critical,permitted;DNS:$1" -keyout "$CA/ca.key" -out "$CA/ca.pem" 2>/dev/null
+  echo "$1" > "$CA/host"
+}
+sign_local() { # $1 host
+  if [ -f "$CA/host" ] && [ "$(cat "$CA/host")" != "$1" ]; then mv "$CA" "$CA.$(cat "$CA/host").$(date +%s)"; fi
+  [ -f "$CA/ca.key" ] || make_authority "$1"
+  tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT   # not local: the trap runs after the function has ended
+  openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -sha256 -subj "/CN=${1:0:64}" -keyout "$tmp/key" -out "$tmp/csr" 2>/dev/null
+  printf '%s\n' basicConstraints=critical,CA:FALSE keyUsage=critical,digitalSignature extendedKeyUsage=serverAuth "subjectAltName=DNS:$1" > "$tmp/ext"
+  openssl x509 -req -in "$tmp/csr" -CA "$CA/ca.pem" -CAkey "$CA/ca.key" -set_serial "0x$(openssl rand -hex 15)" -sha256 -days "$LEAF_DAYS" \
+    -extfile "$tmp/ext" -out "$tmp/leaf" 2>/dev/null
+  openssl verify -CAfile "$CA/ca.pem" "$tmp/leaf" > /dev/null || die "the new certificate does not verify"
+  put "$1" "$tmp/leaf" "$tmp/key"
+}
+renew() {
+  [ -f "$CA/host" ] || { echo "no local authority: nothing to renew"; return 0; }
+  # Another certificate may have been put in place since; that one is not ours to replace.
+  openssl verify -no_check_time -CAfile "$CA/ca.pem" "$DIR/fullchain.pem" > /dev/null 2>&1 || { echo "the certificate is not from the local authority"; return 0; }
+  if openssl x509 -in "$DIR/fullchain.pem" -noout -checkend "$RENEW_SECONDS" > /dev/null; then echo "valid until $(end_date "$DIR/fullchain.pem")"; return 0; fi
+  sign_local "$(cat "$CA/host")"
+}
+
+case ${1:-}:$# in
+  install:4) valid_host "$2"; put "$2" "$3" "$4" ;;
+  local:2) valid_host "$2"; sign_local "$2" ;;
+  renew:1) renew ;;
+  check:2) valid_host "$2"; check "$2" "$DIR/fullchain.pem"; echo "  certificate for $2, valid until $(end_date "$DIR/fullchain.pem")" ;;
+  *) sed -n '2,8s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+esac

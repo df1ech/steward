@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Help · Steward</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#2b2a27">
+<script src="/static/js/theme-boot.js"></script>
+<link rel="icon" href="/static/icon/favicon-48.png" sizes="48x48">
+<link rel="apple-touch-icon" href="/static/icon/apple-touch-icon.png">
+<script type="module" src="/static/js/pwa.js"></script>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/help.css">
+<script type="module" src="/static/js/commands.js"></script>
+<script type="module" src="/static/js/palette.js"></script>
+<script type="module" src="/static/js/help.js"></script>
+</head>
+<body class="help">
+<!-- lib/help.js fills in the title and the comments that start with help: -->
+<header class="help-bar">
+  <button type="button" class="small" id="back" data-t>← Back</button>
+  <button type="button" class="small" id="help-contents-button" aria-expanded="false" aria-controls="help-contents" data-t>Contents</button>
+  <search class="help-search"><form id="help-search">
+    <input id="help-query" type="search" placeholder="Search the manual" aria-label="Search the manual" data-ta="placeholder,aria-label" autocomplete="off" enterkeyhint="search">
+    <div id="help-results" class="help-results hidden">
+      <p id="help-count" class="explanation" role="status"></p>
+      <ol id="help-hits" lang="en"></ol>
+    </div>
+  </form></search>
+  <div class="menu"><button type="button" class="menu-button" id="menu-button" aria-haspopup="true" aria-expanded="false" aria-controls="menu-list" aria-label="Menu" data-ta="aria-label">☰</button><div class="menu-list hidden" id="menu-list"><button type="button" id="menu-sign-out" class="menu-off" data-t>Log out</button></div></div>
+</header>
+<div class="help-columns">
+  <nav id="help-contents" class="help-contents" aria-label="Contents" data-ta="aria-label">
+    <p><a href="/help" data-t>All chapters and sections</a></p>
+    <div lang="en"><!--help:contents--></div>
+    <p><a class="button-link" id="help-pdf" href="/help/steward-manual.pdf" download data-t>Download as PDF</a></p>
+  </nav>
+  <main>
+    <p id="help-english" class="notification info hidden" data-t>The manual is in English.</p>
+    <article id="help-text" class="help-text" lang="en">
+<!--help:body-->
+    </article>
+    <nav class="help-around" aria-label="Previous and next chapter" data-ta="aria-label"><!--help:around--></nav>
+  </main>
+</div>
+</body>
+</html>

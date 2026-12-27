@@ -1,0 +1,7 @@
+{
+  "lib/web-mcp.mjs": { "private-ip": "table of reserved ranges that web_haal refuses (generic, not site data)" },
+  "bin/test-web.mjs": { "private-ip": "inputs that prove the private-range filter refuses LAN addresses" },
+  "bin/test-target-reads.mjs": { "private-ip": "a ping to a private address must stay free, one to a public address must not" },
+  "bin/test-file-view.mjs": { "site-path": "a path under /root that the file viewer must refuse" },
+  "CHANGELOG.md": { "site-path": "work plan and config paths in /root", "site-helper": "helpers and paths in release history" }
+}

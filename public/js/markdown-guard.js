@@ -1,0 +1,9 @@
+// Thousands of loose * or _ in one paragraph make the Markdown parser take quadratic time: 30 kB froze the page for
+// 12 seconds (#589). Code blocks do not count: their content is not parsed.
+const MAX_MARKS = 2000;
+const FENCE = /^ {0,3}(```|~~~)[^\n]*\n[\s\S]*?(?:^ {0,3}\1[^\n]*$|(?![\s\S]))/gm;
+
+export function tooSlow(text) {
+  if (text.length <= MAX_MARKS) return false;
+  return String(text).replace(FENCE, '\n\n').split(/\n[ \t]*\n/).some((p) => p.length > MAX_MARKS && ((p.match(/\*/g)?.length || 0) > MAX_MARKS || (p.match(/_/g)?.length || 0) > MAX_MARKS));
+}

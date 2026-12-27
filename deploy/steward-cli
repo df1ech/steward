@@ -1,0 +1,20 @@
+#!/bin/sh
+# /usr/local/sbin/steward (root:root 0755): management and recovery command of Steward. See: steward without arguments.
+# When root calls it, the command runs as the OS user of Steward: that user can deliver the app code, so root does not
+# run it, and new database/WAL files and sockets never end up owned by root. The user is STEWARD_USER in the environment
+# or in /etc/steward/env (root-owned), default steward; STEWARD_USER=root or STEWARD_CLI_AS_ROOT=1 runs it as root.
+# Node: STEWARD_NODE from /etc/steward/env (root-owned), else node from PATH.
+NODE=
+[ -r /etc/steward/env ] && NODE=$(sed -n 's/^STEWARD_NODE=//p' /etc/steward/env | tail -n 1)
+[ -n "$NODE" ] || NODE=$(command -v node || true)
+[ -n "$NODE" ] || { echo "steward: no node: set STEWARD_NODE in /etc/steward/env" >&2; exit 1; }
+BIN=/opt/steward/app/bin/steward.js
+U=${STEWARD_USER:-}
+[ -z "$U" ] && [ -r /etc/steward/env ] && U=$(sed -n 's/^STEWARD_USER=//p' /etc/steward/env | tail -n 1)
+U=${U:-steward}
+if [ "$(id -u)" = 0 ] && [ -z "${STEWARD_CLI_AS_ROOT:-}" ] && [ "$U" != root ]; then
+  H=$(getent passwd "$U" | cut -d: -f6)
+  [ -n "$H" ] || { echo "steward: no OS user $U: set STEWARD_USER in /etc/steward/env" >&2; exit 1; }
+  cd / && exec /usr/sbin/runuser -u "$U" -- /usr/bin/env HOME="$H" TMUX_TMPDIR=/var/lib/steward "$NODE" "$BIN" "$@"
+fi
+exec "$NODE" "$BIN" "$@"

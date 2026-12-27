@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="referrer" content="no-referrer">
+<title>Terminal · Steward</title>
+<script src="/static/js/theme-boot.js"></script>
+<link rel="stylesheet" href="/static/vendor/xterm.css">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#2b2a27">
+<link rel="icon" href="/static/icon/favicon-48.png" sizes="48x48">
+<link rel="apple-touch-icon" href="/static/icon/apple-touch-icon.png">
+<script type="module" src="/static/js/pwa.js"></script>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/terminal.css">
+<script type="module" src="/static/js/commands.js"></script>
+<script type="module" src="/static/js/palette.js"></script>
+<script type="module" src="/static/js/terminal.js"></script>
+</head>
+<body class="terminal-page">
+<header class="tkop">
+  <button type="button" class="small" id="back" data-t>← Back</button>
+  <span class="ttitel"><span data-t>Terminal</span> · tmux <code>claude</code></span>
+  <span id="tstand" class="tstand" data-t>connecting...</span>
+  <span id="tkopie" class="tstand ok hidden" role="status"></span>
+  <button type="button" id="top-new" class="small hidden" data-t>Reconnect</button>
+  <div class="menu"><button type="button" class="menu-button" id="menu-button" aria-haspopup="true" aria-expanded="false" aria-controls="menu-list" aria-label="Menu" data-ta="aria-label">☰</button><div class="menu-list hidden" id="menu-list"><button type="button" id="menu-sign-out" class="menu-off" data-t>Log out</button></div></div>
+</header>
+<div id="screen" class="screen"></div>
+<div class="keys" id="keys" aria-label="Extra keys" data-ta="aria-label">
+  <button type="button" class="small" data-key="esc">Esc</button>
+  <button type="button" class="small" data-key="tab">Tab</button>
+  <button type="button" class="small" data-key="ctrlc">Ctrl-C</button>
+  <button type="button" class="small" data-key="ctrlb">Ctrl-B</button>
+  <button type="button" class="small" data-key="op">↑</button>
+  <button type="button" class="small" data-key="neer">↓</button>
+  <button type="button" class="small" data-key="pagop" title="Scroll back one screen (tmux scroll mode; Esc = back to typing)" data-ta="title">⇞</button>
+  <button type="button" class="small" data-key="pagneer" title="Scroll forward one screen (in scroll mode)" data-ta="title">⇟</button>
+  <button type="button" class="small" data-key="links">←</button>
+  <button type="button" class="small" data-key="rechts">→</button>
+  <button type="button" class="small" id="tkopieer" title="Copy the selection, or the whole screen if nothing is selected" data-ta="title" data-t>Copy selection</button>
+  <button type="button" class="small" id="tplak" data-t>Paste</button>
+  <span class="explanation" data-t>Select = copy. Ctrl-C with a selection copies, without one it interrupts Claude. Detach: close the tab.</span>
+</div>
+</body>
+</html>

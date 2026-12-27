@@ -1,0 +1,11 @@
+# Once a week (install as /etc/systemd/system/steward-cert.timer).
+[Unit]
+Description=Check the certificate of Steward every week
+
+[Timer]
+OnCalendar=weekly
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

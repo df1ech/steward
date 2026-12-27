@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Steward</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#2b2a27">
+<script src="/static/js/theme-boot.js"></script>
+<link rel="icon" href="/static/icon/favicon-48.png" sizes="48x48">
+<link rel="apple-touch-icon" href="/static/icon/apple-touch-icon.png">
+<script type="module" src="/static/js/pwa.js"></script>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/vendor/simplewebauthn.js" defer></script>
+<script type="module" src="/static/js/commands.js"></script>
+<script type="module" src="/static/js/palette.js"></script>
+<script type="module" src="/static/js/settings.js"></script>
+</head>
+<body>
+<main class="middle above">
+  <section class="card wide">
+    <nav class="page-nav" aria-label="Navigation" data-ta="aria-label">
+      <button type="button" class="small" id="back" data-t>← Back</button>
+      <div class="menu"><button type="button" class="menu-button" id="menu-button" aria-haspopup="true" aria-expanded="false" aria-controls="menu-list" aria-label="Menu" data-ta="aria-label">☰</button><div class="menu-list hidden" id="menu-list"><button type="button" id="menu-sign-out" class="menu-off" data-t>Log out</button></div></div>
+    </nav>
+    <div class="row">
+      <h1 data-t>Settings</h1>
+    </div>
+    <p class="sub" id="who" data-t>Loading...</p>
+
+    <nav class="tabs" role="tablist" aria-label="Settings sections" data-ta="aria-label">
+      <button type="button" class="tab" role="tab" id="tab-button-general" aria-controls="tab-general" aria-selected="false" data-tab="algemeen" data-t>General</button>
+      <button type="button" class="tab" role="tab" id="tab-button-security" aria-controls="tab-security" aria-selected="false" data-tab="beveiliging" data-t>Security</button>
+      <button type="button" class="tab" role="tab" id="tab-button-notifications" aria-controls="tab-notifications" aria-selected="false" data-tab="meldingen" data-t>Notifications</button>
+      <button type="button" class="tab" role="tab" id="tab-button-links" aria-controls="tab-links" aria-selected="false" data-tab="koppelingen" data-t>Connections</button>
+      <button type="button" class="tab" role="tab" id="tab-button-planning" aria-controls="tab-planning" aria-selected="false" data-tab="planning" data-t>Scheduling</button>
+    </nav>
+
+    <section class="tab-panel" id="tab-general" role="tabpanel" aria-labelledby="tab-button-general" data-tab="algemeen">
+      <h2 id="language-head" data-t>Language</h2>
+      <select id="language" class="language-choice large" data-language-select aria-label="Interface language" data-ta="aria-label">
+        <option value="nl">Nederlands</option><option value="en">English</option>
+      </select>
+      <p class="explanation" data-t>Only the interface. Claude always answers in the language you write in.</p>
+
+      <h2 id="appearance" data-t>Appearance</h2>
+      <label for="theme" data-t>Theme</label>
+      <select id="theme" class="large">
+        <option value="dark" data-t>Dark</option>
+        <option value="light" data-t>Light</option>
+        <option value="system" data-t>Follow system</option>
+      </select>
+      <label for="text-size" data-t>Text size in chat</label>
+      <select id="text-size" class="large">
+        <option value="90" data-t>Small</option>
+        <option value="100" data-t>Normal</option>
+        <option value="115" data-t>Large</option>
+        <option value="130" data-t>Extra large</option>
+      </select>
+      <p class="explanation" data-t>Saved in this browser only, so each device keeps its own look.</p>
+
+      <h2 id="chat" data-t>Chat</h2>
+      <form id="form-chat" class="raster">
+        <label for="default_level" data-t>Permission level of a new chat</label>
+        <select id="default_level" class="large">
+          <option value="ask" data-t>Strict (ask for everything)</option>
+          <option value="read" data-t>Reading free (read-only actions without asking)</option>
+        </select>
+        <p class="explanation" data-t>"Everything free" is a deliberate choice per chat; it cannot be the default.</p>
+        <label for="default_model" data-t>Model of a new chat</label>
+        <select id="default_model" data-models class="large">
+          <option value="auto" data-t>Model: auto</option>
+          <option value="" data-t>Model: default</option>
+        </select>
+        <p class="explanation" data-t>Auto picks per message: Sonnet (low effort) for short checks, Sonnet for questions and explanations, Opus for building and changing. You always pick Haiku and Fable yourself. Default = what Claude Code picks itself.</p>
+        <label for="compact_threshold" data-t>Context threshold for When full (context tokens)</label>
+        <input id="compact_threshold" type="number" min="40000" max="180000" step="5000" required>
+        <label for="archive_after_days" data-t>Archive chats automatically</label>
+        <select id="archive_after_days" class="large" data-days="0,3,7,14,30,60,90"></select>
+        <label for="archive_sub_after_days" data-t>Archive work plan subchats automatically</label>
+        <select id="archive_sub_after_days" class="large" data-days="0,1,2,3,7,14,30"></select>
+        <p class="explanation" data-t>After this many quiet days, a chat without 📌 moves to the archive; subchats of a finished work plan have their own term and forks follow their chat. Chats that are busy or waiting for permission stay put. You can always bring one back via Archive in the sidebar (↩). Steward checks at startup and every 6 hours.</p>
+        <button type="submit" class="small full" data-t>Save</button>
+      </form>
+
+      <h2 data-t>Display</h2>
+      <label class="check-row" for="collapse-turns"><input id="collapse-turns" type="checkbox"> <span data-t>Collapse turns</span></label>
+      <p class="explanation" data-t>Folds the actions of each turn into one "Worked for …" line when the answer arrives. Off shows every action as its own row. Applies to this browser.</p>
+    </section>
+
+    <section class="tab-panel" id="tab-security" role="tabpanel" aria-labelledby="tab-button-security" data-tab="beveiliging">
+      <h2 id="sign-in" data-t>Sign-in</h2>
+      <div class="field">
+        <span class="label" data-t>MFA (passkey after the password)</span>
+        <p id="mfa-state" class="notification"></p>
+        <button type="button" class="small" id="mfa-button"></button>
+        <div id="mfa-off" class="danger-box hidden">
+          <p data-t>WARNING: without MFA anyone with your password from the management network or the VPN can make Claude work as root on every machine it can reach. Type your password to confirm.</p>
+          <label for="mfa-password" data-t>Password to confirm</label>
+          <input id="mfa-password" type="password" autocomplete="current-password">
+          <div class="buttons">
+            <button type="button" class="small" id="mfa-cancel" data-t>Cancel</button>
+            <button type="button" class="small danger full" id="mfa-confirm" data-t>Confirm: turn MFA off</button>
+          </div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="passkey_per_window" data-t>Passkey for every new window</label>
+        <select id="passkey_per_window" class="large">
+          <option value="computer" data-t>On the computer (not on the phone)</option>
+          <option value="everywhere" data-t>Everywhere, including the phone</option>
+          <option value="off" data-t>Off (only when logging in)</option>
+        </select>
+        <p class="explanation" data-t>If you close the window or the app and open it again, Steward first asks for your passkey (not the password). Reloading asks nothing.</p>
+      </div>
+      <form id="form-session" class="raster">
+        <label for="session_hours_lan" data-t>Session length on the management network (hours)</label>
+        <input id="session_hours_lan" type="number" min="1" max="72" step="1" required>
+        <label for="session_hours_wg" data-t>Session length via WireGuard (hours)</label>
+        <input id="session_hours_wg" type="number" min="0.25" max="24" step="0.25" required>
+        <p class="explanation" data-t>Applies to new logins; running sessions keep their end time.</p>
+        <button type="submit" class="small full" data-t>Save</button>
+      </form>
+
+      <h2 id="passkeys" data-t>Passkeys</h2>
+      <table>
+        <thead><tr><th data-t>Name</th><th class="date" data-t>Created</th><th class="date" data-t>Last used</th><th></th></tr></thead>
+        <tbody id="passkey-list"></tbody>
+      </table>
+      <label for="passkey-name" data-t>New passkey on this device</label>
+      <input id="passkey-name" maxlength="60" placeholder="e.g. Pixel or laptop" data-ta="placeholder">
+      <button type="button" id="button-add" data-t>Add passkey</button>
+
+      <h2 id="fixed-rules" data-t>Fixed rules</h2>
+      <p class="explanation" data-t>Machines where Claude may do anything without asking in ALL chats. They are added with the 'Always allow on … (all chats)' button in the permission dialog.</p>
+      <div id="fixed-list"></div>
+    </section>
+
+    <section class="tab-panel" id="tab-notifications" role="tabpanel" aria-labelledby="tab-button-notifications" data-tab="meldingen">
+      <h2 id="notifications" data-t>Notifications</h2>
+      <p class="explanation" data-t>A notification on your device when Claude is done, needs permission, presents a plan or gets stuck. Works even when the app is closed. Turn it on on every device where you want them.</p>
+      <div class="field">
+        <label for="notifications-state" data-t>When to notify</label>
+        <select id="notifications-state" class="large">
+          <option value="absent" data-t>Only when you are not actively using that chat</option>
+          <option value="always" data-t>Always</option>
+          <option value="off" data-t>Never</option>
+        </select>
+      </div>
+      <p id="push-state" class="notification"></p>
+      <div class="buttons">
+        <button type="button" class="small full" id="push-on" data-t>Turn on notifications on this device</button>
+        <button type="button" class="small hidden" id="push-off" data-t>Turn off notifications on this device</button>
+        <button type="button" class="small" id="push-test" data-t>Test notification</button>
+      </div>
+      <div id="push-devices"></div>
+      <h3 data-t>Other channels</h3>
+      <p class="explanation" data-t>ntfy, Telegram, Gotify or a signed webhook, set up in steward.toml. They get only the kind of event, the machine name and a link, never the text of the chat.</p>
+      <div id="push-channels"></div>
+    </section>
+
+    <section class="tab-panel" id="tab-links" role="tabpanel" aria-labelledby="tab-button-links" data-tab="koppelingen">
+      <h2 id="mcp" data-t>MCP servers</h2>
+      <p class="explanation" data-t>Connections Claude uses to talk to your systems directly (MCP servers). Turning one off applies to all chats in Steward, including running ones; Claude Code in the terminal is not affected. Testing starts the server on its own, without Claude and without tokens.</p>
+      <div id="mcp-list"></div>
+      <p class="explanation" data-t>To add or remove a server, use 'claude mcp add' or 'claude mcp remove' in the Terminal tab; it then shows up here by itself.</p>
+      <p class="explanation"><a href="/claude-config" data-t>Claude configuration: add or import MCP servers, edit commands, skills, agents and CLAUDE.md, view hooks →</a></p>
+    </section>
+
+    <section class="tab-panel" id="tab-planning" role="tabpanel" aria-labelledby="tab-button-planning" data-tab="planning">
+      <h2 id="plannings" data-t>Scheduled tasks</h2>
+      <p class="explanation" data-t>At a set time Steward gives Claude a task in a new chat (⏰ in the sidebar), e.g. a network check every morning. Unattended, the level can never be 'Everything free': with Strict you get a notification when Claude needs permission.</p>
+      <p class="explanation" id="time-zone"></p>
+      <div id="planning-list"></div>
+      <form id="planning-form" class="raster planning-form hidden">
+        <label for="p-template" data-t>Template</label>
+        <select id="p-template" class="large">
+          <option value="" data-t>Template: empty</option>
+          <option value="health" data-t>Weekly health report</option>
+          <option value="geheugen" data-t>Nightly memory tidy-up</option>
+        </select>
+        <label for="p-name" data-t>Name</label>
+        <input id="p-name" maxlength="60" required placeholder="e.g. Morning network check" data-ta="placeholder">
+        <label for="p-assignment" data-t>Task for Claude</label>
+        <textarea id="p-assignment" rows="4" maxlength="8000" required placeholder="e.g. Check the firewall, the hypervisor and the monitoring and give a short summary of what needs attention." data-ta="placeholder"></textarea>
+        <label for="p-kind" data-t>When</label>
+        <select id="p-kind" class="large">
+          <option value="daily" data-t>On set days, at a set time</option>
+          <option value="interval" data-t>Every so many hours</option>
+          <option value="once" data-t>Once, at a set moment</option>
+        </select>
+        <div id="p-daily" class="p-group">
+          <label for="p-time" data-t>Time</label>
+          <input id="p-time" type="time" value="07:00">
+          <div class="days" id="p-days"></div>
+        </div>
+        <div id="p-once" class="p-group hidden">
+          <label for="p-at" data-t>Moment</label>
+          <input id="p-at" type="datetime-local">
+        </div>
+        <div id="p-interval" class="p-group hidden">
+          <label for="p-hours" data-t>Every … hours</label>
+          <input id="p-hours" type="number" min="1" max="168" value="24">
+        </div>
+        <label for="p-level" data-t>Permission</label>
+        <select id="p-level" class="large">
+          <option value="read" data-t>Reading free (read-only actions without asking)</option>
+          <option value="ask" data-t>Strict (ask for everything)</option>
+          <option value="plan" data-t>Plan first</option>
+        </select>
+        <label for="p-model" data-t>Model</label>
+        <select id="p-model" data-models class="large">
+<option value="auto" data-t>Model: auto</option>
+          <option value="" data-t>Model: default</option>
+        </select>
+        <label for="p-effort" data-t>Effort</label>
+        <select id="p-effort" class="large">
+          <option value="" data-t>Effort: default</option>
+          <option value="low" data-t>low</option><option value="medium" data-t>medium</option><option value="high" data-t>high</option>
+          <option value="xhigh" data-t>extra high</option><option value="max" data-t>maximum</option>
+        </select>
+        <label class="checkmark"><input type="checkbox" id="p-quiet"> <span data-t>Quiet when nothing needs attention</span></label>
+        <label class="checkmark"><input type="checkbox" id="p-notify"> <span data-t>Reminder only: a notification, no chat</span></label>
+        <label class="checkmark"><input type="checkbox" id="p-active" checked> <span data-t>Active</span></label>
+        <div class="buttons">
+          <button type="button" class="small" id="p-cancel" data-t>Cancel</button>
+          <button type="submit" class="small full" data-t>Save</button>
+        </div>
+      </form>
+      <button type="button" class="small" id="p-new" data-t>+ Scheduled task</button>
+      <h2 id="api-keys" data-t>API keys for external triggers</h2>
+      <p class="explanation" data-t>A key lets a monitoring system or the steward-ask command start one of the tasks below, or open a chat, as the chosen user. A key never gets more than Reading free and can never approve a permission. The key is shown once; Steward keeps only a hash.</p>
+      <div id="api-key-list"></div>
+      <form id="api-key-form" class="raster planning-form hidden">
+        <label for="k-name" data-t>Name</label>
+        <input id="k-name" maxlength="60" required>
+        <label for="k-owner" data-t>Runs as user</label>
+        <select id="k-owner" class="large"></select>
+        <label class="checkmark"><input type="checkbox" id="k-chat"> <span data-t>May open a chat with a question</span></label>
+        <label for="k-level" data-t>Highest level</label>
+        <select id="k-level" class="large">
+          <option value="read" data-t>Reading free (read-only actions without asking)</option>
+          <option value="ask" data-t>Strict (ask for everything)</option>
+        </select>
+        <div class="days" id="k-tasks"></div>
+        <div class="buttons"><button type="submit" class="small full" data-t>Create key</button></div>
+      </form>
+      <input id="k-shown" class="hidden" readonly aria-label="New API key" data-ta="aria-label">
+    </section>
+
+    <div id="notification" class="notification fixed" role="status"></div>
+  </section>
+</main>
+</body>
+</html>

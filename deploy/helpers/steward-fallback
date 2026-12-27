@@ -1,0 +1,61 @@
+#!/bin/sh
+# /usr/local/sbin/steward-fallback (root:root 0755): rollback copies for "Allow + rollback point first" on this machine.
+#   steward-fallback file <label> <path>...   copy every path (cp -a, folders too) to <path>.before-<label>-<YYYYmmdd>
+#                                             and print "OK <copy>" per path, in the given order
+# Steward calls it through sudo (deploy/sudoers.steward), so every argument is checked: the label is a plain word,
+# paths are absolute without . or .., and a copy never overwrites or follows anything that already exists.
+# Root only copies where nobody else can change the folders on the way: whoever owns one could swap it for a symlink
+# during the copy and have root write elsewhere. Everywhere else the copy is made as that owner, which means it fails,
+# with a message, for a file only root may read inside a folder of someone else, and that the copies belong to that owner.
+# Environment (only honoured when not started through sudo, e.g. in tests): STEWARD_FALLBACK_TZ (default: system zone).
+set -u
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+if [ -n "${SUDO_USER-}" ]; then TZ_NAME=; else TZ_NAME=${STEWARD_FALLBACK_TZ:-}; fi
+CALLER=${SUDO_USER:-$(id -un)}
+stamp() { if [ -n "$TZ_NAME" ]; then TZ=$TZ_NAME date "+$1"; else date "+$1"; fi; }
+note() { logger -t steward-fallback -- "$*" 2>/dev/null || true; }
+fail() { echo "ERROR $*"; note "refused: $*"; exit "${2:-2}"; }
+usage() { echo "usage: steward-fallback file <label> <path>..." >&2; exit 2; }
+
+# Who can change folder $1 or a folder above it (a real path)? The nearest owner that is not root, else the caller when
+# a group or everyone may write there (not in a sticky folder like /tmp: there nobody can move what root made), else root.
+who_can_change() {
+  d=$1
+  while :; do
+    o=$(stat -c %U -- "$d") || return 1
+    [ "$o" = root ] || { echo "$o"; return 0; }
+    if [ "$CALLER" != root ] && [ ! -k "$d" ] && runuser -u "$CALLER" -- test -w "$d"; then echo "$CALLER"; return 0; fi
+    [ "$d" = / ] && { echo root; return 0; }
+    d=$(dirname -- "$d")
+  done
+}
+# One copy, run as the user from who_can_change. First into a fresh private folder, then into place without clobbering:
+# a name planted in the meantime (a symlink to elsewhere) is never written through.
+COPY='
+tmp=$(mktemp -d "$(dirname -- "$1")/.steward-fallback.XXXXXX") || exit 1
+cp -a -T -- "$1" "$tmp/copy" && mv -n -T -- "$tmp/copy" "$2" && [ ! -e "$tmp/copy" ] && [ ! -L "$tmp/copy" ] && rmdir -- "$tmp" && exit 0
+rm -rf -- "$tmp"; exit 1
+'
+
+[ "${1-}" = file ] || usage
+[ $# -ge 3 ] || usage
+LABEL=$2; shift 2
+case $LABEL in ''|-*|*[!A-Za-z0-9._-]*) fail "invalid label (only A-Za-z0-9._-, not starting with -)";; esac
+for p in "$@"; do
+  case $p in /|//*) fail "invalid path: $p";; /*) ;; *) fail "path must be absolute: $p";; esac
+  case /$p/ in */../*|*/./*) fail "path with . or ..: $p";; esac
+  [ -e "$p" ] || [ -L "$p" ] || fail "does not exist: $p" 1
+done
+DAY=$(stamp %Y%m%d)
+ME=$(id -un)
+for p in "$@"; do
+  p=${p%/}
+  dir=$(realpath -e -- "$(dirname -- "$p")") || fail "no folder for $p" 1  # links on the way are resolved once, here
+  p=${dir%/}/$(basename -- "$p"); t=$p.before-$LABEL-$DAY
+  who=$(who_can_change "$dir") || fail "cannot check who owns $dir" 1
+  { [ -e "$t" ] || [ -L "$t" ]; } && t=$t-$(stamp %H%M%S)
+  { [ -e "$t" ] || [ -L "$t" ]; } && fail "target exists already: $t" 1
+  if [ "$who" = root ] || [ "$who" = "$ME" ]; then sh -c "$COPY" sh "$p" "$t"
+  else runuser -u "$who" -- sh -c "$COPY" sh "$p" "$t"; fi || fail "copy failed: $p (made as $who)" 1
+  echo "OK $t"; note "copy $p -> $t (as $who)"
+done

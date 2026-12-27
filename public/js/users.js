@@ -1,0 +1,84 @@
+// Users page: list, create, disable/enable and change role (admin only).
+import { api, notification, notLoggedIn } from './api.js';
+import { t, translatePage, applySiteLanguage } from './language.js';
+import { linkNavigation } from './back.js';
+import { linkMenu } from './menu.js';
+import { $, $field } from './util.js';
+
+const notice = (kind, text) => notification($('notification'), kind, text);
+let myName = null; // the logged-in admin, for the extra warning
+
+function cell(text) { const td = document.createElement('td'); td.textContent = text; return td; }
+function button(text, danger, onClick) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = `small${danger ? ' danger' : ''}`; b.textContent = text;
+  b.addEventListener('click', onClick); return b;
+}
+
+async function act(name, body, done) {
+  try { show((await api('PATCH', `/api/users/${encodeURIComponent(name)}`, body)).users); notice('ok', done); } catch (e) { notice('error', e.message); }
+}
+
+// Disabling and a role change hit at once (all sessions of a disabled user end): ask first.
+function sure(u, question) {
+  return confirm(u.name === myName ? `${question}\n\n${t('This is your own account.')}` : question);
+}
+
+// The new password is typed in a password field, not in a prompt() that shows it.
+function passwordForm(u, cellEl, opener) {
+  const open = cellEl.querySelector('form');
+  if (open) { open.remove(); return; }
+  const form = document.createElement('form'); form.className = 'button-row';
+  const input = Object.assign(document.createElement('input'), { type: 'password', autocomplete: 'new-password', minLength: 8, required: true });
+  input.setAttribute('aria-label', t('New password for {n} (at least 8 characters):', { n: u.name }));
+  input.placeholder = t('At least 8 characters');
+  const save = Object.assign(document.createElement('button'), { type: 'submit', className: 'small', textContent: t('Save') });
+  const cancel = button(t('Cancel'), false, () => { form.remove(); opener.focus(); });
+  form.addEventListener('submit', (e) => { e.preventDefault(); act(u.name, { password: input.value }, t('Password changed; the user is logged out everywhere.')); });
+  form.append(input, save, cancel);
+  cellEl.append(form);
+  input.focus();
+}
+
+function show(list) {
+  const tb = $('list'); tb.replaceChildren();
+  for (const u of list) {
+    const tr = document.createElement('tr');
+    const k = document.createElement('td'); k.className = 'actions';
+    k.append(button(u.disabled ? t('Enable') : t('Disable'), !u.disabled, () => {
+      if (!u.disabled && !sure(u, t('Disable {n}? All sessions of this user end at once.', { n: u.name }))) return;
+      act(u.name, { disabled: !u.disabled }, u.disabled ? t('Enabled.') : t('Disabled.'));
+    }));
+    k.append(button(u.role === 'admin' ? t('Make user') : t('Make admin'), false, () => {
+      const role = u.role === 'admin' ? 'user' : 'admin';
+      if (sure(u, t('Change the role of {n} to {r}?', { n: u.name, r: role }))) act(u.name, { role }, t('Role changed.'));
+    }));
+    const reset = button(t('New password'), false, () => passwordForm(u, k, reset));
+    k.append(reset);
+    tr.append(cell(u.name), cell(u.role), cell(u.disabled ? t('disabled') : t('active')), cell(String(u.passkeys)), cell(String(u.sessions)), k);
+    tb.append(tr);
+  }
+}
+
+async function load() {
+  try { show((await api('GET', '/api/users')).users); } catch (e) {
+    if (notLoggedIn(e)) { location.href = '/login'; return; }
+    notice('error', e.message);
+  }
+}
+
+$('new-user').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    show((await api('POST', '/api/users', { name: $field('new-name').value.trim(), password: $field('new-password').value, role: $field('new-role').value })).users);
+    $field('new-name').value = ''; $field('new-password').value = '';
+    notice('ok', t('User created.'));
+  } catch (err) { notice('error', err.message); }
+});
+
+translatePage();
+linkNavigation();
+linkMenu();
+api('GET', '/api/settings').then((i) => applySiteLanguage(i)).catch(() => {}).finally(async () => {
+  try { myName = (await api('GET', '/api/me')).user; } catch { /* the question then comes without the extra line */ }
+  load();
+});
