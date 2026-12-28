@@ -14,6 +14,7 @@ ok(L.applySiteLanguage({ language: 'en', role: 'user' }) && L.language() === 'en
 ok(L.applySiteLanguage({ language: 'nl', role: 'user' }) && L.language() === 'nl', 'and follows when the site changes');
 L.chooseLanguage('en');
 ok(!L.applySiteLanguage({ language: 'nl', role: 'user' }) && L.language() === 'en' && store.get('steward-taal') === 'en', 'the own choice of a user stays, also for the next page');
+ok(!L.applySiteLanguage({ language: 'nl' }) && L.language() === 'en' && store.get('steward-taal') === 'en', 'also when the settings arrive before the role is known');
 ok(L.applySiteLanguage({ language: 'nl', role: 'admin' }) && L.language() === 'nl', 'an admin follows the setting');
 
 const { app, db } = await routeApp((await import('../lib/settings.js')).routes);

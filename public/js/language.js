@@ -105,11 +105,13 @@ export function chooseLanguage(fresh) {
   return setLanguage(fresh);
 }
 // The language of the site (settings = GET /api/settings: language and the role of who asks). An admin's choice is that
-// setting, so an admin follows it; a user cannot change it and keeps the own choice, if there is one.
+// setting, so an admin follows it; a user cannot change it and keeps the own choice, if there is one. The event with the
+// settings carries no role: as long as that is unknown the own choice stays too.
+/** @param {{ language?: string, role?: string }} settings */
 export function applySiteLanguage({ language: site, role }) {
   let own = false;
   try { own = localStorage.getItem(OWN_KEY) === '1'; } catch { /* no storage */ }
-  return role === 'user' && own ? false : setLanguage(site);
+  return role !== 'admin' && own ? false : setLanguage(site);
 }
 
 // Returns true if the language really changed.

@@ -5,6 +5,10 @@ Every change gets a new version (+0.01) with `node bin/new-version.mjs "descript
 Numbers such as #654 refer to the maintainers' own tracker from before the publication on GitHub, not to GitHub issues.
 Older entries describe the system Steward was developed on; paths and names in them can differ from today's.
 
+## 2.12 (2026-12-28 19:30 UTC)
+
+- The own language of a user is kept when the settings arrive before the role is known (#1064); the language test no longer fails on a slow machine (#1063); the manual says what to know before you send text to Gemini
+
 ## 2.11 (2026-12-28 14:32 UTC)
 
 - New installations are safer: the installer no longer downloads Claude Code but shows the command (#1059); Everything free and unattended work plans are off until an administrator allows them under Settings → Security, installations with users keep them on; checks for Markdown and the manual's work plan example, from pull request 6 by eilandert
