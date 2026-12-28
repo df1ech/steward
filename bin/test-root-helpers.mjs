@@ -184,6 +184,17 @@ const run = (cmd, args, { env = {}, input = '' } = {}) => {
   r = run(backup, ['prune']);
   ok(r.code === 0 && fs.readdirSync(dir).join() === [name(3), name(4)].join() && called().every((l) => l.startsWith('runuser alice')), 'backup prune: keeps the newest, as the owner', fs.readdirSync(dir).join());
 
+  // #1051: mv -n of coreutils 9.4 (Ubuntu 24.04) ends with 1 when it leaves what is there; a real error still counts.
+  fake('mv', `/usr/bin/mv "$@" || exit 1\nfor p; do s=$l; l=$p; done\n[ ! -e "$s" ] || exit 1`);
+  r = run(backup, ['put', name(4)], { input: 'x' });
+  ok(r.code === 0 && read(path.join(dir, name(4))) === 'x', 'backup put again with an mv -n that ends with 1: exit 0', `${r.code} ${r.out.trim()}`);
+  r = run(backup, ['put', name(4)], { input: 'junk' });
+  ok(r.code === 5 && read(path.join(dir, name(4))) === 'x', '... other content is still refused', `${r.code} ${r.out.trim()}`);
+  fake('mv', 'exit 1');
+  r = run(backup, ['put', name(9)], { input: 'x' });
+  ok(r.code === 1 && !fs.existsSync(path.join(dir, name(9))), '... an mv that really fails is an error', `${r.code} ${r.out.trim()}`);
+  fs.rmSync(path.join(FAKE, 'mv')); called();
+
   // #725: the key of Steward cannot replace an archive or prune below the floor of the target.
   const kept = path.join(dir, name(4)), other = createHash('sha256').update('junk').digest('hex');
   for (const [what, args, input, code] of /** @type {[string, string[], string, number][]} */ ([

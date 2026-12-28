@@ -334,7 +334,7 @@ The same commands work. The menu appears above the input box.
 | Return points for files | 30 days (default), files up to 1 MB |
 | Transcripts of Claude Code | 30 days, unless set to 365 days |
 | History | 400 days |
-| Work plan items at the same time | 3 |
+| Work plan items at the same time | 8 |
 | New work plan items stop | At 95 % of the 5-hour limit and 96 % of the weekly limit |
 | Scheduled task | Text up to 8,000 characters; interval 1 to 168 hours; one time at most a year ahead |
 | API keys | 50 keys, 30 calls per minute per key, 20,000 characters per call |

@@ -5,6 +5,10 @@ Every change gets a new version (+0.01) with `node bin/new-version.mjs "descript
 Numbers such as #654 refer to the maintainers' own tracker from before the publication on GitHub, not to GitHub issues.
 Older entries describe the system Steward was developed on; paths and names in them can differ from today's.
 
+## 2.10 (2026-12-28 13:09 UTC)
+
+- At most 8 work plan items at the same time by default; sending a backup again to a target with Ubuntu 24.04 is no longer an error; two tests made fit for CI (#1051, #1052)
+
 ## 2.09 (2026-12-28 12:57 UTC)
 
 - One user by default: more accounts need auth.multi_user, meant for use with an API key; an ANTHROPIC_API_KEY of the admin now reaches the CLI (#1055, #1056)

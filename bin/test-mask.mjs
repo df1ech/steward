@@ -85,7 +85,7 @@ const FORMS = [
   ['"x_passphrase" : "geheimwifi"', 'geheimwifi'], ['wpa_passphrase=geheimwifi', 'geheimwifi'], ['ssid="home"\n  psk="geheimwifi"', 'geheimwifi'], ['psk=geheimwifi', 'geheimwifi'], ['wifi_password: "geheim wifi thuis"', 'wifi thuis'], ['sae_password=geheimwifi', 'geheimwifi'], ['wpa-psk: \'geheimwifi\'', 'geheimwifi'],
   ["BORG_PASSPHRASE='correct horse battery staple'", 'battery'], ['passphrase="drie losse woorden"', 'losse'],
   // names that begin a token, one per service
-  ...['sk_live_', 'rk_live_', 'sk_test_', 'glsa_', 'glc_', 'hvs.', 'hvb.', 'ya29.', 'GOCSPX-', 'dop_v1_', 'tskey-auth-', 'pypi-AgEIcHlwaS5vcmc', 'dckr_pat_', 'dckr_oat_', 'glrt-', 'gldt-', 'glptt-', 'AGE-SECRET-KEY-1', 'shpat_', 'SG.', 'xapp-1-'].map((k) => /** @type {[string, string]} */ ([`use ${k}${long(32)} here`, long(32)])),
+  ...['sk_live_', 'rk_live_', 'sk_test_', 'glsa_', 'glc_', 'hvs.', 'hvb.', 'ya29.', 'GOCSPX-', 'dop_v1_', 'tskey-auth-', 'pypi-AgEIcHlwaS5vcmc', 'dckr_pat_', 'dckr_oat_', 'glrt-', 'gldt-', 'glptt-', 'AGE-SECRET-KEY-1', 'shpat_', 'SG.', 'xapp-1-'].map((k) => /** @type {[string, string]} */ ([`use ${k}${long(32)} here`, long(32)])), // gitleaks:allow: made-up values
   // hashes, and keys that are encoded or of another kind
   [`root:$6$${long(8)}$${long(86)}:19000:0`, long(60)], [`$2y$10$${long(53)}`, long(53)], [`$argon2id$v=19$m=65536,t=3,p=4$${long(22)}$${long(43)}`, long(43)],
   ...['', 'RSA ', 'EC ', 'DSA ', 'OPENSSH ', 'ENCRYPTED '].map((k) => btoa(`-----BEGIN ${k}PRIVATE KEY-----\n${long(60)}\n`)).map((pem) => /** @type {[string, string]} */ ([`client-key-data: ${pem}`, pem.slice(50, 80)])),

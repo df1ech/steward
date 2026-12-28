@@ -43,8 +43,9 @@ case "${1:-}" in
            sum=$(as_owner sha256sum -- "$tmp")
            [ "${sum%% *}" = "$3" ] || { echo "steward-backup-root: checksum differs, upload not kept" >&2; exit 4; }
          fi
-         # mv -n leaves what is there; the temporary file is then still there and is compared with it.
-         as_owner mv -n -T -- "$tmp" "$DIR/$2"
+         # mv -n leaves what is there; the temporary file is then still there and is compared with it. Some versions of
+         # coreutils (9.4 in Ubuntu 24.04) call that an error: it is only one when nothing is there.
+         as_owner mv -n -T -- "$tmp" "$DIR/$2" || [ -e "$DIR/$2" ] || [ -L "$DIR/$2" ] || exit 1
          if [ -e "$tmp" ]; then
            { [ ! -L "$DIR/$2" ] && as_owner cmp -s -- "$tmp" "$DIR/$2"; } || { echo "steward-backup-root: $2 exists already" >&2; exit 5; }
            as_owner rm -f -- "$tmp"

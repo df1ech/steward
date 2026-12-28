@@ -114,7 +114,7 @@ timeout_ms = 60000
 max_message_mb = 60                         # one message with its attachments; the browser follows it
 max_attachment_mb = 15                      # 1-30: one attachment
 max_attachments = 10                        # 1-20: attachments per message
-workplan_parallel = 3
+workplan_parallel = 8
 fork_poll_ms = 2000
 mcp_auto_off_after = 10
 tool_hang_minutes = 180                     # unattended work plan: warn when a tool runs this many minutes without output (0 = off); env STEWARD_TOOL_HANG_MINUTES

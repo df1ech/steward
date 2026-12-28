@@ -1,0 +1,2 @@
+# Made-up token in the masking test, in an old commit (the current line carries gitleaks:allow).
+349f585edc07137b0f297f8b8949e07a27b7e1e8:bin/test-mask.mjs:generic-api-key:88

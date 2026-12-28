@@ -234,7 +234,7 @@ The built-in list of secret files (keys, tokens, databases, archives and more) a
 | `max_message_mb` | 1–4,096 | `60` | Largest message, with attachments, that the server accepts, in MB. Variable: `STEWARD_MAX_MESSAGE_MB` |
 | `max_attachment_mb` | 1–30 | `15` | Largest attachment, in MB. |
 | `max_attachments` | 1–20 | `10` | Most attachments in one message. |
-| `workplan_parallel` | 1–50 | `3` | Most work plan items that run at the same time. Variable: `STEWARD_WORKPLAN_PARALLEL` |
+| `workplan_parallel` | 1–50 | `8` | Most work plan items that run at the same time. Variable: `STEWARD_WORKPLAN_PARALLEL` |
 | `fork_poll_ms` | 250–60,000 | `2000` | Time between two checks for new text of a subagent, in milliseconds. Variable: `STEWARD_FORK_POLL_MS` |
 | `mcp_auto_off_after` | 0–1,000 | `10` | An MCP server that Steward switched on by itself goes off again after this many turns without use. 0 = never. Variable: `STEWARD_MCP_AUTO_OFF_AFTER` |
 | `tool_hang_minutes` | 0–10,080 | `180` | Warn in a work plan when one action gives no output for this many minutes. 0 = off. Variable: `STEWARD_TOOL_HANG_MINUTES` |

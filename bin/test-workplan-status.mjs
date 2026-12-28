@@ -9,6 +9,7 @@ import { spawn } from 'node:child_process';
 import { counter, makeUser } from './fixtures/harness.mjs';
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'plan-status-'));
+process.env.STEWARD_WORKPLAN_PARALLEL = '3'; // fewer than the items that are ready: one of them stays open
 const plans = path.join(tmp, 'plans'); fs.mkdirSync(plans);
 const log = path.join(tmp, 'cli.log');
 const fake = path.join(tmp, 'fake-claude.mjs');

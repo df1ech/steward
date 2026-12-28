@@ -338,7 +338,7 @@ Stay in the main chat to follow the plan.
 
 The chat gets a line for each event: ▸ started, ✓ done, ✗ failed, ■ stopped, ⏸ waiting, ↻ tried again. **↗ View sub-chat** opens the chat of that item.
 
-Normally at most three items run at the same time. The administrator can set another number.
+Normally at most eight items run at the same time. The administrator can set another number.
 
 ### Answering for the items
 
