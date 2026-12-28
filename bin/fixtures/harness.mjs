@@ -1,13 +1,16 @@
 // Shared by bin/test-*.mjs: a throwaway data folder, the OK/FAIL counter with its summary, and a test user with a
 // full session. Import after ./env.mjs and before anything from lib/ (lib/ reads STEWARD_DATA when it loads).
+import { allowFreedoms } from './freedoms.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
-export function tempData(prefix) {
+// { freedoms: false } = the defaults of a new installation (bin/test-freedoms.mjs).
+export function tempData(prefix, { freedoms = true } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), `${prefix}-`));
   process.env.STEWARD_DATA = dir;
+  if (freedoms) allowFreedoms(dir);
   return dir;
 }
 

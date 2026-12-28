@@ -19,7 +19,8 @@ What it gives you:
   ("free" or "read-only" on one machine), fixed rules for all chats, an emergency brake, and rollback points
   (snapshot or file copy) before risky changes on known machines.
 - **Work plans**: a Markdown plan with items, dependencies and machines; Steward runs the items as sub-chats, in
-  parallel where allowed, watches session and weekly limits, and can run unattended.
+  parallel where allowed, watches session and weekly limits, and can run
+  unattended once an administrator allows it.
 - **Terminal tab**: the Claude Code terminal session (tmux + ttyd) in the browser, for admins.
 - **Manual**: built in as **Help** in the ☰ menu, with search; also as [PDF](docs/manual/steward-manual.pdf) and as
   Markdown in [docs/manual](docs/manual/README.md).
@@ -60,8 +61,10 @@ What goes to Anthropic and to other services is listed in [What leaves your netw
 - To use Steward from other devices as well: a fixed host name, such as `steward.example.lan`, and a certificate. Passkeys need
   HTTPS and a name, not an IP address. On one computer you need neither, see [On one computer](#on-one-computer).
 
-The installer adds what is missing: Node.js 24 or newer, Claude Code for the OS user that runs Steward
-(`~/.local/bin/claude`), a certificate, and `tmux` with [ttyd](https://github.com/tsl0922/ttyd) for the terminal tab.
+The installer adds what is missing: Node.js 24 or newer, a certificate, and `tmux` with
+[ttyd](https://github.com/tsl0922/ttyd) for the terminal tab. It does **not** install Claude Code: that is a program of
+Anthropic with its own terms. You install it yourself, for the OS user that runs Steward (`~/.local/bin/claude`); the
+installer shows the command and waits for you.
 
 ## Installation
 
@@ -79,7 +82,13 @@ You can run Steward on the computer you sit at. You do not need a server, a doma
 
 2. The first question is where you will use Steward. Press Enter for choice 1, **Only on this computer**. Then choose a name and
    a password for yourself, and type `y` to start.
-3. Sign in to Claude when the installer asks for it. You can also do that later:
+3. The installer asks you to install Claude Code. Open a second terminal, run this command, and press Enter in the first one:
+
+   ```bash
+   sudo -iu steward bash -c 'curl -fsSL https://claude.ai/install.sh | bash'
+   ```
+
+   Then sign in to Claude when the installer asks for it. You can also do both later:
 
    ```bash
    sudo -iu steward /home/steward/.local/bin/claude auth login

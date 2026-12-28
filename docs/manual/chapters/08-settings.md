@@ -29,6 +29,7 @@ Some fields are saved as soon as you choose a value; others need their **Save** 
 | Passkey for every new window | Everyone | At once |
 | Session length | Everyone, from their next login | With **Save** |
 | Passkeys | Your own account | At once |
+| Everything free, unattended work plans | Everyone | At once |
 | Fixed rules | All chats of everyone | At once |
 | MCP servers on or off | All chats of everyone | At once |
 | When to notify | All devices with notifications | At once |
@@ -78,7 +79,7 @@ Under **Chat** you choose how new chats start and when old ones move to the arch
 
 ![The Chat and Display sections of the General tab.](../img/08a-settings/chat-defaults.webp)
 
-1. **Permission level of a new chat**: **Reading free (read-only actions without asking)** is the default; the other choice is **Strict (ask for everything)**. **Everything free** cannot be the default. You can change the level in each chat; see [Permissions and safety](06-permissions-and-safety.md).
+1. **Permission level of a new chat**: **Reading free (read-only actions without asking)** is the default; the other choice is **Strict (ask for everything)**. **Everything free** cannot be the default and must first be [allowed](#without-questions). You can change the level in each chat; see [Permissions and safety](06-permissions-and-safety.md).
 2. **Model of a new chat**: Sonnet 5.6 is the default. See the table below.
 3. **Context threshold for When full (context tokens)**: 120,000 by default, from 40,000 to 180,000 in steps of 5,000.
 4. **Archive chats automatically**: **After 14 days** by default. The choices are **Never** and 3, 7, 14, 30, 60 or 90 days.
@@ -209,6 +210,19 @@ To add a passkey for the device you are using:
 **Delete** asks for confirmation. Deleting a passkey here does not remove it from your phone or password manager, and does not end sessions that are already open.
 
 > **Tip:** Register passkeys on two devices. If you lose one, you can still log in.
+
+### Without questions
+
+Two freedoms are off on a new installation. An administrator turns them on in the **Security** tab. They count for everyone on this Steward and are saved at once.
+
+| Setting | On | Off |
+|---|---|---|
+| **Allow "Everything free"** | Administrators can put a chat or a work plan on [Everything free](06-permissions-and-safety.md#permission-levels), at which Claude asks nothing. | The level and its buttons are gone, and the server refuses it. Chats on that level go back to **Reading free**. |
+| **Allow unattended work plans** | A plan with `Unattended: yes` runs [without waiting for you](07-work-plans.md#unattended-plans). | Such a plan runs as a normal plan: its questions wait for you. |
+
+> **Warning:** At **Everything free** a mistake, or a misleading text on a web page that Claude reads, has direct consequences on every machine Claude can reach. Prefer a rule for one machine.
+
+An installation that already had users when it was updated to version 2.11 keeps both on.
 
 ### Fixed rules
 

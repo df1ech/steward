@@ -159,7 +159,7 @@ function chooseLevel(level) {
 }
 function showLevels() {
   const { level, asks, name } = access;
-  $('access-levels').replaceChildren(...LEVELS.filter(([k]) => !(isUser() && k === 'all')).map(([k, text]) => {
+  $('access-levels').replaceChildren(...LEVELS.filter(([k]) => !((isUser() || st.settings?.everything_free === false) && k === 'all')).map(([k, text]) => {
     const b = Object.assign(document.createElement('button'), { type: 'button', textContent: t(text) });
     b.dataset.level = k; b.setAttribute('aria-pressed', String(k === level));
     onlyMouse(b, () => chooseLevel(k));

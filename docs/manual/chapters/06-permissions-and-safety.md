@@ -49,6 +49,7 @@ To change the level, choose another one in the list. It works immediately, also 
 
 - <kbd>Alt</kbd>+<kbd>P</kbd> switches between **Plan first** and **Strict**.
 - Choosing **Strict** also clears the rules of this chat. Fixed rules stay.
+- **Everything free** is only in the list after an administrator turned it on; see [Without questions](08-settings.md#without-questions). It is off on a new installation.
 - Choosing **Everything free** first shows a warning that names machines on which Claude then has full rights. After you confirm, permission questions that are open in this chat are allowed at once. A plan or a question from Claude keeps waiting for you.
 - In the main chat of a running [work plan](07-work-plans.md), the new level also applies to the items that are running. A stricter level also applies to the items that are finished, because a background task may still run there. For **Everything free**, the warning names the plan, its running items and the number of open questions that will be allowed.
 

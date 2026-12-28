@@ -411,7 +411,8 @@ summary() {
   if [ "$FAMILY" = arch ] && [ -n "$(missing_packages)" ]; then
     echo "  Missing packages come with a full upgrade of this system (pacman -Syu): Arch supports no partial upgrade."
   fi
-  echo "  Also: system packages, Node.js $NODE_MAJOR if missing, Claude Code for user $SU, systemd units, limited sudo rules"
+  echo "  Also: system packages, Node.js $NODE_MAJOR if missing, systemd units, limited sudo rules"
+  has_claude || echo "  Not: Claude Code. You install that yourself; the installer shows the command of Anthropic at the end"
 }
 
 # ---------- packages ----------
@@ -568,16 +569,6 @@ app_code() {
   fi
   rm -rf "$APP"; mv -T "$APP.new" "$APP"
   good "version $new in $APP (owned by root)"
-}
-claude_code() {
-  local tmp bin=$SU_HOME/.local/bin/claude
-  step "Claude Code"
-  if ! runuser -u "$SU" -- test -x "$bin"; then
-    tmp=$(mktemp); fetch https://claude.ai/install.sh "$tmp"; chmod 0644 "$tmp"
-    logged as_steward bash "$tmp" || die "installing Claude Code failed"
-    rm -f "$tmp"
-  fi
-  good "$(as_steward "$bin" --version)"
 }
 as_steward() { (cd "$SU_HOME" && exec runuser -u "$SU" -- env -i HOME="$SU_HOME" USER="$SU" LOGNAME="$SU" SHELL=/bin/bash TERM="${TERM:-dumb}" LANG=C.UTF-8 PATH="$SU_HOME/.local/bin:/usr/local/bin:/usr/bin:/bin" "$@"); }
 write_config() {
@@ -767,8 +758,30 @@ roll_back() {
   if healthy; then printf '%sinstall: version %s is back and running; the new one is in %s%s\n' "$Y" "$old" "$APP.failed" "$N" >&2
   else printf '%sinstall: version %s was put back but does not answer: journalctl -u steward%s\n' "$R" "$old" "$N" >&2; fi
 }
+# Claude Code is Anthropic's program under Anthropic's terms: the user installs it, not this script.
+has_claude() { [ -n "$SU_HOME" ] && [ -x "$SU_HOME/.local/bin/claude" ]; }
+claude_command() { echo "sudo -iu $SU bash -c 'curl -fsSL https://claude.ai/install.sh | bash'"; }
+claude_code() {
+  local a
+  has_claude && return 0
+  NO_CLAUDE=1
+  [ -z "$YES" ] && [ -t 0 ] || return 0
+  step "Claude Code"
+  echo "  Steward works with Claude Code, a program of Anthropic with its own terms:"
+  echo "  https://code.claude.com/docs/en/legal-and-compliance"
+  echo "  Install it yourself: open a second terminal on this machine and run"
+  echo "       $(claude_command)"
+  while ! has_claude; do
+    read -rp "  Press Enter when that is done, or type l to do it later: " a || a=l
+    [[ ${a,,} != l* ]] || return 0
+    has_claude || echo "  $SU_HOME/.local/bin/claude is not there yet."
+  done
+  NO_CLAUDE=''
+  good "Claude Code is there"
+}
 sign_in() {
   local bin=$SU_HOME/.local/bin/claude
+  if [ -n "$NO_CLAUDE" ]; then SIGN_IN=1; return 0; fi
   if as_steward "$bin" auth status > /dev/null 2>&1; then return 0; fi
   SIGN_IN=1
   [ -z "$YES" ] && [ -t 0 ] || return 0
@@ -799,6 +812,10 @@ to_do() {
     else echo "  $((n++)). Import this certificate as a trusted authority on every device that will use Steward:"; fi
     echo "       $CONF/tls/ca/ca.pem   (valid for $HOST only)"
     echo "     Only root can read it there; this makes a copy: sudo cat $CONF/tls/ca/ca.pem > ~/steward-ca.pem"
+  fi
+  if [ -n "$NO_CLAUDE" ]; then
+    echo "  $((n++)). Install Claude Code (a program of Anthropic, under its own terms) for the user $SU:"
+    echo "       $(claude_command)"
   fi
   if [ -n "$SIGN_IN" ]; then
     echo "  $((n++)). Sign in to Claude as the user $SU:"
@@ -881,7 +898,6 @@ main() {
   node_js
   write_config
   app_code
-  claude_code
   system_files
   steward_command
   certificate
@@ -889,8 +905,9 @@ main() {
   state_set TERMINAL "$TERMINAL"
   first_admin
   start_service
+  claude_code
   sign_in
   finish
 }
-SIGN_IN='' NODE='' WAS='' ADMIN_NEW='' SWITCH_FROM='' SWITCHED='' FIRST_ADMIN=''
+SIGN_IN='' NO_CLAUDE='' NODE='' WAS='' ADMIN_NEW='' SWITCH_FROM='' SWITCHED='' FIRST_ADMIN=''
 if [ "${BASH_SOURCE[0]}" = "$0" ]; then main "$@"; fi

@@ -16,6 +16,7 @@ export function applySettings(i) {
   const previous = st.settings;
   i.role ??= previous?.role; // the event that announces a change goes to everyone and carries no role
   st.settings = i;
+  document.body.classList.toggle('no-free', i.everything_free === false); // hides the buttons for Everything free (style.css)
   st.cfg = { ...(st.cfg || {}), compact_threshold: i.compact_threshold };
   if (!st.conversation && previous?.default_level !== i.default_level) showLevel(i.default_level);
   if (!st.conversation && previous?.default_model !== i.default_model) showModel(i.default_model ?? 'auto', st.effort || '');

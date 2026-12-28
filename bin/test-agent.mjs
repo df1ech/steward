@@ -1,6 +1,7 @@
 // Proof script for lib/agent.js (the chat engine): a turn against a fake Claude CLI, the queue, the emergency brake, the
 // permission levels over the real socket, rules and the When-full choice. Usage: node bin/test-agent.mjs
 import './fixtures/env.mjs';
+import { allowFreedoms } from './fixtures/freedoms.mjs';
 import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
@@ -28,6 +29,8 @@ readline.createInterface({ input: process.stdin }).on('line', async (line) => {
 process.env.STEWARD_CLAUDE_BIN = fake;
 process.env.STEWARD_PERMISSION = path.join(tmp, 'p.sock');
 process.env.STEWARD_DATA = path.join(tmp, 'data');
+fs.mkdirSync(process.env.STEWARD_DATA, { recursive: true });
+allowFreedoms(process.env.STEWARD_DATA);
 process.env.STEWARD_INACTIVE_MS = '60000';
 
 let good = 0, bad = 0;

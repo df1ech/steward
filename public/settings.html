@@ -132,6 +132,13 @@
       <input id="passkey-name" maxlength="60" placeholder="e.g. Pixel or laptop" data-ta="placeholder">
       <button type="button" id="button-add" data-t>Add passkey</button>
 
+      <h2 id="freedom" data-t>Without questions</h2>
+      <p class="explanation" data-t>Both are off on a new installation. They count for everyone on this Steward.</p>
+      <label class="check-row" for="everything_free"><input id="everything_free" type="checkbox"> <span data-t>Allow "Everything free"</span></label>
+      <p class="explanation" data-t>Administrators can then put a chat or a work plan on the level at which Claude asks nothing. Off puts chats on that level back to Reading free.</p>
+      <label class="check-row" for="unattended_plans"><input id="unattended_plans" type="checkbox"> <span data-t>Allow unattended work plans</span></label>
+      <p class="explanation" data-t>A work plan with "Unattended: yes" then runs without waiting for you. Off lets it run as a normal plan: questions wait for your answer.</p>
+
       <h2 id="fixed-rules" data-t>Fixed rules</h2>
       <p class="explanation" data-t>Machines where Claude may do anything without asking in ALL chats. They are added with the 'Always allow on … (all chats)' button in the permission dialog.</p>
       <div id="fixed-list"></div>

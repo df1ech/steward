@@ -1,7 +1,7 @@
 // Service worker of steward. Needed to install the site as an app.
 // Deliberately NO cache of pages, API or live stream: everything always comes fresh from the server.
 // Only if a page cannot be reached (not at home and no WireGuard) does it show an explanation page.
-const CACHE = 'steward-offline-2.10';
+const CACHE = 'steward-offline-2.11';
 const OFFLINE = '/static/offline.html';
 // Everything the offline page needs: cached at install and answered from the cache when the network fails (#452).
 const ASSETS = [OFFLINE, '/static/style.css', '/static/js/theme-boot.js', '/static/icon/icon-192.png'];

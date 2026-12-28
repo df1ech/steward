@@ -52,6 +52,8 @@ function showAutoTiers() {
 
 // `only`: the settings to put back in their fields (all when left out), so that saving one choice keeps what was typed
 // elsewhere and not saved yet (#605).
+const checkbox = (id) => /** @type {HTMLInputElement} */ ($(id));
+const SWITCHES = ['everything_free', 'unattended_plans'];
 function showSettings(only) {
   if (!cfg) return; // not loaded yet (#859)
   const wanted = (k) => !only || only.includes(k);
@@ -73,6 +75,7 @@ function showSettings(only) {
   }
   if (wanted('passkey_per_window')) $field('passkey_per_window').value = cfg.passkey_per_window;
   if (wanted('notifications')) $field('notifications-state').value = cfg.notifications || 'absent';
+  for (const k of SWITCHES) if (wanted(k)) checkbox(k).checked = cfg[k] === true;
   showFixed();
 }
 
@@ -401,6 +404,15 @@ collapseBox.addEventListener('change', () => setCollapseTurns(collapseBox.checke
 $('passkey_per_window').addEventListener('change', () => keep({ passkey_per_window: $field('passkey_per_window').value }));
 
 const loaded = () => { if (!cfg) showNotice('error', t('The settings are not loaded yet. Try again in a moment.')); return !!cfg; };
+const FREE_WARNING = 'WARNING: with "Everything free" Claude carries out every action without asking, with all rights it has on every machine it can reach. A mistake or a misleading text on a web page then has direct consequences. Allow this level on this Steward?';
+for (const k of SWITCHES) {
+  $(k).addEventListener('change', () => {
+    const on = checkbox(k).checked;
+    if (!loaded()) { checkbox(k).checked = false; return; }
+    if (k === 'everything_free' && on && !confirm(t(FREE_WARNING))) { checkbox(k).checked = false; return; }
+    keep({ [k]: on });
+  });
+}
 $('form-session').addEventListener('submit', (e) => {
   e.preventDefault();
   if (!loaded()) return; // empty fields would be saved as 0

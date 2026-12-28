@@ -5,6 +5,10 @@ Every change gets a new version (+0.01) with `node bin/new-version.mjs "descript
 Numbers such as #654 refer to the maintainers' own tracker from before the publication on GitHub, not to GitHub issues.
 Older entries describe the system Steward was developed on; paths and names in them can differ from today's.
 
+## 2.11 (2026-12-28 14:32 UTC)
+
+- New installations are safer: the installer no longer downloads Claude Code but shows the command (#1059); Everything free and unattended work plans are off until an administrator allows them under Settings → Security, installations with users keep them on; checks for Markdown and the manual's work plan example, from pull request 6 by eilandert
+
 ## 2.10 (2026-12-28 13:09 UTC)
 
 - At most 8 work plan items at the same time by default; sending a backup again to a target with Ubuntu 24.04 is no longer an error; two tests made fit for CI (#1051, #1052)
@@ -415,7 +419,7 @@ Older entries describe the system Steward was developed on; paths and names in t
 - CLI logs users/recover like the web API; EVENT_KINDS list with a test over every event() call (#38)
 - English page titles (translatable) and #action-split (#42); slash commands /aside (/btw), /archive, /shortcuts, /fork, /sessions with the old names as hidden aliases (#43)
 - English push titles, export headers and private-key marker (#44); remaining Dutch backend, event, report and work plan texts in English (#45)
-- Renames: truth → where, ask state text, off → out, *Rule → *Line for text lines, rules-diff.js → lines-diff.js (#46)
+- Renames: truth → where, ask state text, off → out, `*Rule` → `*Line` for text lines, rules-diff.js → lines-diff.js (#46)
 
 ## 1.49 (2026-12-22 22:04 UTC)
 

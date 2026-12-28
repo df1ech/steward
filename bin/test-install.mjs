@@ -215,6 +215,20 @@ ok(epel('confirm() { false; };').out.includes('nothing was changed') && epel('co
 ok(call('FAMILY=redhat TLS=certbot; package_installed() { false; }; dnf() { true; }; EPEL=yes; ask_epel; echo "EPEL=$EPEL."').out.includes('EPEL=.'), 'not asked where certbot is in the enabled repositories');
 
 // ---- firewalld ----
+// ---- Claude Code: the user installs it, the script only shows the command ----
+{
+  const code = text.split('\n').filter((l) => !/^\s*#/.test(l)), at1 = code.filter((l) => l.includes('claude.ai/install.sh'));
+  ok(at1.length === 1 && /^claude_command\(\) \{ echo /.test(at1[0]), 'the script only prints the command that installs Claude Code', at1.join(' | '));
+  const home = at('claude-home'), bin = path.join(home, '.local/bin/claude');
+  const flow = (pre) => call(`SU=steward SU_HOME='${home}'; ${pre} claude_code; echo "missing=[$NO_CLAUDE]"; as_steward() { echo "ran $*" >&9; return 1; }; sign_in 9>&1; echo "signin=[$SIGN_IN]"`).out;
+  let o = flow('YES=1;');
+  ok(o.includes('missing=[1]') && o.includes('signin=[1]') && !o.includes('ran '), 'with --yes: nothing is run, both steps are left to do', o.trim());
+  o = call(`SU=steward SU_HOME='${home}' NO_CLAUDE=1 SIGN_IN=1 TLS=none HOST=localhost; main_address() { echo 192.0.2.5; }; only_here() { true; }; to_do`).out;
+  ok(/1\. Install Claude Code[^\n]*own terms/.test(o) && o.includes("sudo -iu steward bash -c 'curl -fsSL https://claude.ai/install.sh | bash'") && /2\. Sign in to Claude/.test(o), 'the closing list has the command, then the sign-in', o.trim());
+  fs.mkdirSync(path.dirname(bin), { recursive: true }); fs.writeFileSync(bin, '#!/bin/sh\n', { mode: 0o755 });
+  o = flow('YES=1;');
+  ok(o.includes('missing=[]') && o.includes('ran '), 'Claude Code that is there already is used', o.trim());
+}
 const fw = call('PORT=443 TLS=certbot LAN=192.0.2.0/24,198.51.100.0/24; firewalld_commands').out;
 ok((fw.match(/--add-rich-rule/g) ?? []).length === 2 && fw.includes('source address="198.51.100.0/24" port port="443"') && fw.includes('--add-service=http') && fw.trim().endsWith('--reload'), 'firewalld: a rule per network, http for certbot', fw);
 

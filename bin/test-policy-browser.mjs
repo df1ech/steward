@@ -16,6 +16,7 @@ const site = { targets: [], locale: 'en-GB', models: catalogForBrowser(), autoTi
 const PAGES = { '/': '/app.html', '/settings': '/settings.html', '/users': '/users.html' };
 const settings = (language) => ({ language, role: 'admin', default_level: 'ask', default_model: 'auto', fixed_rules: [], mfa_on: true, session_hours_lan: 12, session_hours_wg: 1, compact_threshold: 100_000,
   archive_after_days: 0, archive_sub_after_days: 0, passkey_per_window: 'off', notifications: 'always', site });
+const freedoms = { everything_free: true, unattended_plans: true }, patched = [];
 const API = { '/api/me': { role: 'admin', user: 'ann', passkeys: [], networkName: 'LAN', ip: '127.0.0.1', expires: Date.now() + 1e6 },
   '/api/users': { users: [{ id: 1, name: 'ann', role: 'admin', disabled: false, passkeys: 1, sessions: 1 }], passwordMin: 14 },
   '/api/conversations': { conversations: [stubConversation], permissions: [] }, '/api/conversations/c1': { conversation: stubConversation, messages: [], permissions: [], usage: null },
@@ -31,7 +32,11 @@ async function open(width, address, language = 'en') {
     const p = new URL(r.request().url()).pathname;
     if (p === '/api/stream') return r.abort();
     if (!p.startsWith('/api/')) return r.fulfill(staticResponse(PAGES[p] || p) || { status: 200, contentType: 'text/plain', body: '' });
-    return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(p === '/api/settings' ? settings(language) : API[p] ?? {}) });
+    if (p === '/api/settings' && r.request().method() === 'PATCH') {
+      patched.push(r.request().postDataJSON()); Object.assign(freedoms, patched.at(-1));
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, changed: Object.keys(patched.at(-1)), settings: { ...settings(language), ...freedoms } }) });
+    }
+    return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(p === '/api/settings' ? { ...settings(language), ...freedoms } : API[p] ?? {}) });
   });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(e.message));
@@ -68,6 +73,24 @@ for (const width of [360, 1280]) {
     ok(text.includes(want), `${w} ${language}: the settings page names the configured models`, text);
     await o.close(`${w} settings ${language}`);
   }
+  // Everything free and unattended plans: hidden while off, a warning before the first is turned on
+  for (const on of [false, true]) {
+    Object.assign(freedoms, { everything_free: on, unattended_plans: on });
+    o = await open(width, '/#c1');
+    const seen = await o.page.evaluate(() => ['#level option[value="all"]', '#allow-all', '#plan-execute-all'].map((q) => getComputedStyle(document.querySelector(q)).display !== 'none').join());
+    ok(seen === (on ? 'true,true,true' : 'false,false,false'), `${w}: Everything free ${on ? 'on: can be chosen' : 'off: no level and no buttons'}`, seen);
+    await o.close(`${w} chat, freedoms ${on}`);
+  }
+  Object.assign(freedoms, { everything_free: false, unattended_plans: false });
+  o = await open(width, '/settings#freedom');
+  await o.page.locator('#everything_free').click();
+  await o.page.locator('#unattended_plans').click();
+  await o.page.waitForTimeout(200);
+  ok(o.dialogs.length === 1 && o.dialogs[0].startsWith('WARNING: with "Everything free"'), `${w}: only Everything free warns`, o.dialogs.join(' | '));
+  ok(JSON.stringify(patched.splice(0)) === '[{"everything_free":true},{"unattended_plans":true}]', `${w}: both are saved at once`);
+  if (process.env.SHOT) await o.page.screenshot({ path: `${process.env.SHOT}-${width}.png` });
+  await o.close(`${w} settings, freedoms`);
+  Object.assign(freedoms, { everything_free: true, unattended_plans: true });
   // users: one user or more
   for (const multiUser of [false, true]) {
     API['/api/users'].multiUser = multiUser;

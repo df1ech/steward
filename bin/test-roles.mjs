@@ -3,12 +3,14 @@
 // an admin-owned or Everything-free chat. Usage: node bin/test-roles.mjs   (throwaway database, fastify.inject)
 import { renameOldBody } from '../lib/migrations.js';
 import './fixtures/env.mjs';
+import { allowFreedoms } from './fixtures/freedoms.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { makeUser } from './fixtures/harness.mjs';
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'roles-'));
 process.env.STEWARD_DATA = tmp;
+allowFreedoms(process.env.STEWARD_DATA);
 process.env.STEWARD_PERMISSION = path.join(tmp, 'perm.sock');
 let good = 0, bad = 0;
 function ok(cond, name, extra = '') {

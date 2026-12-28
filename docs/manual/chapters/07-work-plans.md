@@ -470,6 +470,8 @@ A running plan goes on after a restart. The items continue in their own sub-chat
 
 An unattended plan runs without you, for example at night. Its head contains `Unattended: yes`.
 
+Unattended plans are off on a new installation. An administrator turns them on with **Allow unattended work plans**; see [Without questions](08-settings.md#without-questions). While that is off, such a plan runs as a normal plan and its questions wait for you. The chat of the plan says so.
+
 | Situation | Normal plan | Unattended plan |
 |---|---|---|
 | An item asks permission | waits for you | denied at once |

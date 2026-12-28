@@ -3,6 +3,7 @@
 // (#308, #315, #481, #483). On a temporary database with a simulated chat engine (no CLI).
 // Usage: node bin/test-workplan-level.mjs
 import './fixtures/env.mjs';
+import { allowFreedoms } from './fixtures/freedoms.mjs';
 import './fixtures/strict-clock.mjs';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -14,6 +15,7 @@ const tmp = AFTER_RESTART || fs.mkdtempSync(path.join(os.tmpdir(), 'wp-level-'))
 const plans = path.join(tmp, 'plans');
 fs.mkdirSync(plans, { recursive: true });
 process.env.STEWARD_DATA = tmp; process.env.STEWARD_PERMISSION = path.join(tmp, 'p.sock');
+allowFreedoms(process.env.STEWARD_DATA);
 process.env.STEWARD_WORKPLANS = plans; process.env.STEWARD_REPORTS = path.join(tmp, 'reports');
 process.env.STEWARD_MEASUREMENTS = path.join(tmp, 'measurements.csv');
 process.env.STEWARD_WORKPLAN_PARALLEL = '2';

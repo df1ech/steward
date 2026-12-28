@@ -2,6 +2,7 @@
 // with the items that wait for them; and a WERKPLAN-START that is ignored says so in the chat.
 // Usage: node bin/test-workplan-retry-end.mjs
 import './fixtures/env.mjs';
+import { allowFreedoms } from './fixtures/freedoms.mjs';
 import './fixtures/strict-clock.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -10,6 +11,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'retry-end-'));
 const plans = path.join(tmp, 'plans');
 fs.mkdirSync(plans);
 process.env.STEWARD_DATA = tmp; process.env.STEWARD_PERMISSION = path.join(tmp, 'p.sock');
+allowFreedoms(process.env.STEWARD_DATA);
 process.env.STEWARD_WORKPLANS = plans; process.env.STEWARD_REPORTS = path.join(tmp, 'reports');
 process.env.STEWARD_MEASUREMENTS = path.join(tmp, 'metingen.csv');
 process.env.STEWARD_WORKPLAN_PARALLEL = '1';

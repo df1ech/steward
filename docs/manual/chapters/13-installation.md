@@ -25,7 +25,7 @@ This chapter takes you from an empty Linux machine to the first sign-in, and the
 | Internet | The installation downloads from the servers of your distribution, nodejs.org, registry.npmjs.org, claude.ai and, for the terminal, github.com |
 | Browser | A current browser that supports passkeys |
 
-Steward also needs Node.js 24 or newer, Claude Code and some packages. The installer adds what is missing.
+Steward also needs Node.js 24 or newer and some packages; the installer adds what is missing. It needs Claude Code as well, a program of Anthropic with its own terms. You install that yourself, with a command that the installer shows.
 
 > **Note:** Steward does not contain Claude Code or access to Claude. It starts the program of Anthropic with your own sign-in, under your own agreement with Anthropic. Everybody who uses this Steward works through that one sign-in, and a subscription is meant for the person who bought it. That is why Steward has one user by default. For more users, use an API key; see [One user or more](11-memory-users-and-claude-configuration.md#one-user-or-more).
 
@@ -58,7 +58,13 @@ You can run Steward on the computer you sit at. You do not need a server, a doma
    ```
 
 2. The first question is where you will use Steward. Press <kbd>Enter</kbd> for choice 1, **Only on this computer**. Then choose a name and a password for yourself, and type `y` to start.
-3. Sign in to Claude when the installer asks for it. You can also do that later:
+3. The installer asks you to install Claude Code. Open a second terminal, run this command, and press <kbd>Enter</kbd> in the first one:
+
+   ```bash
+   sudo -iu steward bash -c 'curl -fsSL https://claude.ai/install.sh | bash'
+   ```
+
+   Then sign in to Claude when the installer asks for it. You can also do both later:
 
    ```bash
    sudo -iu steward /home/steward/.local/bin/claude auth login
@@ -155,14 +161,17 @@ Then you see the plan. With choice 2 it looks like this:
   Admin         alice
   Terminal tab  yes
   Folders       /opt/steward/app, /etc/steward, /var/lib/steward, /home/steward
-  Also: system packages, Node.js 24 if missing, Claude Code for user steward, systemd units, limited sudo rules
+  Also: system packages, Node.js 24 if missing, systemd units, limited sudo rules
+  Not: Claude Code. You install that yourself; the installer shows the command of Anthropic at the end
 ```
 
 Until you answer **Go on?** with `y`, nothing is changed.
 
 ### What the installer does
 
-It installs the missing packages, makes the user `steward`, and puts Node.js, Claude Code, the program, the configuration, the certificate, the commands and the services in place. Then it makes the first administrator, starts Steward and waits until it answers. At the end it can start the sign-in to Claude: it shows a link that you open in a browser.
+It installs the missing packages, makes the user `steward`, and puts Node.js, the program, the configuration, the certificate, the commands and the services in place. Then it makes the first administrator, starts Steward and waits until it answers.
+
+At the end it asks you to install Claude Code. Open a second terminal on the machine, run the command that you see, and press Enter in the installer. Type `l` to do it later. After that, it can start the sign-in to Claude: it shows a link that you open in a browser.
 
 If a step fails, the installer stops and shows the last lines of the output. The complete output is in `/var/log/steward-install.log`. Solve the cause and start the installer again; it goes on with what is there. The messages are explained in [The installer stops](16-troubleshooting.md#the-installer-stops).
 
@@ -172,9 +181,10 @@ The installer ends with a list of what is left. It contains only the items that 
 
 1. **The name.** Not on one computer. Let your DNS server, or the hosts file of your devices, point the host name to the machine.
 2. **The certificate.** With `local`, import the file `/etc/steward/tls/ca/ca.pem` on every device; see [Trust the local certificate authority](13-installation.md#trust-the-local-certificate-authority).
-3. **Claude.** If you did not sign in during the installation:
+3. **Claude.** If you did not do this during the installation, install Claude Code and sign in:
 
    ```bash
+   sudo -iu steward bash -c 'curl -fsSL https://claude.ai/install.sh | bash'
    sudo -iu steward /home/steward/.local/bin/claude auth login
    ```
 

@@ -15,7 +15,7 @@ export function composerStub(browser) {
     '/api/conversations/c1': { conversation, workplan: null, tasks: [], todos: [], status: 'done', activity: '', queue: [], permissions: [], messages: [{ id: 'm1', role: 'user', text: 'Hello stub', time: now - 2000 }] },
     '/api/settings': { language: 'en', default_level: 'ask', default_model: 'auto', fixed_rules: [], site: { targets: [] } },
     '/api/usage': { limits: null }, '/api/commands': [], '/api/search': { conversations: [], messages: [] }, '/api/me': {},
-    '/api/voice/status': { enabled: true }, '/api/voice/transcribe': { text: 'dictated words' },
+    '/api/voice/status': { enabled: true, maxSeconds: 60 }, '/api/voice/transcribe': { text: 'dictated words' },
   };
   // Every non-GET request the page makes: [method, path, body].
   const posts = [];
@@ -28,7 +28,7 @@ export function composerStub(browser) {
       if (req.method() !== 'GET') posts.push([req.method(), where, req.postData() || '']);
       if (where === '/api/stream') return route.abort(); // no live stream: the page then just shows the loaded state
       if (!where.startsWith('/api/')) return route.fulfill(staticResponse(where) || { status: 200, contentType: 'text/plain', body: '' });
-      const body = where === '/api/voice/status' ? { enabled: voice } : api[where] ?? {};
+      const body = where === '/api/voice/status' ? { enabled: voice, maxSeconds: 60 } : api[where] ?? {};
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
     });
     if (init) await ctx.addInitScript(init);

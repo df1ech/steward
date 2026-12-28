@@ -108,6 +108,7 @@ The same buttons are below the message. The stop button is at the top.
 | The buttons do not react at once | They wait half a second, so that you cannot answer by accident | Click again |
 | A button says **Hold to confirm** | It is a decision with large effects | Hold it for one and a half seconds |
 | **This needs the admin role.** | Your account has the role *user* | Ask an administrator |
+| **Everything free is off. An administrator can turn it on under Settings → Security.** | The level is off on a new installation | Use **Reading free**, or [turn it on](08-settings.md#without-questions) |
 | **Everything free needs the admin role.** | Only an administrator may switch off the questions | Use **Reading free** |
 | **This chat is on Everything free (or has a free machine rule): only an admin can work in it.** | An administrator gave this chat extra rights | Start a new chat, or ask the administrator to lower the level |
 | **This question was already answered.** or **This question no longer exists.** | You or somebody else answered it on another device, or the turn was stopped | Nothing |

@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { nodeProblem } from './node-guard.mjs';
 import { KEEP_ENV } from './keep-env.mjs';
+import { allowFreedoms } from './freedoms.mjs';
 
 const engines = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'package.json'), 'utf8')).engines?.node;
 const problem = nodeProblem(process.version, engines);
@@ -32,6 +33,7 @@ process.env.STEWARD_CONFIG_DIR = path.join(path.dirname(fileURLToPath(import.met
 const under = (p, ...roots) => roots.some((r) => p === r || p.startsWith(r + '/'));
 const d = process.env.STEWARD_DATA;
 if (!d || under(path.resolve(d), '/var/lib/steward', '/opt/steward')) process.env.STEWARD_DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'steward-test-data-'));
+{ const dir = process.env.STEWARD_DATA; if (fs.existsSync(dir) && !fs.readdirSync(dir).length) allowFreedoms(dir); }
 // Sockets default to /run/steward (the live ones) when unset, so they always get pinned inside the temporary data folder.
 for (const [name, file] of [['STEWARD_INTERN', 'intern.sock'], ['STEWARD_PERMISSION', 'permission.sock'], ['STEWARD_TTYD', 'ttyd.sock']]) {
   const v = process.env[name];
