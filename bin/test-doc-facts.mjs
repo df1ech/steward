@@ -177,7 +177,7 @@ for (const [file, key, want, why] of [
 // #883: a script in deploy/ names only files of this tree that exist (or the example names it declares).
 const treeFiles = new Set(spawnSync('find', [ROOT, '-path', '*/node_modules', '-prune', '-o', '-type', 'f', '-printf', '%f\\n'], { encoding: 'utf8' }).stdout.split('\n'));
 const EXAMPLES = new Set(['firewall-backup.sh', 'start-example.sh', 'wait-alert.js', 'wait-watch.js', 'report.js', 'restart.js']);
-const gone = fs.readdirSync(path.join(ROOT, 'deploy'), { recursive: true, withFileTypes: true }).filter((e) => e.isFile())
+const gone = fs.readdirSync(path.join(ROOT, 'deploy'), { recursive: true, withFileTypes: true }).filter((e) => e.isFile() && e.name !== 'package-lock.json') // generated: names files of packages
   .flatMap((e) => [...fs.readFileSync(path.join(e.parentPath, e.name), 'utf8').matchAll(/(?<![\w.*-])[\w-]+\.(?:sh|mjs|js|py)\b/g)].map((m) => [e.name, m[0]]))
   .filter(([, n]) => !treeFiles.has(n) && !EXAMPLES.has(n));
 ok(!gone.length, 'deploy/ names no script that does not exist', gone.map((g) => g.join(' → ')).join(', '));

@@ -68,6 +68,8 @@ for (const width of [360, 1000]) {
   await page.evaluate(() => document.getElementById('toasts')?.replaceChildren());
   posts.length = 0;
   await page.click('#voice-button');
+  // Recording starts once the microphone is granted: wait for it, a slow machine needs a moment.
+  await page.waitForSelector('#voice-button.recording', { timeout: 3000 }).catch(() => {});
   ok((await page.locator('#voice-button.recording').count()) === 1, `${w}: first tap starts recording`);
   await page.click('#voice-button');
   await page.waitForFunction(() => /** @type {HTMLTextAreaElement} */ (document.getElementById('text')).value.includes('dictated'), null, { timeout: 3000 }).catch(() => {});

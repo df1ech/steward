@@ -19,7 +19,7 @@ ht_die() { echo "$(basename "$0"): $*" >&2; exit 2; }
 
 # Mask common secret shapes so they never reach the chat or the saved file. Line based and streaming (used on live
 # output too); the number of lines never changes. Best effort: see "Safety notes" in the README.
-# The patterns match plan-opschonen's value rules in intent; tests/test_common.py holds the table of cases.
+# The patterns match plan-opschonen's value rules in intent.
 ht_mask() { perl -e "$HT_MASK_PERL"; }
 
 # shellcheck disable=SC2016 # perl code, nothing to expand

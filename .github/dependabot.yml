@@ -20,3 +20,10 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    # Major versions are a decision by hand: @types/node follows the Node.js version of CI, and a new TypeScript major
+    # changes what the type check does.
+    ignore:
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']

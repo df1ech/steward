@@ -53,7 +53,9 @@ jobs:
           FONTCONFIG_FILE: ${{ github.workspace }}/.github/tools/fonts.conf
           # A skipped browser, lint or type test counts as a failure.
           STEWARD_REQUIRE_BROWSER: '1'
-        run: npm test
+        # The runner of a private repository has 2 cores; with the default of 4 test files at once the browser tests miss
+        # their timing there.
+        run: npm test -- --jobs 2
 
   lint:
     name: Lint

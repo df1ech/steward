@@ -124,7 +124,7 @@ for (const [w, mobile] of [[480, true], [1400, false]]) {
 // Split view: 3 panels (header.head inside each iframe)
 {
   const ctx = await browser.newContext({ viewport: { width: 1100, height: 700 } }); await setup(ctx);
-  const page = await ctx.newPage(); await page.goto('http://x.test/split'); await page.waitForTimeout(1500);
+  const page = await ctx.newPage(); await page.goto('http://x.test/split'); await page.waitForTimeout(5000); // both panels are whole pages: a slow machine needs this long
   const frames = page.frames().filter((f) => f !== page.mainFrame());
   ok(frames.length >= 2, 'split: panels present', String(frames.length));
   for (const [i, f] of frames.entries()) await check(`split-panel${i + 1}`, f, page, false);
