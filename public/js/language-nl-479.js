@@ -118,9 +118,10 @@ export const NL_PART479 = {
   'Send the first message of this chat first; then you can schedule the next one.': 'Verstuur eerst het eerste bericht van deze chat; daarna kun je het volgende inplannen.',
   'The dictated text was added to the draft of the chat you recorded it in.': 'De gedicteerde tekst is toegevoegd aan het concept van de chat waarin je opnam.',
   'Recording did not start: {e}': 'De opname is niet gestart: {e}',
-  'With this effort, auto takes at least Opus.': 'Met dit niveau van moeite neemt auto minstens Opus.',
   'The access of this chat could not be put back: check its level and rules.': 'De toegang van deze chat kon niet worden teruggezet: controleer niveau en regels.',
   '⏸ item {n} waits: a planned restart of Steward comes first. It starts by itself after the restart.': '⏸ punt {n} wacht: eerst komt een geplande herstart van Steward. Daarna start het vanzelf.',
+  '⏸ item {n} waits: the weekly {m} limit is at {w} (limit {l}). It starts by itself after the reset ({t}).':
+    '⏸ punt {n} wacht: de weeklimiet voor {m} staat op {w} (grens {l}). Het start vanzelf na de reset ({t}).',
   '⏸ item {n} waits: the usage limit allows one item at a time and another one is running. It starts by itself after that one.': '⏸ punt {n} wacht: door de gebruikslimiet mag er één punt tegelijk en er loopt al een ander. Daarna start het vanzelf.',
   '⏸ item {n} waits: the running items are expected to fill the 5-hour session ({r}). It starts by itself when there is room.': '⏸ punt {n} wacht: de lopende punten vullen naar verwachting de 5-uurssessie ({r}). Het start vanzelf zodra er ruimte is.',
   '⏳ The scheduled message waits: the usage limit is full. It is sent after the reset ({t}).': '⏳ Het geplande bericht wacht: de gebruikslimiet is vol. Het wordt na de reset verzonden ({t}).',

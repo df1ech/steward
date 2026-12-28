@@ -75,8 +75,8 @@ A user can:
 | Other people's chats | See, search or open them. Steward acts as if they do not exist: "Unknown chat." |
 | **Everything free** | Choose this level, for a new chat, an existing chat or in answer to a permission request. **Run, everything allowed** is refused too. |
 | Machines | Set a machine to free. |
-| Standing permissions | Always allow something on a machine, in this chat or in all chats. A user answers each request once. |
-| Chats with extra freedom | Work in a chat that an administrator set to **Everything free** or gave a free machine, start a work plan from it, or change its switches. |
+| Standing permissions | Free a whole machine, in this chat or in all chats. A user answers each request once, or allows [one kind of read-only command](06-permissions-and-safety.md#allowing-one-kind-of-command) in a chat. |
+| Chats with extra freedom | Work in a chat that an administrator set to **Everything free** or gave a free machine: send messages, allow a request, answer a question, change its switches, or start, steer or change a work plan. You can still read it, stop it, deny a request (without a reason), pause or stop an item, rename, tag, archive or delete it, and fork it: the copy starts on **Strict**. |
 | Users | See the list of accounts, or add, change or remove one. |
 | Settings | Open the **Settings** page or change anything on it. This includes the theme and the text size. |
 | Sign-in security | Switch the passkey requirement on or off. |
@@ -129,7 +129,7 @@ When Claude searches the web or opens a page, that site or search service receiv
 | Home Assistant | The events and states you connect, to your own Home Assistant. |
 | Review by Gemini | The plan or the code to be reviewed, to Google. |
 | Issues in Forgejo | Your report, to the Forgejo server you chose. |
-| Dependency scan | The names and versions of software packages, to the npm registry. |
+| Dependency scan | The names and versions of software packages, to the npm registry and to api.osv.dev. |
 | Back-up to another machine | The back-up, to a machine you chose. |
 | Dictating | Your recording, to the speech server you chose. |
 | Local model | The chat, to a model on your own machine instead of Anthropic. |

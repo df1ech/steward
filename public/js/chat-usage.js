@@ -6,6 +6,7 @@ import { contextCard } from './chat-context.js';
 import { shortTime } from './chat-activity.js';
 import { WINDOW_MS, meter } from './meter.js';
 import { api } from './api.js';
+import { CRITICAL_PCT, HIGH_PCT } from './shared-values.js';
 
 async function refreshLimits(e) {
   e.stopPropagation(); const b = e.currentTarget; b.disabled = true; b.classList.add('busy');
@@ -13,8 +14,6 @@ async function refreshLimits(e) {
   showUsage();
 }
 
-const CRITICAL_PCT = 90;
-const HIGH_PCT = 70;
 const pctLevel = (pct, forceHigh = false) => (pct >= CRITICAL_PCT ? 'critical' : pct >= HIGH_PCT || forceHigh ? 'high' : '');
 const compactThreshold = (usage) => usage?.threshold || st.cfg?.compact_threshold;
 function win(name) {

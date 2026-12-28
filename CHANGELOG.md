@@ -5,6 +5,20 @@ Every change gets a new version (+0.01) with `node bin/new-version.mjs "descript
 Numbers such as #654 refer to the maintainers' own tracker from before the publication on GitHub, not to GitHub issues.
 Older entries describe the system Steward was developed on; paths and names in them can differ from today's.
 
+## 2.06 (2026-12-28 03:02 UTC)
+
+- Installer for the Debian, Red Hat, Arch and openSUSE families, policy values as settings in steward.toml, and a corrected manual (#1027, #927, #929, #1026).
+
+## 2.05 (2026-12-28 01:10 UTC)
+
+- Local mode on one computer without a certificate, and config check/show no longer crash (#1025).
+- Model and effort are automatic by default and only approved plan lines overrule it, with a clearer choice per item in the start window (#923, #1033, #1034).
+- Steward asks before Claude loads a large skill (#924).
+- The chat list shows an hourglass while a background task still runs (#1029).
+- Work plan items on Fable wait when the Fable week limit is reached (#806).
+- Heredoc and glob tricks can no longer hide a write in a read-only command (#930, #931).
+- Fixes for unread marks after a redraw and for the growing input box; long chats are drawn in full as a trial (#1030, #1031, #1032).
+
 ## 2.04 (2026-12-27 19:21 UTC)
 
 - The ⋯ menu under an answer on a phone no longer opens partly behind the header (#702)

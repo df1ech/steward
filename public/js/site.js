@@ -1,9 +1,11 @@
 // Names of this Steward instance and its targets, for UI text (from GET /api/settings → site; lib/settings.js siteInfo).
 // Pages that load /api/settings call setSite(); until then the defaults below apply.
 import { setLocale } from './language.js';
+import { LOCAL } from './shared-values.js';
 
 export const site = {
-  host: globalThis.location?.hostname, selfName: 'local', selfCt: 0, backupTarget: '', localTarget: '', playground: '', memory: '', locale: '', targets: [], healthReport: '', models: [],
+  host: globalThis.location?.hostname, selfName: 'local', selfCt: 0, backupTarget: '', localTarget: '', playground: '', memory: '', locale: '', targets: [], healthReport: '', models: [], localModels: {}, autoTiers: [],
+  limits: { attachments: Infinity, attachmentMb: Infinity, messageMb: Infinity, checkpointDays: 0 }, // the server refuses too much by itself
 };
 export function setSite(s) {
   if (s && typeof s === 'object') Object.assign(site, s);
@@ -16,6 +18,8 @@ export const selfLabel = () => (site.selfCt ? `Steward (CT ${site.selfCt})` : 'S
 // Models come from the server catalog (lib/model-catalog.js) through /api/settings → site.models: no model list in a page.
 // Label of any known model id, also an old one; unknown ids stay as they are.
 export const catalogLabel = (id) => site.models.find((m) => m.id === String(id || '').replace(/\[.*\]$/, ''))?.label;
+// Name of the local model: of the chat's choice for it, or of a configured model (local_llm.model.<id>.label).
+export const localName = (id) => (id === LOCAL ? 'Local model (test)' : Object.hasOwn(site.localModels, id) ? site.localModels[id] : undefined);
 // The selectable model of a family ('sonnet' → its current id), '' while the catalog has not arrived.
 export const currentModelOf = (family) => site.models.find((m) => m.family === family && m.selectable)?.id || '';
 // Fills every <select data-models> with the selectable models, in front of a fixed option marked data-after-models (or at the

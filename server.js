@@ -64,6 +64,7 @@ if (configErrors.length) {
 }
 for (const p of configWarnings) console.warn(`steward: config warning: ${formatProblem(p)}`);
 const CERT = config.server.tls.cert_dir;
+const PLAIN_HTTP = config.server.tls.mode === 'none'; // only on 127.0.0.1: loadConfig refuses every other address
 const PORT = config.server.port;
 const ADDRESS = config.server.bind;
 
@@ -80,9 +81,19 @@ function refusedUnread(req, pattern) {
   return !NO_SESSION_WRITES.has(pattern) && !originFree(pattern) && !full(session(req));
 }
 
-const app = Fastify({ https: tls(), logger: { level: 'warn' }, bodyLimit: 1024 * 1024, trustProxy: false });
+const app = Fastify({ https: PLAIN_HTTP ? null : tls(), logger: { level: 'warn' }, bodyLimit: 1024 * 1024, trustProxy: false });
 // Bodies are JSON (lib/voice.js adds its own audio types). Fastify also reads text/plain, which an HTML form can send.
 app.removeContentTypeParser('text/plain');
+
+// Without a certificate only the names of this computer itself: a page of another site whose name points to 127.0.0.1, or a
+// proxy that would let others in, gets nothing. Cookie and passkey belong to localhost, so 127.0.0.1 is sent there.
+const LOCAL_HOSTS = PLAIN_HTTP ? [new URL(ORIGIN).host, new URL(`http://127.0.0.1:${PORT}`).host] : null;
+app.addHook('onRequest', async (req, reply) => {
+  const host = req.headers.host || '';
+  if (!LOCAL_HOSTS || host === LOCAL_HOSTS[0]) return undefined;
+  if (host !== LOCAL_HOSTS[1]) return reply.code(403).header('Connection', 'close').send(`Open Steward on this computer as ${ORIGIN}`);
+  return req.method === 'GET' && ['/', '/login'].includes(routePattern(req)) ? reply.redirect(`${ORIGIN}${req.url}`) : undefined;
+});
 
 // 1. Only the management network, WireGuard and the container itself. The rest gets nothing (nftables normally already stops them).
 app.addHook('onRequest', async (req, reply) => {
@@ -131,7 +142,7 @@ app.addHook('preHandler', roleHook({
 }));
 
 app.addHook('onSend', async (req, reply, body) => {
-  reply.header('Strict-Transport-Security', 'max-age=31536000');
+  if (!PLAIN_HTTP) reply.header('Strict-Transport-Security', 'max-age=31536000');
   reply.header('Content-Security-Policy', cspFor(req.url.split('?')[0]));
   reply.header('X-Content-Type-Options', 'nosniff');
   reply.header('Referrer-Policy', 'no-referrer');
@@ -235,6 +246,7 @@ linkTerminal(app.server);
 
 // New certificate (certbot hook sends SIGHUP): reload without a restart.
 process.on('SIGHUP', () => {
+  if (PLAIN_HTTP) return;
   try {
     app.server.setSecureContext(tls());
     event('certificate', 'Certificate reloaded');

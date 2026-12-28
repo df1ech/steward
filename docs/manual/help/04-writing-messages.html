@@ -10,13 +10,13 @@
 <p>Steward saves unfinished text by itself, for each chat separately. You can switch to another chat and come back, or start a message on the computer and finish it on the phone. The newest version wins. Two things are not shared between devices: the text of a chat that does not exist yet, which stays in this browser, and attachments, which are lost when you close or reload the page.</p>
 <p>If sending fails, your text and attachments return to the input box of the same chat.</p>
 <h3 id="large-editor">Large editor</h3>
-<p>For a long message, click <svg class="sym" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" role="img" aria-label="⤢"><path d="M13 3L3 13M8 3h5v5M3 8v5h5"/></svg> or press <kbd>Alt</kbd>+<kbd>M</kbd>. The input box then fills most of the window. All buttons keep working. Close it with the same button, <kbd>Alt</kbd>+<kbd>M</kbd> or <kbd>Esc</kbd>; your text stays. Sending closes it too.</p>
+<p>For a long message, click <svg class="sym" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" role="img" aria-label="⤢"><path d="M13 3L3 13M8 3h5v5M3 8v5h5"/></svg> or press <kbd>Alt</kbd>+<kbd>M</kbd>. The input box then fills most of the window. All buttons keep working. Attachments, and the notice about hidden characters, are at the top. Other notices and side panels open above the field; <kbd>Esc</kbd> closes those first. Close the editor with the same button, <kbd>Alt</kbd>+<kbd>M</kbd> or <kbd>Esc</kbd>; your text stays. Sending closes it too.</p>
 <figure class="desk" id="figure-4-2"><a class="zoom" href="/help/img/02b934c17a2f8270/04a-writing/big.webp"><img src="/help/img/02b934c17a2f8270/04a-writing/big.webp" alt="The large editor with a long message." width="1920" height="1200" loading="lazy"></a><figcaption><b>Figure 4.2</b> The large editor with a long message.</figcaption></figure>
 <h3 id="dictating">Dictating</h3>
 <ol>
 <li>Click 🎤. The first time, the browser asks for access to the microphone.</li>
 <li>Speak. The button has a red, pulsing border while it records.</li>
-<li>Click 🎤 again to stop. After two minutes the recording stops by itself.</li>
+<li>Click 🎤 again to stop. By default the recording stops by itself after two minutes.</li>
 </ol>
 <p>The text appears at the cursor. It is never sent automatically, so you can correct it first. If you have opened another chat in the meantime, the text goes to the draft of the chat in which you recorded. The message <strong>No access to the microphone.</strong> means that the browser or the device refused.</p>
 <h3 id="the-input-box-on-the-phone" class="phone-head">On the phone</h3>
@@ -49,6 +49,7 @@
 </ol>
 <p>You may send attachments without any text.</p>
 <div class="table c2"><table><thead><tr><th>Limit</th><th>Value</th></tr></thead><tbody><tr><td>Attachments per message</td><td>10</td></tr><tr><td>Size per file</td><td>15 MB</td></tr><tr><td>Together per message</td><td>60 MB, unless your administrator chose another limit</td></tr></tbody></table></div>
+<p>These are the defaults. Your administrator can change the limits.</p>
 <p><strong>What Claude sees.</strong> Claude looks at images (PNG, JPEG, GIF and WebP) and PDF files directly. Other files, and very large images, are stored with the chat; Claude gets their location and can read them there. The browser makes large photos smaller before sending: at most 2000 pixels on the longest side.</p>
 <p>If you attach exactly the same file as in your previous message, Steward warns you: it is often an old screenshot on the clipboard. When the clipboard holds both text and an image, only the text is pasted.</p>
 <h3 id="long-pasted-text">Long pasted text</h3>
@@ -105,10 +106,10 @@
 </ol>
 <p>If you do nothing, the messages are sent one by one when Claude is ready. <strong>Steer now</strong> is only there while Claude is really working, not while it waits for your approval. The queue survives a restart of Steward.</p>
 <h3 id="stopping">Stopping</h3>
-<p>Click <strong>Ctrl-C</strong> at the top or press <kbd>Ctrl</kbd>+<kbd>C</kbd>. When text is selected, the keys copy the text as usual. Stopping also empties the queue and refuses open permission requests. What Claude has already done is not undone. The button is pale when there is nothing to stop.</p>
+<p>Click <strong>Ctrl-C</strong> at the top or press <kbd>Ctrl</kbd>+<kbd>C</kbd>. When text is selected, also in another text field, the keys copy the text as usual. Stopping also empties the queue and refuses open permission requests. What Claude has already done is not undone. The button is pale when there is nothing to stop.</p>
 <aside class="box warning"><p class="box-title">Warning</p><p>Stopping removes all waiting messages. Copy a message first if you still need it.</p>
 </aside>
-<p><strong>Emergency brake.</strong> If you send a message such as <code>stop</code>, <code>wait</code> or <code>STOP</code> during a task, it does not join the queue. Steward stops the task at once and shows <strong>⛔ Emergency brake: stopped, waiting for go</strong>. Claude tells you what it was doing and waits for you. Messages that were waiting are not sent; their text is shown in the chat. A sentence such as &quot;stop the web server&quot; is an ordinary task and goes to the queue.</p>
+<p><strong>Emergency brake.</strong> If you send a message such as <code>stop</code>, <code>stop it</code>, <code>please stop</code>, <code>wait</code> or <code>STOP</code> during a task, it does not join the queue. <code>no</code>, <code>cancel</code>, <code>abort</code> and <code>hold on</code> work too, but only as the whole message. The brake also works when Claude itself is ready and only an assistant of it still asks for your permission. Steward stops the task at once and shows <strong>⛔ Emergency brake: stopped, waiting for go</strong>. Claude tells you what it was doing and waits for you. Messages that were waiting are not sent; their text is shown in the chat. A sentence such as &quot;stop the web server&quot; is an ordinary task and goes to the queue.</p>
 <h3 id="sending-again">Sending again</h3>
 <p>Sometimes a message gets no answer, for example after a restart. The button <strong>↻ Send again</strong> then appears below it. It sends the same text and attachments once more. If a restart cut off a running task, you also see <strong>▶ Continue</strong>: Claude first checks what has been done and then carries on.</p>
 <figure class="desk" id="figure-4-17"><a class="zoom" href="/help/img/61eefffa987dab8b/04a-writing/resend.webp"><img src="/help/img/61eefffa987dab8b/04a-writing/resend.webp" alt="Send again and Continue after an interruption." width="1314" height="249" loading="lazy"></a><figcaption><b>Figure 4.17</b> Send again and Continue after an interruption.</figcaption></figure>
@@ -136,8 +137,9 @@
 <li>A chat can hold 20 planned messages.</li>
 <li><strong>Send when the session limit resets</strong> sends the message about one minute after the 5-hour limit is renewed. Steward refuses if it does not know that moment yet.</li>
 <li>If Claude is working at that moment, the message joins the queue.</li>
+<li>If your usage limit is full at that moment, the message waits and is sent after the reset. If you had chosen the time yourself, a line in the chat says so.</li>
 </ul>
-<aside class="box note"><p class="box-title">Note</p><p>A planned message never gets more permission than when you planned it. If the chat has since been given more freedom, Steward lowers it again when the message is sent, and says so in the chat. If the message cannot be sent, the chat tells you why.</p>
+<aside class="box note"><p class="box-title">Note</p><p>A planned message never gets more permission than when you planned it. If the chat has since been given more freedom, Steward lowers it again when the message is sent, and says so in the chat. If somebody has made a rule for all chats that allows more in the meantime, Steward does not send the message: that rule cannot be taken away for one message. Send it again yourself if it may use the rule. If the message cannot be sent, the chat tells you why.</p>
 </aside>
 <p>For tasks that repeat, use <a class="ref" href="/help/notifications-and-scheduled-tasks#scheduled-tasks">scheduled tasks</a>.</p>
 <div class="phone-sec"><div class="phone-text"><h3 id="sending-later-on-the-phone" class="phone-head">On the phone</h3>
@@ -155,7 +157,8 @@
 <li><strong>The Claude models</strong>, from heavy to light: <strong>Fable 5.2</strong>, <strong>Opus 5.6</strong>, <strong>Sonnet 5.6</strong> and <strong>Haiku 5.5</strong>. A heavier model is better at difficult work, but uses more of your limit.</li>
 <li><strong>Local model (test)</strong>: a model on your own computer. Administrators only; see <a class="ref" href="/help/terminal-local-model-and-developer-tools#chatting-with-the-local-model">Chatting with the local model</a>.</li>
 </ul>
-<p>With <strong>auto</strong>, a line above the choices shows which model was chosen and why. Click it to keep that model for this chat. Auto uses Sonnet for questions and checks and Opus for building and changing things. It never picks Fable or the local model. A heavier model is used at once; a lighter one only after two lighter messages in a row. When an answer comes from a lighter model than the one before, the chat shows <strong>Lighter model: …</strong>; click it to go back to the previous model.</p>
+<p>With <strong>auto</strong>, a line above the choices shows which model was chosen and why. Click it to keep that model for this chat. Auto uses Sonnet for questions and checks and Opus for building and changing things. It never picks Fable or the local model. A heavier model is used at once; a lighter one only after two lighter messages in a row. While a background task is running, auto keeps the model and effort it has, because a change would end that task. When an answer comes from a lighter model than the one before, the chat shows <strong>Lighter model: …</strong>; click it to go back to the previous model.</p>
+<p>Claude Code sometimes answers with another model than the chosen one. The chat then shows <strong>⚠ Claude Code answers with … instead of the chosen …</strong>. For an item of a work plan, the main chat shows it too.</p>
 <figure class="desk" id="figure-4-22"><a class="zoom" href="/help/img/79ba9cfc81a61034/04a-writing/auto.webp"><img src="/help/img/79ba9cfc81a61034/04a-writing/auto.webp" alt="With auto, a line above the choices tells you how Steward chooses." width="1518" height="315" loading="lazy"></a><figcaption><b>Figure 4.22</b> With auto, a line above the choices tells you how Steward chooses.</figcaption></figure>
 <h3 id="effort">Effort</h3>
 <p>Choose <strong>low</strong>, <strong>medium</strong>, <strong>high</strong>, <strong>extra high</strong> or <strong>maximum</strong>. More effort gives better thought-out answers, but takes longer and uses more. <strong>Effort: default</strong> leaves it to the model; with auto, Steward chooses. The local model has no effort setting.</p>

@@ -4,7 +4,7 @@ In this chapter you sign in, put Steward on your computer or phone as an app, le
 
 ## Signing in
 
-You need the address of Steward, for example `https://steward.example.lan`, and a user name and password from your administrator. Your device must be on your own network or connected through the VPN. From anywhere else Steward does not answer.
+You need the address of Steward, for example `https://steward.example.lan`, and a user name and password from your administrator. Your device must be on your own network or connected through the VPN. From anywhere else Steward does not answer. If Steward runs only on the computer you sit at, the address is normally `http://localhost:8420`, and you need no network; see [On one computer](13-installation.md#on-one-computer).
 
 ![The sign-in page with user name, password and language.](../img/02a-signin/password.webp)
 
@@ -48,7 +48,7 @@ Confirm with your passkey and you go to the page you asked for. If you cannot us
 A login session is one browser in which you are signed in. By default:
 
 - It ends after 7 days without real use. Every real use starts the count again; a page that is merely open does not.
-- It always ends 30 days after you signed in.
+- It always ends 30 days after you signed in, unless your administrator chose another time.
 - It belongs to one kind of network. If you move from your own network to the VPN, or back, you sign in again there.
 - It ends when your password is changed or your account is disabled.
 
@@ -70,11 +70,11 @@ Choose ☰ and then **Log out**. Your chats stay; work that Claude is doing goes
 | Message | What to do |
 |---|---|
 | "User name or password is wrong." | Try again. Steward does not say which of the two is wrong. |
-| "Too many failed attempts. Try again in 15 minutes." | After five failures from one address you have to wait. |
+| "Too many failed attempts. Try again in 15 minutes." | After five failures from one address you have to wait. Your administrator can change both numbers. |
 | "Too many logins at the same time. Try again in a moment." | Wait a few seconds. |
 | "Cancelled or timed out. Try again." | Choose **Use passkey** again. |
 | "This passkey is already enrolled here." | Use this passkey to sign in, or enrol another device. |
-| "The browser refuses passkeys on this page (certificate or address is wrong)." | Use the exact address you were given, starting with `https://`. If that does not help, the certificate is not trusted on this device; see [Troubleshooting](16-troubleshooting.md). |
+| "The browser refuses passkeys on this page (certificate or address is wrong)." | Use the exact address you were given: it starts with `https://`, or is `http://localhost` when Steward runs only on the computer in front of you. If that does not help, the certificate is not trusted on this device; see [Troubleshooting](16-troubleshooting.md). |
 | "There is no passkey yet." | Ask the administrator to open the enrolment. |
 | "There is no user yet." | Steward has just been installed. Create the first administrator; see [Installation](13-installation.md). |
 
@@ -101,7 +101,7 @@ On a computer with Chrome or Edge:
 
 The app icon offers shortcuts to **Terminal** and **Status**. The terminal is for administrators only. The number on the icon, or in front of the page title, tells how many things wait for you; see [The number on the app icon](09-notifications-and-scheduled-tasks.md#the-number-on-the-app-icon).
 
-> **Note:** Installing needs a certificate that your device trusts. If the option is missing, ask your administrator.
+> **Note:** Installing needs a certificate that your device trusts, except on `http://localhost`. If the option is missing, ask your administrator.
 
 ### On the phone
 

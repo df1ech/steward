@@ -101,6 +101,11 @@ function format(el, plan) {
       f.textContent = `🧠 ${t('Model: {m}', { m: p.force })}${p.forceWhy ? ` – ${p.forceWhy}` : ''}`; f.title = t('Forced by the plan (Model/Effort line); never lowered');
       (li.querySelector(':scope > p') || li).append(f);
     }
+    if (p.proposal) {
+      const f = document.createElement('small'); f.className = 'explanation wp-force';
+      f.textContent = `💡 ${t('proposal: {m}', { m: p.proposal })}${p.proposalWhy ? ` – ${p.proposalWhy}` : ''}`; f.title = t('Not approved: this item runs on auto');
+      (li.querySelector(':scope > p') || li).append(f);
+    }
     for (const w of p.forceWarnings || []) {
       const f = document.createElement('small'); f.className = 'explanation wp-force warning'; f.textContent = `⚠ ${tv(w)}`;
       (li.querySelector(':scope > p') || li).append(f);

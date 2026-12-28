@@ -4,8 +4,8 @@ import { atBelow } from './chat-core.js';
 
 const ROW = '.message[data-id]';
 
-// Messages far off screen are only estimated until they come near (content-visibility, chat.css): the height above the
-// reader settles over a few frames, so the message is put back in each of them, until the reader scrolls.
+// The height above the reader can still settle over a few frames (highlighting, fonts, folding), so the message is put
+// back in each of them, until the reader scrolls.
 const HOLD_FRAMES = 8;
 function hold(box, el, offset) {
   let frames = 0, moved = false;

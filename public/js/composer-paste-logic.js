@@ -1,7 +1,7 @@
 // Long pastes become a text attachment (#100). Pure helpers, no DOM, so node can test them.
 export const PASTE_CHARS = 1500;
 export const PASTE_LINES = 25;
-export const PASTE_MAX_BYTES = 12 * 1024 * 1024; // below the 15 MB file limit; anything larger pastes as it always did
+export const PASTE_MAX_BYTES = 12 * 1024 * 1024; // or the limit of one attachment, when that is lower; anything larger pastes as it always did
 
 export const lineCount = (text) => String(text).split('\n').length;
 export const isLongPaste = (text) => typeof text === 'string' && (text.length > PASTE_CHARS || lineCount(text) > PASTE_LINES);

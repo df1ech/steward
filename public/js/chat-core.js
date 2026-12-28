@@ -65,8 +65,11 @@ export const toBelow = () => { const b = $('messages'); b.scrollTop = b.scrollHe
 export function growth() {
   const field = $('text');
   if (document.body.classList.contains('composer-big')) { field.style.height = ''; return; } // the large editor sizes it by CSS
+  const box = $('messages'), top = box.scrollTop; // collapsing the field below would let the browser clamp this
   field.style.height = 'auto';
-  field.style.height = `${Math.min(field.scrollHeight, (window.visualViewport?.height || innerHeight) * COMPOSER_MAX_SHARE)}px`;
+  const border = field.offsetHeight - field.clientHeight; // scrollHeight leaves the border out, the height includes it
+  field.style.height = `${Math.min(field.scrollHeight + border, (window.visualViewport?.height || innerHeight) * COMPOSER_MAX_SHARE)}px`;
+  box.scrollTop = top;
 }
 
 // ---------- elements ----------

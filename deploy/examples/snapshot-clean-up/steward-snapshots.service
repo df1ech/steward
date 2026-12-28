@@ -1,4 +1,4 @@
-# steward-snapshots.service: removes Steward's snapshots older than seven days on a Proxmox host (install as
+# steward-snapshots.service: removes Steward's old snapshots on a Proxmox host (install as
 # /etc/systemd/system/steward-snapshots.service). Replace 192.0.2.240 with your host; the user needs an ssh key there.
 [Unit]
 Description=Remove old Steward snapshots on the Proxmox host
@@ -8,5 +8,7 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 User=steward
-ExecStart=/bin/sh -c 'ssh -o BatchMode=yes -o ConnectTimeout=15 root@192.0.2.240 sh -s < /opt/steward/app/bin/snapshots-clean-up.sh'
+# Snapshots older than this many days go (1-90), and per guest only the newest ones stay (1-20).
+Environment=STEWARD_SNAPSHOT_KEEP_DAYS=7 STEWARD_SNAPSHOT_MAX=3
+ExecStart=/bin/sh -c 'ssh -o BatchMode=yes -o ConnectTimeout=15 root@192.0.2.240 sh -s today "$$STEWARD_SNAPSHOT_KEEP_DAYS" "$$STEWARD_SNAPSHOT_MAX" < /opt/steward/app/bin/snapshots-clean-up.sh'
 TimeoutStartSec=900

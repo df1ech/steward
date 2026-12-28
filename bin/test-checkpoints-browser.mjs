@@ -18,7 +18,7 @@ const routes = {
   '/api/conversations/c1/fork-tree': { root: 'c1', truncated: false, nodes: [
     { id: 'c1', title: 'Tree chat', parent: null, atMessage: null, atText: null, firstPrompt: 'start here', cost: 1.5, created: now, current: true, rewinds: [{ message: 5, removed: 3, text: 'old ask', time: now }] },
     { id: 'c2', title: '↳ Tree chat', parent: 'c1', atMessage: 5, atText: 'Change the file', firstPrompt: 'start here', cost: 0.1, created: now, current: false, rewinds: [] }] },
-  '/api/settings': { language: 'en', default_level: 'ask', default_model: 'auto', fixed_rules: [], site: { targets: [] } },
+  '/api/settings': { language: 'en', default_level: 'ask', default_model: 'auto', fixed_rules: [], site: { targets: [], limits: { checkpointDays: 30 } } },
 };
 const calls = [];
 const browser = await chromium.launch();

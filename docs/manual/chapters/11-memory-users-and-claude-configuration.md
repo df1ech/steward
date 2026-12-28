@@ -4,7 +4,7 @@ This chapter is about three pages that decide what Claude knows, who may use Ste
 
 ## Memory
 
-The memory is a folder of notes that Claude keeps for itself: addresses of machines, agreements, your preferences. Claude reads the index `MEMORY.md` in every chat, and opens the other notes when they fit your question. On the **Memory** page you can read the notes and correct them. Open it with **☰** → **Memory**.
+The memory is a folder of notes that Claude keeps for itself: addresses of machines, agreements, your preferences. Claude reads the index `MEMORY.md` at the start of a chat, and opens the other notes when they fit your question. A running chat keeps the index of its start until the chat is summarised. Changed working rules (`werkregels.md`) go along with your next message. On the **Memory** page you can read the notes and correct them. Open it with **☰** → **Memory**.
 
 > **Note:** There is one memory for the whole installation. Every signed-in user can read all notes. Only an administrator can add, change or delete them.
 
@@ -93,7 +93,7 @@ More about what a `user` can allow is in [Permissions and safety](06-permissions
 ### Adding a user
 
 1. Under **New user**, type a name: lower-case letters, digits, dot, dash or underscore, at most 32 characters, starting with a letter or digit.
-2. Type a password of at least 8 characters.
+2. Type a password of at least 8 characters (the default minimum).
 3. Choose the role: **user** or **admin**.
 4. Click **Create**.
 5. If the second factor is on, open the enrolment window for the new user on the server, so that they can add their first passkey:
@@ -108,7 +108,7 @@ The window stays open for 15 minutes. You can give another time, from 1 to 60 mi
 
 | Button | What it does |
 |---|---|
-| **Disable** | After a question, ends all sessions of the user at once and blocks new logins. The chats stay. |
+| **Disable** | After a question, ends all sessions of the user at once, blocks new logins and stops the running work of the user: work plans, answers and background tasks. The chats stay. |
 | **Enable** | Lets the user log in again. |
 | **Make admin**, **Make user** | Changes the role after a question. It takes effect at once. |
 | **New password** | Opens a field in the row. **Save** sets the password and logs the user out everywhere; **Cancel** closes the field. |
@@ -130,7 +130,7 @@ The table is wider than the screen. Swipe it to the left to reach the buttons, w
 
 > **Administrators only:** The files on this page steer Claude for everybody.
 
-This page changes the configuration files of Claude Code without a terminal. It is not in the menu. Open it with the link **Claude configuration: …** on the [Settings](08-settings.md) page, or press <kbd>Ctrl</kbd>+<kbd>K</kbd> and type its name.
+This page changes the configuration files of Claude Code without a terminal. Steward asks before it drops text that you typed and did not save. A file that is not valid UTF-8 is refused here; change it in the [terminal](12-terminal-local-model-and-developer-tools.md#the-terminal-page). The same holds for a memory note. It is not in the menu. Open it with the link **Claude configuration: …** on the [Settings](08-settings.md) page, or press <kbd>Ctrl</kbd>+<kbd>K</kbd> and type its name.
 
 There are four tabs: **MCP servers**, **Commands, skills, agents**, **CLAUDE.md** and **Hooks**.
 
@@ -229,7 +229,7 @@ The list and the editor fill the width. The version list and the buttons are bel
 | **user** | For all work of this account. |
 | **project** | For the working folder of Steward. |
 | **local** | For the working folder, usually not shared with others. |
-| **nested** | In a subfolder, at most two levels deep. Claude reads it when it works in that folder. |
+| **nested** | In a subfolder, at most two levels deep. Claude reads it when it works in that folder. In a very large folder, the list says that not every subfolder was searched. |
 
 Click a path to edit the file. **does not exist yet** means that saving makes the file; this works only for the fixed places in the list, not for nested ones. A file that cannot be edited shows the reason. A file with a secret is masked and read-only.
 

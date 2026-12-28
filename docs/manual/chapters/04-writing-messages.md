@@ -40,7 +40,7 @@ If sending fails, your text and attachments return to the input box of the same 
 
 ### Large editor
 
-For a long message, click ⤢ or press <kbd>Alt</kbd>+<kbd>M</kbd>. The input box then fills most of the window. All buttons keep working. Close it with the same button, <kbd>Alt</kbd>+<kbd>M</kbd> or <kbd>Esc</kbd>; your text stays. Sending closes it too.
+For a long message, click ⤢ or press <kbd>Alt</kbd>+<kbd>M</kbd>. The input box then fills most of the window. All buttons keep working. Attachments, and the notice about hidden characters, are at the top. Other notices and side panels open above the field; <kbd>Esc</kbd> closes those first. Close the editor with the same button, <kbd>Alt</kbd>+<kbd>M</kbd> or <kbd>Esc</kbd>; your text stays. Sending closes it too.
 
 ![The large editor with a long message.](../img/04a-writing/big.webp)
 
@@ -48,7 +48,7 @@ For a long message, click ⤢ or press <kbd>Alt</kbd>+<kbd>M</kbd>. The input bo
 
 1. Click 🎤. The first time, the browser asks for access to the microphone.
 2. Speak. The button has a red, pulsing border while it records.
-3. Click 🎤 again to stop. After two minutes the recording stops by itself.
+3. Click 🎤 again to stop. By default the recording stops by itself after two minutes.
 
 The text appears at the cursor. It is never sent automatically, so you can correct it first. If you have opened another chat in the meantime, the text goes to the draft of the chat in which you recorded. The message **No access to the microphone.** means that the browser or the device refused.
 
@@ -95,6 +95,8 @@ You may send attachments without any text.
 | Attachments per message | 10 |
 | Size per file | 15 MB |
 | Together per message | 60 MB, unless your administrator chose another limit |
+
+These are the defaults. Your administrator can change the limits.
 
 **What Claude sees.** Claude looks at images (PNG, JPEG, GIF and WebP) and PDF files directly. Other files, and very large images, are stored with the chat; Claude gets their location and can read them there. The browser makes large photos smaller before sending: at most 2000 pixels on the longest side.
 
@@ -210,11 +212,11 @@ If you do nothing, the messages are sent one by one when Claude is ready. **Stee
 
 ### Stopping
 
-Click **Ctrl-C** at the top or press <kbd>Ctrl</kbd>+<kbd>C</kbd>. When text is selected, the keys copy the text as usual. Stopping also empties the queue and refuses open permission requests. What Claude has already done is not undone. The button is pale when there is nothing to stop.
+Click **Ctrl-C** at the top or press <kbd>Ctrl</kbd>+<kbd>C</kbd>. When text is selected, also in another text field, the keys copy the text as usual. Stopping also empties the queue and refuses open permission requests. What Claude has already done is not undone. The button is pale when there is nothing to stop.
 
 > **Warning:** Stopping removes all waiting messages. Copy a message first if you still need it.
 
-**Emergency brake.** If you send a message such as `stop`, `wait` or `STOP` during a task, it does not join the queue. Steward stops the task at once and shows **⛔ Emergency brake: stopped, waiting for go**. Claude tells you what it was doing and waits for you. Messages that were waiting are not sent; their text is shown in the chat. A sentence such as "stop the web server" is an ordinary task and goes to the queue.
+**Emergency brake.** If you send a message such as `stop`, `stop it`, `please stop`, `wait` or `STOP` during a task, it does not join the queue. `no`, `cancel`, `abort` and `hold on` work too, but only as the whole message. The brake also works when Claude itself is ready and only an assistant of it still asks for your permission. Steward stops the task at once and shows **⛔ Emergency brake: stopped, waiting for go**. Claude tells you what it was doing and waits for you. Messages that were waiting are not sent; their text is shown in the chat. A sentence such as "stop the web server" is an ordinary task and goes to the queue.
 
 ### Sending again
 
@@ -249,8 +251,9 @@ Planned messages are listed below the buttons. **✕** cancels one.
 - A chat can hold 20 planned messages.
 - **Send when the session limit resets** sends the message about one minute after the 5-hour limit is renewed. Steward refuses if it does not know that moment yet.
 - If Claude is working at that moment, the message joins the queue.
+- If your usage limit is full at that moment, the message waits and is sent after the reset. If you had chosen the time yourself, a line in the chat says so.
 
-> **Note:** A planned message never gets more permission than when you planned it. If the chat has since been given more freedom, Steward lowers it again when the message is sent, and says so in the chat. If the message cannot be sent, the chat tells you why.
+> **Note:** A planned message never gets more permission than when you planned it. If the chat has since been given more freedom, Steward lowers it again when the message is sent, and says so in the chat. If somebody has made a rule for all chats that allows more in the meantime, Steward does not send the message: that rule cannot be taken away for one message. Send it again yourself if it may use the rule. If the message cannot be sent, the chat tells you why.
 
 For tasks that repeat, use [scheduled tasks](09-notifications-and-scheduled-tasks.md#scheduled-tasks).
 
@@ -285,7 +288,9 @@ A choice applies to this chat, from your next message. The list holds:
 - **The Claude models**, from heavy to light: **Fable 5.2**, **Opus 5.6**, **Sonnet 5.6** and **Haiku 5.5**. A heavier model is better at difficult work, but uses more of your limit.
 - **Local model (test)**: a model on your own computer. Administrators only; see [Chatting with the local model](12-terminal-local-model-and-developer-tools.md#chatting-with-the-local-model).
 
-With **auto**, a line above the choices shows which model was chosen and why. Click it to keep that model for this chat. Auto uses Sonnet for questions and checks and Opus for building and changing things. It never picks Fable or the local model. A heavier model is used at once; a lighter one only after two lighter messages in a row. When an answer comes from a lighter model than the one before, the chat shows **Lighter model: …**; click it to go back to the previous model.
+With **auto**, a line above the choices shows which model was chosen and why. Click it to keep that model for this chat. Auto uses Sonnet for questions and checks and Opus for building and changing things. It never picks Fable or the local model. A heavier model is used at once; a lighter one only after two lighter messages in a row. While a background task is running, auto keeps the model and effort it has, because a change would end that task. When an answer comes from a lighter model than the one before, the chat shows **Lighter model: …**; click it to go back to the previous model.
+
+Claude Code sometimes answers with another model than the chosen one. The chat then shows **⚠ Claude Code answers with … instead of the chosen …**. For an item of a work plan, the main chat shows it too.
 
 ![With auto, a line above the choices tells you how Steward chooses.](../img/04a-writing/auto.webp)
 

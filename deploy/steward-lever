@@ -62,7 +62,11 @@ WATCHER=$(cfg STEWARD_LEVER_WATCHER /usr/local/sbin/steward-start-watcher)
 WATCHER_WAITS=3  # exit code of the watcher helper: a calm restart was already waiting
 # 12 h: a delivery during a long work plan still gets its restart. After a short wait the old server ran on for hours.
 CALM_MAX=$(cfg STEWARD_LEVER_CALM_MAX 43200)
-KEEP_BACKUPS=5
+KEEP_BACKUPS=$(env_value STEWARD_LEVER_KEEP)  # copies of the app, 2-50
+case ${KEEP_BACKUPS:=5} in
+  [2-9]|[1-4][0-9]|50) ;;
+  *) echo "steward-lever: STEWARD_LEVER_KEEP in $ENV_FILE is not a number from 2 to 50, using 5" >&2; KEEP_BACKUPS=5;;
+esac
 KEEP_ROLLED_BACK=2
 CHECK_JOBS=4
 # What Steward starts as its own process; server.js and bin/steward.js must be there, the others may go in a later version.

@@ -43,7 +43,7 @@ At most ~60 lines, at most 3 nesting levels, Biome cognitive complexity ≤ 20. 
 - Bad: a turn function of hundreds of lines; a function with two boolean parameters that switch its behaviour.
 
 ## 8. Configuration
-Only `lib/config.js` reads `process.env.STEWARD_*` and `/etc/steward/*.toml`; every other module imports `config`. No hosts, IP addresses, user names, home paths or secrets in code — `bin/test-no-site-data.mjs` enforces this. Secrets are referenced by credential name, never stored in config.
+Only `lib/config.js` reads `process.env.STEWARD_*` and `/etc/steward/*.toml`; every other module imports `config`. A policy value (a limit, a period, a number of copies, a model choice) is a key in `lib/config-schema.js` with a default and a range, not a constant: `bin/test-policy-values.mjs` reports every new constant until it is a key or stands, with a reason to stay, in its list. A value that server and browser share is in `public/js/shared-values.js`. No hosts, IP addresses, user names, home paths or secrets in code — `bin/test-no-site-data.mjs` enforces this. Secrets are referenced by credential name, never stored in config.
 - Good: `config.notify.ha.url`.
 - Bad: a hardcoded Home Assistant URL over plain HTTP.
 

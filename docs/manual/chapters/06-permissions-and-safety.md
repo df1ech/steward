@@ -24,6 +24,7 @@ This table shows what happens to an action when no rule applies.
 | Action | Plan first | Strict | Reading free | Everything free |
 |---|---|---|---|---|
 | Read a file or run a read-only command on Steward's own machine | runs | asks | runs | runs |
+| Read the keys and tokens that the system hands to Steward | asks | asks | asks | runs |
 | Search the web | runs | asks | runs | runs |
 | Open a web page | asks | asks | asks | runs |
 | Any command on another machine, also one that only reads | asks | asks | asks | runs |
@@ -36,9 +37,11 @@ This table shows what happens to an action when no rule applies.
 
 > **Note:** **Reading free** is about reading on the machine where Steward runs. A command that Claude sends to another machine always asks, even a harmless look at the disk space. Give that machine a rule if the questions become too many.
 
-Steward is careful about what counts as reading. A command that uses administrator rights (`sudo`), writes its output to a file, or contains another command inside it is never "reading", even if it looks harmless.
+Steward is careful about what counts as reading. A command that uses administrator rights (`sudo`), writes its output to a file, or contains another command inside it is never "reading", even if it looks harmless. The same goes for a command that reaches the keys of the service in `/run/credentials`, also through a link, a wildcard or a search in a folder above it, and for `journalctl` with `-M` or `-H`, which reads the log of another machine.
 
-Some harmless internal steps never ask, at any level: Claude's own task list, the status of a work plan, offering you a file, and proposing a scheduled task (you still confirm that one yourself). Browser actions that go beyond viewing a page are refused unless the administrator has allowed them.
+Some harmless internal steps of Claude never ask, at any level: its own task list, the status of a work plan, offering you a file, and proposing a scheduled task (you still confirm that one yourself). The local model does not have these tools of Steward.
+
+One question comes at every level, also on **Everything free**: whether Claude may [load a large skill](#loading-a-large-skill). Browser actions that go beyond viewing a page are refused unless the administrator has allowed them.
 
 ### Changing the level
 
@@ -47,7 +50,7 @@ To change the level, choose another one in the list. It works immediately, also 
 - <kbd>Alt</kbd>+<kbd>P</kbd> switches between **Plan first** and **Strict**.
 - Choosing **Strict** also clears the rules of this chat. Fixed rules stay.
 - Choosing **Everything free** first shows a warning that names machines on which Claude then has full rights. After you confirm, permission questions that are open in this chat are allowed at once. A plan or a question from Claude keeps waiting for you.
-- In the main chat of a running [work plan](07-work-plans.md), the new level also applies to the items that are running. The warning names the plan, its running items and the number of open questions that will be allowed.
+- In the main chat of a running [work plan](07-work-plans.md), the new level also applies to the items that are running. A stricter level also applies to the items that are finished, because a background task may still run there. For **Everything free**, the warning names the plan, its running items and the number of open questions that will be allowed.
 
 Whatever runs without a question leaves a line "Allowed without asking (…)" with the reason, so you can always see afterwards what happened.
 
@@ -80,13 +83,15 @@ When an action needs your approval, Claude waits and Steward opens the window **
 7. **↩ Allow + rollback point first**: Steward first makes a way back and then runs the action. The text between brackets says what is saved. See [Rollback points](#rollback-points).
 8. **Always allow on … (this chat)**: from now on, everything on this machine runs without asking, in this chat only.
 9. **Always allow on … (all chats)**: the same for all chats, also new ones and scheduled tasks. Steward asks for confirmation first.
-10. **Allow everything in this chat (full auto)**: the chat goes to **Everything free**. In a running work plan the button reads **Allow everything in the whole work plan (every item, full auto)**, and that is what it does.
+10. **Allow everything in this chat (full auto)**: the chat goes to **Everything free**. In a running work plan the button reads **Allow everything in the whole work plan (every item, full auto)**. If you choose it for a request of an item, it applies to all items; the main chat keeps its own level.
 11. The number of requests that wait behind this one.
 12. **🐞 Report this**: opens a new chat with a description of the current state attached, so that you can report a problem. Nothing is sent by itself. The request returns after you send your report.
 
+In the main chat of a work plan there is one more button, **Later**. It puts the window of a sub-chat aside and answers nothing. The request stays in the list above the input box; see [Answering for the items](07-work-plans.md#answering-for-the-items).
+
 The small **?** at the top right opens [the Help](02-getting-started.md#the-built-in-help) at this section, in a new tab. It does not answer the request.
 
-Buttons 8 and 10 must be held for 1.5 seconds. A short tap only shows "Hold the button for 1.5 seconds to confirm." If you let go, move away or scroll, nothing happens.
+Buttons 8 and 10 must be held for 1.5 seconds. A short tap only shows "Hold the button for 1.5 seconds to confirm." If you let go, move away or scroll the window itself, nothing happens. New text in the chat behind the window does not disturb you.
 
 The window protects you against accidents in more ways:
 
@@ -94,10 +99,11 @@ The window protects you against accidents in more ways:
 - Only the mouse or your finger works. The keyboard cannot allow anything, and <kbd>Escape</kbd> does not answer.
 - If someone answers the same request on another device, the window disappears by itself.
 - A request without an answer is denied after 24 hours.
+- Characters that you normally cannot see are written out, for example `⟨U+202E⟩`, in commands, file changes and plans. Such a character can hide or reorder text. Deny the request if you do not know why it is there.
 
 ### Changes to files
 
-When Claude wants to change a file, the window shows the difference: red lines go, green lines come. Read them before you allow the change.
+When Claude wants to change a file, the window shows the difference: red lines go, green lines come. Read them before you allow the change. **(CRLF)** after the file name means that the file has Windows line ends.
 
 ![A request to change a file, with the old and new lines.](../img/06a-permissions/diff.webp)
 
@@ -113,9 +119,25 @@ This is the smallest standing permission, so prefer it to the wider ones. The bu
 
 There is no list of these small rules on the screen. They end when you choose **Strict** or clear the rules of the chat.
 
+### Loading a large skill
+
+A skill is a written procedure that Claude can load. Its whole text then stays in the chat and goes along in every later turn. Some skills are very large: `claude-api` takes about 54,000 tokens.
+
+So before Claude loads a skill of more than 10,000 tokens, Steward asks **Load this large skill?** and shows the size. It asks at every permission level, also on **Everything free**. Smaller skills follow the permission level.
+
+1. **Do not load**: Claude hears that the skill is too large and looks up only what it needs. You can add a reason.
+2. **Load**: this time only.
+3. **Always load in this chat**: no more questions about this skill in this chat. Choosing **Strict** or clearing the rules of the chat ends this.
+
+The size is an estimate. Steward measures it each time a skill is loaded. A skill whose size is unknown loads without this question; the next time Steward knows the size. If you type `/` and the name of the skill yourself, Steward does not ask.
+
+Where nobody can answer, Steward does not wait but refuses: in an item of an unattended work plan, in a scheduled task, and in a chat with **🌙 Decide when full** on. A work plan can name the skills that an item may load; see [The items](07-work-plans.md#the-items).
+
+> **Administrators only:** Change the limit with `skill_ask_tokens`; see [Limits](14-configuration-reference.md#limits).
+
 ### On the phone
 
-The window is the same, with all buttons below each other. Scroll inside it if a long command pushes the buttons down. To use **Always allow on … (this chat)** or **Allow everything in this chat (full auto)**, keep your finger on the button; a tap shows the hint under the buttons.
+The window is the same, with all buttons below each other. Scroll inside it if a long command pushes the buttons down. Long lines of a file change wrap, so you do not have to scroll sideways. To use **Always allow on … (this chat)** or **Allow everything in this chat (full auto)**, keep your finger on the button; a tap shows the hint under the buttons.
 
 ![The permission window on the phone.](../img/06a-permissions/window-phone.webp)
 ![After a short tap: the hint to hold the button.](../img/06a-permissions/hold-phone.webp)
@@ -138,6 +160,8 @@ A target is uncertain when, for example:
 - the name or the command is in a variable or comes from another program;
 - the command starts a script that Steward cannot read;
 - options send the connection somewhere else, or a setting in front of the command may change the target;
+- `git push`, `git pull` or `git fetch` goes to a remote that Steward cannot find in the settings of the repository. If it can, the action counts for the machine of that remote;
+- the command gets something from the internet and runs it, or sends something away, such as `npx` or `sendmail`;
 - Claude uses a tool that does not show what it touches;
 - the command is too complicated to follow.
 
@@ -147,7 +171,15 @@ An uncertain target never gets a rule. So the **Always allow** buttons are missi
 
 ### Steward's own state
 
-Steward's database, its connections, the settings it writes for Claude, and Claude's own program and settings are special. Someone who changes them can change the permissions themselves. The window then names **Steward's own state** instead of a machine. No rule ever covers it, not even a rule for the machine Steward. Only **Everything free** lets such an action through without a question.
+Some files decide what Claude may do and where a command ends up. Someone who changes them can change the permissions themselves:
+
+- Steward's database, its connections, and the settings it writes for Claude;
+- Claude's own program and settings;
+- the startup files of the shell, such as `~/.bashrc`, and the copies of the shell that Claude Code keeps;
+- `~/.ssh/config` and `~/.ssh/known_hosts`;
+- the files that the administrator named in `paths.target_vars`.
+
+For a change to these files, the window names **Steward's own state** instead of a machine. It does the same when a command only reads the keys of the service. No rule ever covers it, not even a rule for the machine Steward. Only **Everything free** lets such an action through without a question.
 
 ### On the phone
 
@@ -163,7 +195,7 @@ A rule frees a machine so that you are not asked for every step.
 |---|---|---|---|
 | Free, this chat | **Always allow on … (this chat)**, or the start window of a [work plan](07-work-plans.md#starting-a-work-plan) | this chat | green button **allowed: …** |
 | Read-only, this chat | the start window of a work plan | this chat | green button **read-only: …** |
-| Fixed, all chats | **Always allow on … (all chats)** | all chats, new chats and scheduled tasks | blue button **fixed: …** |
+| Fixed, all chats | **Always allow on … (all chats)** | all chats, new chats and scheduled tasks, but not in the chats of an account with the role `user` | blue button **fixed: …** |
 | One kind of command | **Always allow "…" on …** | this chat | not shown |
 
 If one action touches several machines, all of them must be free. In **Plan first**, a rule frees nothing.
@@ -174,7 +206,7 @@ If one action touches several machines, all of them must be free. In **Plan firs
 
 > **Warning:** A fixed rule also applies at night, in tasks that nobody watches. Use it only for a machine that you could lose without harm, such as a test machine.
 
-A person with the `user` role cannot make rules that free a whole machine, and does not see the fixed rules.
+A person with the `user` role cannot make rules that free a whole machine. The fixed rules do not count in their chats, and they do not see them.
 
 ### On the phone
 
@@ -212,7 +244,7 @@ Sometimes Claude needs a choice from you. It then shows a card, **Claude asks yo
 
 1. In this question you choose one answer. Another choice replaces it.
 2. In this question you can choose several answers.
-3. **Other…**: type your own answer, up to 2,000 characters. Where only one answer is possible, it replaces your choice.
+3. **Other…**: type your own answer, up to 2,000 characters. Where only one answer is possible, it replaces your choice. If you choose an option afterwards, your text stays in the field, dimmed, and does not count until you type in it again.
 4. **Skip**: you answer nothing. Claude carries on without the answer, or asks in ordinary text.
 5. **Answer**: sends all answers. The button works when every question has an answer.
 
@@ -263,13 +295,13 @@ Tap the bell at the top of a page. In a chat you only see the bell of that chat,
 
 ## Rollback points
 
-A rollback point is a copy made just before an action, so that you can go back. Choose **↩ Allow + rollback point first** in the permission window. The button is there only for actions that change something, and only when Steward can make a copy.
+A rollback point is a copy made just before an action, so that you can go back. Choose **↩ Allow + rollback point first** in the permission window. The button is there only for actions that change something, and only when Steward can make a copy. It is missing for a command that destroys a virtual machine or container, or puts one back to an earlier state: the copy would disappear with it.
 
 | What the action touches | What Steward saves |
 |---|---|
 | A virtual machine or container on the hypervisor (the machine that runs the others) | A snapshot: the whole machine as it is now. |
-| A firewall that is set up for it | A copy of its configuration. |
-| A machine for which certain files are configured | A copy of those files, on that machine itself. At most 200 MB; kept for 30 days. Databases inside a folder are left out. |
+| A firewall that is set up for it | A copy of its configuration; kept for 30 days by default. |
+| A machine for which certain files are configured | A copy of those files, on that machine itself. By default at most 200 MB, kept for 30 days. Databases inside a folder are left out. |
 | Files on Steward's own machine | A copy of the files: at most 20 files of up to 50 MB each. |
 | A new file | Nothing to copy; going back is removing the file. |
 
@@ -295,7 +327,7 @@ The button is in the permission window, under **Allow**. The line with the rollb
 
 **To stop the current work**, choose **Ctrl-C** at the top of the chat, or press <kbd>Ctrl</kbd>+<kbd>C</kbd> with no text selected. On the phone the button is **■ Stop**. Stopping also empties the queue and denies the open requests of this chat; see [Sending while Claude works](04-writing-messages.md#sending-while-claude-works).
 
-**The emergency brake** is a message. Type `stop`, `wait` or `halt` and send it while Claude works. An ordinary message would wait its turn; this one stops Claude at once. An angry "what are you doing" works too. The word must stand alone or nearly alone: "stop the container" is an ordinary task.
+**The emergency brake** is a message. Type `stop`, `wait` or `halt` and send it while Claude works. An ordinary message would wait its turn; this one stops Claude at once. `stop it`, `please stop` and an angry "what are you doing" work too, and so do `no`, `cancel`, `abort` and `hold on` as the whole message. The word must stand alone or nearly alone: "stop the container" is an ordinary task. The brake also works when only an assistant of Claude still asks for permission.
 
 ![Claude was stopped with a message and now waits for you.](../img/06b-access/brake.webp)
 
@@ -331,7 +363,8 @@ An administrator decides which role each person has; see [Memory, users and Clau
 | Give a machine read-only access at the start of a work plan | yes | yes |
 | Choose **Everything free**, or run something with everything allowed | yes | no |
 | Make a rule that frees a machine, for a chat or for all chats | yes | no |
-| Work in a chat that is on **Everything free** or has a free machine | yes | no |
+| Work in a chat that is on **Everything free** or has a free machine: send messages, allow, answer questions, steer or change a work plan | yes | no |
+| In such a chat: look, stop, pause an item, deny without a reason, tidy up and fork | yes | yes |
 
 ### On the phone
 

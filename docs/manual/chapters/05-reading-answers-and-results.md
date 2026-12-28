@@ -30,7 +30,7 @@ The chat follows new text by itself. Scroll up and it stays where you are. The b
 ### Finding something in a chat
 
 - **Outline**: click **⋯** at the top and then **☰ Outline of this chat** for a list of your own messages. Click one to go there. The list holds the newest 1,000 messages; ✎ means that something was changed in that turn.
-- **Find**: press <kbd>Ctrl</kbd>+<kbd>F</kbd> and type at least two characters. Steward also searches older messages and folded parts.
+- **Find**: press <kbd>Ctrl</kbd>+<kbd>F</kbd> and type at least two characters. Steward also searches older messages and folded parts. If a hit is in a collapsed message, or in hidden lines of a diff or of output, that part opens.
 
 Both are shown in [Finding your way in a chat](03-managing-chats.md#finding-your-way-in-a-chat). To search in all chats at once, see [Searching](03-managing-chats.md#searching).
 
@@ -72,10 +72,9 @@ Click an action to see the exact command and its output.
 
 - Long output shows the first 20 lines. **Show all … lines** shows the rest.
 - **↔** wraps long lines or puts them back on one line.
-- **↔** turns the wrapping of long lines on or off.
 - **Copy** copies the output.
 - **… (truncated)** means that Steward did not keep all of the output.
-- **✎ Files changed by this command** lists files that a command changed on the way.
+- **✎ Files changed by this command** lists files that a command changed on the way, with the lines added and removed in the files shown. It shows at most 10 files; a line below says how many more there are.
 
 How much you see depends on the view: **Compact** hides the work blocks, **Normal** hides the thinking and **Detailed** shows everything. See [View](04-writing-messages.md#model-effort-view-and-tools). To see the actions as separate rows without blocks, turn off [Collapse turns](08-settings.md#collapse-turns) in the settings.
 
@@ -146,7 +145,7 @@ You can look but not change anything. **↑ Up one folder** shows the folder in 
 
 - Only folders that the configuration allows; see [chapter 14](14-configuration-reference.md).
 - The first 1 MB of a text file, pictures up to 8 MB and 2,000 items per folder.
-- No files with passwords or keys: **This file contains secrets and is not shown here.**
+- No files with passwords or keys, and no raw output of Claude Code (its transcripts, results of commands, history and pasted text), because secrets can be in it: **This file contains secrets and is not shown here.**
 
 ### On the phone
 
@@ -169,7 +168,7 @@ Rewind and fork do not work while Claude is busy, or in a chat with the local mo
 
 ### Fork: try another way
 
-A fork is a copy of the chat up to a certain point. Use it to try something else without losing the original. The new chat has the same title with ↳ in front of it. The original does not change. If the original was on **Everything free**, the fork starts on **Strict**. See [Forks and the fork tree](03-managing-chats.md#forks-and-the-fork-tree).
+A fork is a copy of the chat up to a certain point. Use it to try something else without losing the original. The new chat has the same title with ↳ in front of it. It opens at once, unless you went to another chat in the meantime: then a notice with **Open chat** appears, and the text waits in the new chat as a draft. The original does not change. If the original was on **Everything free**, the fork starts on **Strict**. See [Forks and the fork tree](03-managing-chats.md#forks-and-the-fork-tree).
 
 ### Check: a second opinion
 
@@ -195,8 +194,11 @@ Then click **Rewind**, or **Cancel** to leave everything as it is.
 
 Good to know about putting files back:
 
-- Steward keeps the old contents for 30 days, for files up to 1 MB. It never keeps files with secrets.
+- By default Steward keeps the old contents for 30 days, for files up to 1 MB. It never keeps files with secrets.
 - Steward first saves the present contents.
+- "⚠ changed since Claude last wrote it" behind a file means that you or a command changed it later. Those changes will be lost.
+- If a file cannot be put back, the chat is not rewound, and the message names the file.
+- The window closes when you go to another chat.
 - It does not work in **Plan first**, or for a file that a rule makes read-only.
 - It needs the administrator role. If an ordinary user ticks the box, Steward answers **This needs the admin role.** and does not rewind. Without the tick, the rewind works.
 
@@ -243,7 +245,7 @@ Click **🕘 … changes** at the top, or **⋯** and then **🕘 What has chang
 1. **↩ Restore** puts this file back as it was before the change. Administrators only.
 2. Click a file to see its diff.
 
-Steward asks for confirmation before it restores, and warns you if the file has changed again since. The present contents are saved first. Commands have no **↩ Restore** button.
+Steward asks for confirmation before it restores, and warns you if the file has changed again since. The present contents are saved first. If Claude replaced *all occurrences* of a text, Steward refuses when the new text is now in the file more or less often than Claude put it there; [rewind](#rewind-back-to-an-earlier-point) to that message to get the whole file back. For an old action, Steward may not know how often the text was replaced, and then asks you to confirm once more. Commands have no **↩ Restore** button.
 
 If a change log is set up, the panel also has a **Change log** section. **↶ Undo** there only puts a request in the input box; Claude undoes the change after you send it.
 
@@ -255,7 +257,7 @@ The *net diff* shows the end result of a chat: each file once, with all changes 
 
 ![The net result for two files.](../img/05b-changes/net-diff.webp)
 
-Click a file to open it. Some files have a remark instead of a diff, for example because they contain secrets or because the old contents are older than 30 days. The window shows at most 200 files.
+Click a file to open it. Some files have a remark instead of a diff, for example because they contain secrets or because the old contents are older than the period that Steward keeps them (30 days by default). The window shows at most 200 files.
 
 ### On the phone
 
@@ -271,7 +273,7 @@ Ask Claude to give you a file, for example "make a package of the configuration 
 
 ![A file that is ready to download.](../img/05a-reading/offered.webp)
 
-Click **⬇ Download**. The long code is the *SHA-256*, a fingerprint with which you can check that a file arrived undamaged; ⧉ copies it.
+Click **⬇ Download**. The long code is the *SHA-256*, a fingerprint with which you can check that a file arrived undamaged; ⧉ copies it. **Name on the server** appears when the file has another name there. **⚠️ Content not checked for passwords and keys** appears for an archive or a binary file: Steward cannot look inside it, so check it yourself before you share it.
 
 A file can be up to 200 MB, unless your administrator chose another limit, and a chat can hold 50 files. Steward refuses files that look like passwords or keys. The files disappear when you delete the chat.
 

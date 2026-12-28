@@ -105,5 +105,57 @@ for (const [name, rows, want, kind] of /** @type {[string, number[][], number, s
   for (const [dt, util, reset] of rows) at(NOW + dt, util, reset);
   ok(L.state('five_hour', NOW).util === want && (L.sessionLimit(NOW)?.kind ?? null) === kind, `state, ${name}`, `${L.state('five_hour', NOW).util} ${L.sessionLimit(NOW)?.kind}`);
 }
+// #806: the weekly limit of one model family (Fable), from the rate_limit_event shapes of the real CLI.
+const { createSchedule } = await import('../lib/workplan/schedule.js');
+const { limitText } = await import('../lib/workplan/notices.js');
+const REAL = Date.now(), RESET = Math.round((REAL + 72 * H) / 1000), ID = 'aaaaaaaaaaaa';
+const clearModel = () => { clear(); db.exec("DELETE FROM settings WHERE key = 'limit_scopes'"); };
+const shared = { five_hour: { utilization: 0.1, resetsAt: Math.round((REAL + H) / 1000), status: 'allowed' }, seven_day: { utilization: 0.4, resetsAt: RESET, status: 'allowed' } };
+// A turn on Fable: its own window plus the claimed scope. A turn on another model: the scope under its id only.
+const fable = (util, extra = {}, reset = RESET) => ({ unifiedWindows: { ...shared, seven_day_overage_included: { utilization: util, resetsAt: reset, status: 'allowed', ...extra } },
+  usageScopes: { claimed: { usage_scope: ID, utilization: util, resets_at: reset, at_limit: false }, others: {} } });
+const other = (util, atLimit = false, id = ID, reset = RESET) => ({ unifiedWindows: shared, usageScopes: { others: { [id]: { utilization: util, resets_at: reset, at_limit: atLimit } } } });
+/** @type {[string, object[], boolean][]} */
+const modelCases = [
+  ['no data', [], false],
+  ['Fable turn below the limit', [fable(0.25)], false],
+  ['Fable turn over the weekly stop', [fable(0.99)], true],
+  ['Fable turn rejected below the stop', [fable(0.5, { status: 'rejected' })], true],
+  ['another turn fills the known scope', [fable(0.25), other(0.99)], true],
+  ['another turn says at_limit', [fable(0.25), other(0.5, true)], true],
+  ['an older, lower answer arrives late', [fable(0.99), other(0.3)], true],
+  ['scope never claimed: no model to tie it to', [other(1, true)], false],
+  ['another scope id', [fable(0.25), other(1, true, 'bbbbbbbbbbbb')], false],
+  ['the window has reset', [fable(0.99, {}, Math.round((REAL - H) / 1000))], false],
+  ['a new week starts low', [fable(0.99), other(0.01, false, ID, RESET + 7 * 86400)], false],
+  ['event without scopes', [{ unifiedWindows: shared }], false],
+];
+for (const [name, events, expected] of modelCases) {
+  clearModel();
+  for (const [i, e] of events.entries()) L.onEvent(e, REAL - 1000 + i);
+  const m = L.modelLimit('fable', REAL);
+  ok(!!m === expected, name, m ? `${m.util}` : 'free');
+  ok(L.modelLimit('opus', REAL) === null && L.modelLimit('sonnet', REAL) === null && L.sessionLimit(REAL) === null, `${name}: other models and the general limit stay free`);
+}
+
+// The work plan: only the Fable item waits, and the others start.
+clearModel(); L.onEvent(fable(1), REAL);
+const start = (open, retry) => {
+  const started = [], waits = [];
+  const run = { parent: 'p', total: open.length, open, startedPoints: [], slots: [], results: [], parallel: 9, retry };
+  const h = { runs: new Map([['p', run]]), keepRun: () => {}, sendState: () => {}, end: () => {} };
+  const { distribute } = createSchedule(h, { supervise: () => {}, unattended: () => false, failedNumbers: () => [], skippedNumbers: () => [], retryAtEnd: () => false,
+    retryOptions: () => ({}), mayBundle: () => false, bundle: () => {}, newPoint: (r, p) => { started.push(p.number); r.slots.push({ current: p.number }); }, sessionWait: (_r, p, sw) => waits.push([p.number, sw]) });
+  distribute('p');
+  return { started: started.join(','), waits };
+};
+const item = (number, text, force) => ({ number, text, force, deps: [], title: `item ${number}` });
+const plan = start([item(1, 'x', { model: 'claude-fable-5-2', effort: 'high' }), item(2, 'x'), item(3, 'Model: fable (approved)'), item(4, 'Model: opus (approved)')]);
+ok(plan.started === '2,4' && plan.waits[0]?.[0] === 1 && plan.waits[0][1].family === 'fable', 'forced Fable items wait, the rest starts', `${plan.started}`);
+const retried = start([item(1, 'x'), item(2, 'x')], { 2: { model: 'claude-fable-5-2', effort: 'medium' } });
+ok(retried.started === '1' && retried.waits[0]?.[0] === 2, 'a retry step on Fable waits', retried.started);
+const said = limitText(1, plan.waits[0]?.[1] || {});
+ok(/weekly Fable limit is at 100%/.test(JSON.stringify(said)) || /Fable/.test(JSON.stringify(said)), 'the notice names the model', JSON.stringify(said).slice(0, 160));
+
 console.log(`${good} OK, ${bad} FAIL`);
 process.exit(bad ? 1 : 0);

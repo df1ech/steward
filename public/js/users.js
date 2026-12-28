@@ -8,6 +8,7 @@ import { siteReady } from './page-start.js';
 
 const notice = (kind, text) => notification($('notification'), kind, text);
 let myName = null; // the logged-in admin, for the extra warning
+let passwordMin = null; // auth.password_min_length, comes with the list
 
 // label: the column's name, shown next to the value on the phone, where the table head is not in view (#734).
 function cell(text, label) { const td = document.createElement('td'); td.textContent = text; if (label) td.dataset.label = label; return td; }
@@ -30,9 +31,9 @@ function passwordForm(u, cellEl, opener) {
   const open = cellEl.querySelector('form');
   if (open) { open.remove(); return; }
   const form = document.createElement('form'); form.className = 'button-row';
-  const input = Object.assign(document.createElement('input'), { type: 'password', autocomplete: 'new-password', minLength: 8, required: true });
-  input.setAttribute('aria-label', t('New password for {n} (at least 8 characters):', { n: u.name }));
-  input.placeholder = t('At least 8 characters');
+  const input = Object.assign(document.createElement('input'), { type: 'password', autocomplete: 'new-password', minLength: passwordMin, required: true });
+  input.setAttribute('aria-label', t('New password for {n} (at least {m} characters):', { n: u.name, m: passwordMin }));
+  input.placeholder = t('At least {m} characters', { m: passwordMin });
   const save = Object.assign(document.createElement('button'), { type: 'submit', className: 'small', textContent: t('Save') });
   const cancel = button(t('Cancel'), false, () => { form.remove(); opener.focus(); });
   form.addEventListener('submit', (e) => { e.preventDefault(); whileOff(form, () => act(u.name, { password: input.value }, t('Password changed; the user is logged out everywhere.'))); });
@@ -61,8 +62,21 @@ function show(list) {
   }
 }
 
+function passwordHint() {
+  if (!passwordMin) return;
+  const field = /** @type {HTMLInputElement} */ ($('new-password'));
+  field.minLength = passwordMin;
+  field.placeholder = t('password (at least {m} characters)', { m: passwordMin });
+}
+globalThis.addEventListener('steward:translated', passwordHint);
+
 async function load() {
-  try { show((await api('GET', '/api/users')).users); } catch (e) {
+  try {
+    const r = await api('GET', '/api/users');
+    passwordMin = r.passwordMin;
+    passwordHint();
+    show(r.users);
+  } catch (e) {
     if (notLoggedIn(e)) { location.href = '/login'; return; }
     notice('error', e.message);
   }

@@ -10,6 +10,8 @@ schema = 1                                  # required; the config format versio
 bind = "0.0.0.0"                            # env STEWARD_ADDRESS
 port = 443                                  # env STEWARD_PORT
 public_url = "https://steward.example.lan"  # base URL the browser uses; default origin for auth
+tls.mode = "files"                          # "none" = plain HTTP without a certificate, for this computer only: needs
+                                            # bind = "127.0.0.1", rp_id = "localhost" and public_url = "http://localhost:<port>"
 tls.cert_dir = "/etc/letsencrypt/live/steward.example.lan"  # holds fullchain.pem + privkey.pem; env STEWARD_CERT (required)
 ttyd_socket = "/run/claude-ttyd/ttyd.sock"  # env STEWARD_TTYD
 status_services = ["steward", "claude-ttyd", "claude-tmux", "nftables", "certbot.timer"]  # units on the status page
@@ -19,6 +21,12 @@ rp_id = "steward.example.lan"               # WebAuthn relying party id = host o
 rp_name = "Steward"
 # origin = "https://steward.example.lan"    # default: public_url (with its port); https://<rp_id> when that is not https on rp_id
 first_admin = "admin"                       # account created on first start when no user exists; env STEWARD_FIRST_ADMIN
+# Security limits: each has a safe range and cannot be switched off.
+session_max_days = 30                       # 1-90: this long after the login a session ends, however much it is used
+login_attempts = 5                          # 3-20: wrong passwords from one address before it has to wait
+login_block_minutes = 15                    # 5-1440: how long it waits
+password_min_length = 8                     # 8-128: for new passwords
+passkey_step_minutes = 5                    # 2-15: time to give the passkey after the password
 
 [self]                                      # this instance, as a target in permission windows
 ct_id = 0                                   # Proxmox guest id, 0 = not a guest; env STEWARD_CT
@@ -96,18 +104,28 @@ interval_hours = 168
 [voice]
 # stt_url = "http://stt.example.lan:8080/inference"   # self-hosted whisper endpoint; unset = no microphone button
 max_mb = 10
+max_seconds = 120                           # 10-600: a recording stops by itself; must fit max_mb and timeout_ms
 timeout_ms = 60000
 [repo_view]
 # dirs = ["/home/steward/some-repo"]     # git folders the admin may inspect read-only (⋯ menu → Git changes); must lie inside paths.file_view_roots; env STEWARD_REPO_VIEW_DIRS; empty = off
 
 [limits]
-max_message_mb = 60
+max_message_mb = 60                         # one message with its attachments; the browser follows it
+max_attachment_mb = 15                      # 1-30: one attachment
+max_attachments = 10                        # 1-20: attachments per message
 workplan_parallel = 3
 fork_poll_ms = 2000
 mcp_auto_off_after = 10
 tool_hang_minutes = 180                     # unattended work plan: warn when a tool runs this many minutes without output (0 = off); env STEWARD_TOOL_HANG_MINUTES
+skill_ask_tokens = 10000                    # ask before Claude loads a skill larger than this many tokens, at every permission level (0 = never ask)
 # wait_watch = "lock_min=20 load=1 sleep_min=5 factor=3"  # wait watchdog rules (#221, lib/workplan/wait-watch.js); env STEWARD_WAIT_WATCH
 #   also: alert=1 scan_sec=120 backoff_min=30 backoff_max_min=360 inv_timeout_min=15 max_per_hour=3 forget_min=10 (lib/workplan/wait-alert.js; alert=0 = off)
+subchat_compact_tokens = 155000             # 40000-180000: context window of a work plan sub-chat; it is summarised about 33000 tokens before it
+turn_tokens_warning = 10000000              # used tokens in one chat before Steward suggests a handoff (0 = never)
+busy_silent_max_minutes = 240               # 10-1440: a background task without output keeps the process of a chat open at most this long
+restart_wait_minutes = 30                   # 1-240: a calm restart waits at most this long (`steward restart --max` goes first)
+unattended_limit_resumes = 8                # 0-50: resumes of one work plan item after a usage limit, before it counts as failed
+restart_resumes = 5                         # 0-20: resumes of one work plan item after restarts in quick succession
 usage_fetch = true                          # poll the subscription usage endpoint; env STEWARD_LIMIT_USAGE
 # since = 2026-01-01T00:00:00Z              # optional: ignore measurements before this moment for tokens-per-%
 session_stop = 0.95                         # 5-hour window: no new work plan item if utilisation + expected use of the item (estimate x factor of the plan) exceeds this; env STEWARD_SESSION_STOP
@@ -115,6 +133,40 @@ session_serial = 0.60                       # 5-hour window: at most one item at
 week_stop = 0.96                            # 7-day window: no new item from here until the weekly reset
 week_serial = 0.95                          # 7-day window: from here, if more than week_ahead ahead of schedule: Sonnet only, one item at a time
 week_ahead = 0.10                           # 7-day window: margin ahead of the elapsed part of the week (0.10 = 10 points) before week_serial brakes
+
+[retention]                                 # how long Steward keeps its own copies
+checkpoint_days = 30                        # 1-365: file contents for putting files back
+fallback_days = 30                          # 1-365: copies of files and of a pfSense configuration, made by "Allow + fallback first"
+db_copies = 2                               # 1-10: copies of the database from before an update; they hold password hashes
+db_copy_days = 30                           # 1-365: and at most this old
+claude_json_copies = 10                     # 3-100: newest copies of ~/.claude.json
+claude_json_days = 14                       # 1-90: next to those the last copy of each day, this many days back
+send_later_days = 30                        # 1-365: sent and cancelled "send later" messages (without their text)
+memory_versions = 50                        # 5-500: old versions per memory note
+file_versions = 20                          # 5-200: old versions per CLAUDE.md, skill, command, agent and MCP file
+
+[fallback]                                  # "Allow + fallback first"
+snapshots_keep = 3                          # 1-20: Steward's snapshots per guest
+storage_max_percent = 85                    # 50-95: no snapshot on a storage that is fuller than this
+max_copy_mb = 200                           # 10-10000: largest archive of files on a machine
+timeout_seconds = 180                       # 30-1800: for a snapshot; an archive gets two thirds of it, one file a third
+
+[status]                                    # when the status page warns
+certificate_warn_days = 7                   # 2-60: days the certificate is still valid
+certificate_error_days = 1                  # 0-14: must be below certificate_warn_days
+cleanup_min_days = 90                       # 30-3650: warn when Claude Code deletes its transcripts sooner (cleanupPeriodDays)
+cleanup_fix_days = 365                      # 30-3650: what the button there sets
+
+[models.auto]                               # what the model choice "auto" picks: "family/effort"; the family is haiku, sonnet, opus or fable,
+                                            # the effort low, medium, high, xhigh or max; the newest version of the family is used
+light = "sonnet/low"                        # a message: status, check, short question
+medium = "sonnet/medium"                    # a message: question, explanation, advice
+heavy = "opus/medium"                       # a message: build, change, find a fault
+item_small = "sonnet/low"                   # a work plan item without a signal word, by the size on its load line
+item_medium = "sonnet/medium"
+item_large = "sonnet/medium"
+estimator = "sonnet/low"                    # weighs a message when the fixed rules leave doubt
+estimator_context = "manages a home network and servers"  # what the estimator reads about the assistant: "an AI assistant that …"
 
 # Every service section below (backup, local_llm, web, memory, playground, notify.push, notify.ha) also takes
 # enabled = true|false (default true), so a drop-in can switch a service off without repeating its settings.
@@ -125,6 +177,7 @@ path = "/srv/backup/steward"                # directory on the target (= BACKUP_
 time = "03:30"                              # daily backup, local time (ui.time_zone)
 keep = 21                                   # archives kept on the target; when set here it goes along as `prune <n>` (target needs the current steward-backup-root + sudoers), otherwise BACKUP_KEEP there
                                             # (the target never keeps fewer than its BACKUP_KEEP_MIN)
+queue_days = 7                              # 1-90: an archive that cannot be sent waits this long, then it is dropped with an alert
 
 [local_llm]                                 # local model via llama-server; no target = feature off
 target = "workstation"
@@ -133,6 +186,8 @@ models_dir = "/srv/llm"
 # host = "192.0.2.200"  ssh_user = "steward"  # default: first address and ssh_user of the target
 run_user = "llm"                            # owner of the llama-server process on the target
 helper = "/usr/local/sbin/steward-llm"
+compact_window = 28000                      # 8000-1000000: context at which a local chat is summarised; never more than the running model has
+# unreachable_hint = "off at night"         # at most 80 characters, shown behind "<machine> is unreachable"
 
 [local_llm.model.example-7b]                # whitelist: only these can be started
 label = "Example 7B"
@@ -183,8 +238,13 @@ key_dir = "/var/lib/steward/speeltuin"      # env STEWARD_PLAYGROUND
 # exclude = ["bin/test-issues.mjs"]         # globs on top of the built-in list (keys, .env, node_modules, fixtures, …)
 # extensions = []                           # empty = the built-in list of source extensions
 
+[notify]
+hold_seconds = 120                          # 0-600: a push waits this long while you look at the chat it is about; 0 = never wait
+max_hold_seconds = 300                      # 0-3600: at most this long in all; not below hold_seconds
+
 [notify.push]
 vapid_subject = "mailto:admin@example.lan"
+extra_hosts = []                            # push services of other browsers, exact host names; the built-in list always stays
 
 [forgejo]                                   # "Report bug" / "Request feature" buttons; no url or no repos = buttons off
 url = "https://git.example.lan"

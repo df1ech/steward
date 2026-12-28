@@ -80,6 +80,7 @@ for (const [look, [size, viewport]] of ['light', 'dark'].flatMap((x) => VIEWS.ma
   // the command list, with a chosen row
   await page.locator('#text').fill('/');
   await page.waitForSelector('#slash:not(.hidden) .slash-item', { timeout: 3000 }).catch(() => {});
+  await page.waitForTimeout(600);
   if (await page.locator('#slash:not(.hidden) .slash-item').count()) await check(page, `${name}: command list`, ['#slash'], 2);
   await page.locator('#text').fill('');
   // find bar with a hit

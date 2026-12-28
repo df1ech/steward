@@ -1,5 +1,5 @@
 // Permission dialog.
-import { t, shownTitle } from './language.js';
+import { t, loc, shownTitle } from './language.js';
 import { site } from './site.js';
 import { api } from './api.js';
 import { $, PANEL, ignoreEnterAndSpace, mouseButton, noButtonFocus, ofMe, realClick, showError, st, targetText, tvs } from './chat-core.js';
@@ -24,7 +24,7 @@ let drawn = ''; // what the dialog was last filled with: the same content is not
 let shown = null; // the request the dialog shows: every answer goes to this one (#331), as does a hold or a typed reason
 let reasonFor = null; // the request the reason field belongs to
 const arm = arming(); // the buttons answer a request only once it has been on screen for a moment (#334)
-const armed = [...['deny', 'allow', 'allow-fixed', 'allow-fallback', 'plan-adjust', 'plan-execute'].map((id) => /** @type {HTMLButtonElement} */ ($(id))), prefixElement()];
+const armed = [...['deny', 'allow', 'allow-skill', 'allow-fixed', 'allow-fallback', 'plan-adjust', 'plan-execute'].map((id) => /** @type {HTMLButtonElement} */ ($(id))), prefixElement()];
 for (const b of armed) arm.watch(b);
 // In the main chat of a work plan a sub-chat's request also stands in the waiting list above the input, and the dialog
 // lies over that list. "Later" puts the dialog away for what is listed; nothing is answered, and in the sub-chat itself
@@ -40,9 +40,14 @@ const commandOf = ({ tool, input }) => (tool === 'Bash' || (tool === 'Monitor' &
 // description, labelled as such (#313).
 function describe(a) {
   const title = shownTitle(st.conversations.find((g) => g.id === a.conversation)?.title);
-  const what = commandOf(a) !== null && a.input?.description ? t('Claude says: {d}', { d: visibleText(a.input.description).slice(0, SAYS_MAX) }) : a.captionV ? tvs(a.captionV) : a.caption;
+  const what = a.skill ? t('The skill {s} takes about {n} tokens of context, and every later turn of this chat carries them along.', { s: a.skill.name, n: a.skill.tokens.toLocaleString(loc()) })
+    : commandOf(a) !== null && a.input?.description ? t('Claude says: {d}', { d: visibleText(a.input.description).slice(0, SAYS_MAX) }) : a.captionV ? tvs(a.captionV) : a.caption;
   return visibleText(what + (a.fork ? t(' — from fork: {d}', { d: a.fork.caption || '?' }) : '') + (a.conversation !== st.conversation && title ? t(' (chat: {t})', { t: title }) : ''));
 }
+const titleOf = (a) => {
+  if (a.tool === 'ExitPlanMode') return 'Plan ready: do you want it carried out?';
+  return a.skill ? 'Load this large skill?' : 'Permission requested';
+};
 export function showPermission() {
   const covered = showAsk(showPermission); // a question card lies on top: what is under it is not on screen
   const my = shownRequests();
@@ -64,9 +69,9 @@ export function showPermission() {
   if (key === drawn) { noButtonFocus(); return; }
   drawn = key;
   nameAllButtons(a);
-  $('permission-title').textContent = t(plan ? 'Plan ready: do you want it carried out?' : 'Permission requested');
+  $('permission-title').textContent = t(titleOf(a));
   aimHelpMark($('permission').querySelector('.help-mark'), plan ? 'permission-plan' : 'permission');
-  $('permission-machine').parentElement.classList.toggle('hidden', plan);
+  $('permission-machine').parentElement.classList.toggle('hidden', plan || !!a.skill);
   for (const id of ['permission-input', 'deny-reason', 'plain-buttons', 'more-buttons']) $(id).classList.toggle('hidden', plan);
   for (const id of ['permission-plan', 'plan-buttons']) $(id).classList.toggle('hidden', !plan);
   $('permission-machine').textContent = targetText(a.machine);
@@ -77,7 +82,7 @@ export function showPermission() {
   if (!count) $('permission-input').textContent = visibleText(commandOf(a) ?? `${a.tool}\n${JSON.stringify(a.input, null, 2)}`);
   // Just like in the terminal: also "always allow on this machine" and "full auto"; not for a target outside the list
   // (the server says so with a.uncertain; requests without that field count as uncertain, so no rule).
-  const adjustable = a.uncertain === false;
+  const adjustable = a.uncertain === false && !a.skill;
   $('allow-machine').classList.toggle('hidden', !adjustable);
   $('allow-machine').textContent = t('Always allow on {m} (this chat)', { m: targetText(a.machine) });
   $('allow-fixed').classList.toggle('hidden', !adjustable);
@@ -111,7 +116,12 @@ export const planWarning = (name) => t('WARNING: with "Everything free" Claude r
 // "Allow everything" in the main chat or an item of a running plan counts for the whole plan (#308): the button says so.
 const ALL_BUTTONS = [['allow-all', 'Allow everything in this chat (full auto)', 'Allow everything in the whole work plan (every item, full auto)'],
   ['plan-execute-all', 'Run, everything allowed', 'Run, everything allowed (also in every item of the work plan)']];
+// The question about a large skill has its own answers; a level or a rule for a machine does not answer it.
+const SKILL_BUTTONS = [['deny', 'Deny', 'Do not load'], ['allow', 'Allow', 'Load']];
 function nameAllButtons(a) {
+  for (const [id, action, skill] of SKILL_BUTTONS) { const b = $(id); b.dataset.t = a.skill ? skill : action; b.textContent = t(b.dataset.t); }
+  $('allow-skill').classList.toggle('hidden', !a.skill);
+  $('allow-all').classList.toggle('hidden', !!a.skill);
   for (const [id, chat, plan] of ALL_BUTTONS) { const b = $(id); b.dataset.t = a.workplan ? plan : chat; b.textContent = t(b.dataset.t); }
 }
 const FIXED_WARNING = 'Fixed rule: Claude may then do anything without asking on {m} in ALL chats (including new chats and scheduled tasks). You can remove it on the settings page. Continue?';
@@ -148,6 +158,7 @@ reasonField.addEventListener('keydown', (e) => {
 const answerButton = (id, fn) => mouseButton(id, (e) => { if (arm.ok(e)) fn(); });
 answerButton('allow', () => decide(true));
 answerButton('deny', () => decide(false, null, { reason: reasonText() }));
+answerButton('allow-skill', () => decide(true, 'skill'));
 answerButton('allow-fixed', () => decide(true, 'fixed'));
 answerButton('allow-fallback', () => decide(true, 'fallback'));
 answerButton('plan-execute', () => decide(true, 'run'));

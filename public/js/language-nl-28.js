@@ -5,7 +5,7 @@ export const NL_PART28 = {
   'This is your own account.': 'Dit is je eigen account.',
   'Disable {n}? All sessions of this user end at once and running work stops.': '{n} uitschakelen? Alle sessies van deze gebruiker eindigen meteen en lopend werk stopt.',
   'Change the role of {n} to {r}?': 'De rol van {n} wijzigen naar {r}?',
-  'At least 8 characters': 'Minstens 8 tekens',
+  'At least {m} characters': 'Minstens {m} tekens',
   'Replace the text you typed?': 'De tekst die je typte vervangen?',
   'Could not be loaded: {f}': 'Laden mislukt: {f}',
   'The files to put back could not be loaded: {f}': 'De terug te zetten bestanden konden niet worden geladen: {f}',

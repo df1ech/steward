@@ -24,7 +24,7 @@ import { changesChanged } from './chat-changes.js';
 import { noteAction } from './chat-activity.js';
 import { sideQuestionInside } from './chat-side.js';
 import { showFixedRules } from './chat-layout.js';
-import { loadList, reloadListSoon, statusChanged } from './chat-list.js';
+import { loadList, reloadListSoon, statusChanged, tasksChanged } from './chat-list.js';
 import { ownStatus } from './sidebar-marks.js';
 import { open } from './chat-open.js';
 import { applySettings } from './chat-language.js';
@@ -33,6 +33,7 @@ import { delta, dropLive } from './live-answer.js';
 
 export { delta };
 import { inOrder } from './load-queue.js';
+import { STREAM_RETRY_MS } from './shared-values.js';
 
 const RECONNECT_CHECK_AFTER = 3; // failed reconnects before asking the server whether the login is still valid
 
@@ -84,9 +85,14 @@ function onStatus(d) {
   }
   const row = st.conversations?.find((x) => x.id === d.conversation);
   const dot = $('conversations').querySelector(`[data-id="${d.conversation}"] .dot`);
-  if (dot) setDot(dot, row?.needs && d.status === 'waiting' ? ownStatus(row) : d.status);
+  // The list row knows what the event does not say: what the chat waits for and its background tasks.
+  if (dot) setDot(dot, ownStatus({ status: d.status, needs: d.status === 'waiting' ? row?.needs : null, tasks: row?.tasks }), row?.tasks);
   if (statusChanged(d)) reloadListSoon(); // the summary mark of the main chat follows its sub-chats
 }
+
+const openTasks = forThis((d) => { st.tasks = d.tasks || []; st.todos = d.todos || []; showTasks(); });
+// The list follows the tasks of every chat, the panel only those of the open one.
+const onTasks = (ev) => { tasksChanged(JSON.parse(ev.data)); openTasks(ev); };
 
 // Event name → handler of the event.
 const STREAM_EVENTS = {
@@ -116,14 +122,13 @@ const STREAM_EVENTS = {
   settings: json(applySettings),
   'fixed-rules': json((d) => { if (st.settings) st.settings.fixed_rules = d.rules; showFixedRules(d.rules); }),
   context: forThis((d) => { st.contextInfo = d.info; if (!$('context-card').classList.contains('hidden')) contextCard(); }),
-  tasks: forThis((d) => { st.tasks = d.tasks || []; st.todos = d.todos || []; showTasks(); }),
+  tasks: onTasks,
   'side-question': json(sideQuestionInside),
   'permission-gone': json((d) => { closeRequest(d.id); showPermission(); reloadListSoon(); }),
 };
 
 // Every (re)connect gets a fresh one-time ticket, so the browser's own reconnect (same URL) cannot be used: on an
 // error the stream is closed and opened again here, with ?since= for the events missed in between.
-const STREAM_RETRY_MS = 2000;
 let errors = 0;
 let lastId = 0;
 async function failed() {

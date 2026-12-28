@@ -1,8 +1,8 @@
 {
  "title": "Steward",
  "subtitle": "User and administrator manual",
- "version": "1.99",
- "date": "27 December 2026",
+ "version": "2.06",
+ "date": "28 December 2026",
  "chapters": [
   {
    "n": 1,
@@ -630,43 +630,48 @@
      "title": "Requirements"
     },
     {
-     "id": "install-with-the-installer",
+     "id": "on-one-computer",
      "num": "13.3",
+     "title": "On one computer"
+    },
+    {
+     "id": "install-with-the-installer",
+     "num": "13.4",
      "title": "Install with the installer"
     },
     {
      "id": "install-by-hand",
-     "num": "13.4",
+     "num": "13.5",
      "title": "Install by hand"
     },
     {
      "id": "first-sign-in",
-     "num": "13.5",
+     "num": "13.6",
      "title": "First sign-in"
     },
     {
      "id": "install-steward-on-your-devices",
-     "num": "13.6",
+     "num": "13.7",
      "title": "Install Steward on your devices"
     },
     {
      "id": "certificate",
-     "num": "13.7",
+     "num": "13.8",
      "title": "Certificate"
     },
     {
      "id": "network-and-firewall",
-     "num": "13.8",
+     "num": "13.9",
      "title": "Network and firewall"
     },
     {
      "id": "optional-parts",
-     "num": "13.9",
+     "num": "13.10",
      "title": "Optional parts"
     },
     {
      "id": "verify-the-installation",
-     "num": "13.10",
+     "num": "13.11",
      "title": "Verify the installation"
     }
    ]

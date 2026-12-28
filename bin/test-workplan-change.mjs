@@ -20,7 +20,7 @@ const opus = currentOf('opus'), fable = currentOf('fable'), sonnet = currentOf('
 
 // ---- #343: rewrite and reorder keep every control line and the popup choice ----
 {
-  writePlan('keep', [item('1. first'), item('2. second', '1', `  Soort: code\n  Model: opus xhigh - deep audit\n  Controle: true @${SELF}\n`), item('3. third', '1', '  Effort: high\n'), item('4. fourth', '1')]);
+  writePlan('keep', [item('1. first'), item('2. second', '1', `  Soort: code\n  Model: opus xhigh (approved) - deep audit\n  Controle: true @${SELF}\n`), item('3. third', '1', '  Effort: high (approved)\n'), item('4. fourth', '1')]);
   const parent = start('keep', { models: { 4: { model: fable, effort: 'max' }, 3: { model: '', effort: '' } } });
   const before = point('keep', 2);
   await edit(parent, { op: 'rewrite', point: 2, text: 'second, renamed' });
@@ -33,10 +33,10 @@ const opus = currentOf('opus'), fable = currentOf('fable'), sonnet = currentOf('
   await edit(parent, { op: 'rewrite', point: 4, text: 'fourth, other words' });
   ok(inRun(parent, 4).force?.model === fable, 'rewrite keeps the choice of the start popup');
   await edit(parent, { op: 'rewrite', point: 3, text: 'third, other words' });
-  ok(inRun(parent, 3).force === null && /Effort: high/.test(planText('keep')), 'also a popup choice "auto" over the plan line');
-  await edit(parent, { op: 'rewrite', point: 4, text: 'fourth\nModel: sonnet - cheap' });
+  ok(inRun(parent, 3).force === null && /Effort: high \(approved\)/.test(planText('keep')), 'also a popup choice "auto" over the plan line');
+  await edit(parent, { op: 'rewrite', point: 4, text: 'fourth\nModel: sonnet (approved) - cheap' });
   ok(inRun(parent, 4).force?.model === sonnet, 'a model in the new text wins');
-  await edit(parent, { op: 'rewrite', point: 2, text: 'second\nEffort: low' });
+  await edit(parent, { op: 'rewrite', point: 2, text: 'second\nEffort: low (approved)' });
   ok(inRun(parent, 2).force?.model === opus && inRun(parent, 2).force.effort === 'low', 'a new Effort line wins over the effort in the kept Model line', JSON.stringify(inRun(parent, 2).force));
 
   // ---- #347: a checklist line in the text ----
@@ -58,7 +58,7 @@ const opus = currentOf('opus'), fable = currentOf('fable'), sonnet = currentOf('
 
 // ---- #489: stop, rewrite and run again ----
 {
-  writePlan('again', [item('1. first', 'geen', '  Model: opus high\n'), item('2. second'), item('3. third', '1')], 'Onbewaakt: ja\n\n');
+  writePlan('again', [item('1. first', 'geen', '  Model: opus high (approved)\n'), item('2. second'), item('3. third', '1')], 'Onbewaakt: ja\n\n');
   const parent = start('again');
   const sub = subOf(parent, 1);
   await control(parent, sub, 'stop');
@@ -109,7 +109,7 @@ for (const both of [false, true]) {
   writePlan('popup', [item('1. first'), item('2. second', '1')]);
   const info = (await app.inject({ method: 'GET', url: '/api/workplans/popup' })).json();
   ok(info.hash === hashText(planText('popup')), 'the popup gets the hash of the plan it shows');
-  writePlan('popup', [item('1. first', 'geen', '  Model: opus xhigh\n'), item('2. second', '1')]);
+  writePlan('popup', [item('1. first', 'geen', '  Model: opus xhigh (approved)\n'), item('2. second', '1')]);
   const go = (payload) => { const id = agent.fresh('all', 'auto', ''); return app.inject({ method: 'POST', url: `/api/conversations/${id}/workplan`, payload: { name: 'popup', ...payload } }).then((r) => ({ r, id })); };
   const late = await go({ expect: info.hash, models: {} });
   ok(late.r.statusCode === 409 && !W.state(late.id), 'start with the hash of the old plan: 409, nothing starts', `${late.r.statusCode} ${late.r.body}`);

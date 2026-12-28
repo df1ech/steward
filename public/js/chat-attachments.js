@@ -2,12 +2,12 @@
 import { t } from './language.js';
 import { download, fetchFile } from './api.js';
 import { $, $field, showError, size, st } from './chat-core.js';
+import { site } from './site.js';
 import { toast } from './issue.js';
 
 // The 📎 button, paste (Ctrl+V) and drag and drop.
-const MAX_ATTACHMENTS = 10;
-const MAX_FILE = 15 * 1024 * 1024; // same limit as the server
-const MAX_TOTAL = 60 * 1024 * 1024; // same default as the server (STEWARD_MAX_MESSAGE_MB)
+// How many and how large: site.limits, from the configuration of the server.
+const MB = 1024 * 1024;
 const MAX_SIDE = 2000; // scale photos and screenshots down to at most 2000 px
 const HEAVY_IMAGE = 1.5 * 1024 * 1024; // a larger image is redrawn
 const readData = (blob) => new Promise((ok, error) => {
@@ -43,7 +43,7 @@ export function rememberSent(list) { lastSent = list.map((b) => b.data); }
 async function addFilesTo(list, { pasted = false } = {}) {
   const added = [];
   for (const file of list) {
-    if (st.attachments.length >= MAX_ATTACHMENTS) { alert(t('At most {n} attachments per message.', { n: MAX_ATTACHMENTS })); break; }
+    if (st.attachments.length >= site.limits.attachments) { alert(t('At most {n} attachments per message.', { n: site.limits.attachments })); break; }
     const name = file.name && file.name !== 'image.png' ? file.name
       : `screenshot-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.${(file.type.split('/')[1] || 'png').replace('jpeg', 'jpg')}`;
     const b = { name, type: file.type || 'application/octet-stream', size: file.size, data: null, example: null };
@@ -58,9 +58,9 @@ async function readAttachment(file, b, pasted) {
   if (!listOf(b)) return;
   try {
     const ready = await shrink(new File([file], b.name, { type: b.type }));
-    if (ready.size > MAX_FILE) throw new Error(t("'{n}' is larger than 15 MB.", { n: b.name }));
+    if (ready.size > site.limits.attachmentMb * MB) throw new Error(t("'{n}' is larger than {m} MB.", { n: b.name, m: site.limits.attachmentMb }));
     const others = (listOf(b) || []).reduce((n, x) => n + (x !== b && x.data ? x.size : 0), 0);
-    if (others + ready.size > MAX_TOTAL) throw new Error(t('The attachments together are larger than {n} MB.', { n: MAX_TOTAL / 1024 / 1024 }));
+    if (others + ready.size > site.limits.messageMb * MB) throw new Error(t('The attachments together are larger than {n} MB.', { n: site.limits.messageMb }));
     const url = await readData(ready);
     Object.assign(b, { name: ready.name, type: ready.type || b.type, size: ready.size, data: url.slice(url.indexOf(',') + 1), example: /^image\//.test(ready.type) ? url : null });
   } catch (e) {

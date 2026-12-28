@@ -3,7 +3,8 @@ import { api, notification, notLoggedIn, passkeyError } from './api.js';
 import { t, loc, translatePage, applySiteLanguage, chooseLanguage } from './language.js';
 import { linkNavigation } from './back.js';
 import { linkMenu } from './menu.js';
-import { site, setSite, currentModelOf } from './site.js';
+import { catalogLabel, currentModelOf, setSite, site } from './site.js';
+import { EFFORT_NAMES } from './shared-values.js';
 import { $, $field, dateTime, safeDecode, whileOff } from './util.js';
 import { collapseTurns, setCollapseTurns } from './collapse-pref.js';
 import { leaveOk } from './edit-guard.js';
@@ -43,12 +44,19 @@ function showMe() {
   }
 }
 
+// What 'auto' chooses comes from the server ([models.auto] of its configuration).
+function showAutoTiers() {
+  const [a, b, c] = site.autoTiers.map((x) => `${catalogLabel(x.model) || x.model} · ${t(EFFORT_NAMES[x.effort])}`);
+  $('auto-explanation').textContent = c ? t('Auto picks per message: {a} for short checks, {b} for questions and explanations, {c} for building and changing. Other models you always pick yourself. Default = what Claude Code picks itself.', { a, b, c }) : '';
+}
+
 // `only`: the settings to put back in their fields (all when left out), so that saving one choice keeps what was typed
 // elsewhere and not saved yet (#605).
 function showSettings(only) {
   if (!cfg) return; // not loaded yet (#859)
   const wanted = (k) => !only || only.includes(k);
   if (wanted('language')) $field('language').value = cfg.language;
+  showAutoTiers();
   const on = cfg.mfa_on;
   const s = $('mfa-state');
   s.className = `notification ${on ? 'ok' : 'error'}`;

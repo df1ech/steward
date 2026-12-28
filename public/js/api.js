@@ -1,5 +1,5 @@
 // Small helper for the pages of steward.
-import { t } from './language.js';
+import { t, tNumber } from './language.js';
 
 // Window lock: the key of this window (sessionStorage disappears when the window or the app closes).
 const WINDOW = 'steward-window';
@@ -14,7 +14,7 @@ export function toUnlock() {
 // The error for a refused request: message in the language of the page, `original` as the server wrote it (to compare with).
 function answerError(r, j) {
   const original = j.error || `Error ${r.status}`;
-  return Object.assign(new Error(t(original)), { status: r.status, original });
+  return Object.assign(new Error(tNumber(original)), { status: r.status, original });
 }
 
 /**

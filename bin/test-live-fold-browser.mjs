@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Browser test of #142 (live Markdown), #143 (folded user messages) and #144 (content-visibility), desktop and phone.
+// Browser test of #142 (live Markdown), #143 (folded user messages) and #144 (long chats), desktop and phone.
 // requires: playwright
 // (the stub API refuses /api/stream, so its failed request is ignored in the error list)
 import './fixtures/env.mjs';
@@ -68,11 +68,12 @@ for (const [name, viewport] of [['desktop', { width: 1000, height: 700 }], ['pho
 
   // ---- #144
   const cv = await page.locator('[data-id="a10"]').evaluate((e) => getComputedStyle(e).contentVisibility);
-  ok(cv === 'auto', `${name}: old message has content-visibility:auto`, cv);
-  const last = await page.locator('#messages > .message').last().evaluate((e) => getComputedStyle(e).contentVisibility);
-  ok(last === 'visible', `${name}: newest message is not skipped`, last);
+  ok(cv === 'visible', `${name}: old messages are rendered, not skipped (repaint faults, #1030)`, cv);
   // A search hit far above: scrollIntoView must land it in the middle of the view.
   const landed = await page.evaluate(async () => {
+    // Like the app's own jump (chat-open.js): stop following the bottom first, or the next growth pulls the view back.
+    const load = (n) => import(`/static/js/${n}.js`); // a variable path keeps the type checker out
+    (await load('chat-follow')).stopFollow();
     const el = document.querySelector('[data-id="a40"]');
     el.querySelector('details')?.setAttribute('open', '');
     el.scrollIntoView({ block: 'center' }); el.classList.add('found');
@@ -81,7 +82,7 @@ for (const [name, viewport] of [['desktop', { width: 1000, height: 700 }], ['pho
     return { top: r.top, bottom: r.bottom, mid };
   });
   ok(landed.top < landed.mid && landed.bottom > landed.mid - 1, `${name}: scrollIntoView puts the hit at the centre`, JSON.stringify(landed));
-  // Scroll anchoring: stepping up through skipped messages must not move a visible element by itself.
+  // Scroll anchoring: stepping up through old messages must not move a visible element by itself.
   const drift = await page.evaluate(async () => {
     const box = document.getElementById('messages');
     box.scrollTop = box.scrollHeight / 2; await new Promise((r) => setTimeout(r, 200));

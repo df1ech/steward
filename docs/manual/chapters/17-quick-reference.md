@@ -39,8 +39,6 @@ Press <kbd>Ctrl</kbd>+<kbd>/</kbd> in a chat, or choose the button **⌨**, to s
 
 You can also just start typing: the text goes to the input box.
 
-> **Note:** The window shows <kbd>Ctrl</kbd>+<kbd>K</kbd> twice, as **Search all chats** and as **Command palette**. Both are the same: the palette also searches the chats.
-
 ### In menus, pages and pictures
 
 | Where | Keys |
@@ -104,6 +102,7 @@ A window that you can drag away has a short bar at the top. A permission questio
 | Grey dot | Ready: nothing is happening |
 | Coloured dot and bold title | There is an answer that you have not seen |
 | Turning ring | Claude is working |
+| ⏳ | A background task is still running |
 | Orange ring with **!** | Claude waits for your permission |
 | Blue ring with **?** | Claude waits for your answer |
 | ⚠ | Something went wrong |
@@ -121,6 +120,7 @@ The second mark, for a chat with sub-chats or a work plan:
 | Mark | Meaning |
 |---|---|
 | Turning ring | A sub-chat or the plan is working |
+| ⏳ | A sub-chat has a background task running |
 | ❓ | A sub-chat waits for your answer |
 | 🔐 | A sub-chat waits for your permission |
 | ⏸ | The plan is paused or waits |
@@ -311,14 +311,14 @@ The same commands work. The menu appears above the input box.
 
 | What | Limit |
 |---|---|
-| Attachments per message | 10 files, 15 MB each, 60 MB together |
+| Attachments per message | 10 files, 15 MB each, 60 MB together (defaults) |
 | Pictures | Made smaller to at most 2000 pixels |
-| Dictation | 2 minutes, 10 MB |
+| Dictation | 2 minutes (default), 10 MB |
 | Messages to send later | 20 per chat |
 | Side question | 4,000 characters; one at a time per chat, three in total |
 | Tags | 8 per chat, 24 characters each |
 | Chat profiles | 100 per user |
-| File that Claude offers | 200 MB; 50 files per chat |
+| File that Claude offers | 200 MB (default); 50 files per chat |
 | File viewer | Text 1 MB, pictures 8 MB |
 | Memory note | 200 kB |
 
@@ -326,12 +326,12 @@ The same commands work. The menu appears above the input box.
 
 | What | Limit |
 |---|---|
-| Sign-in | 7 days without use, at most 30 days. An administrator can make it shorter |
-| Failed sign-ins | After 5, wait 15 minutes |
+| Sign-in | 7 days without use, at most 30 days. An administrator can change both |
+| Failed sign-ins | After 5, wait 15 minutes (defaults) |
 | Enrolment of a passkey | 15 minutes, or 1 to 60 as chosen |
 | Chat is "full" | 120,000 tokens; can be set from 40,000 to 180,000 |
 | Automatic archive | After 14 days; sub-chats of a plan after 1 day |
-| Return points for files | 30 days, files up to 1 MB |
+| Return points for files | 30 days (default), files up to 1 MB |
 | Transcripts of Claude Code | 30 days, unless set to 365 days |
 | History | 400 days |
 | Work plan items at the same time | 3 |

@@ -148,7 +148,7 @@ To turn it off:
 
 ![Turning MFA off asks for your password.](../img/08a-settings/mfa-off.webp)
 
-With a wrong password you read **The password is wrong. MFA stays on.**
+With a wrong password you read **The password is wrong. MFA stays on.** After five wrong attempts you have to wait 15 minutes, just as at sign-in; wrong attempts at sign-in from the same address count too.
 
 > **Warning:** Without MFA, the password alone protects an interface that can work as an administrator on every machine it reaches. Turn it off only for as long as a repair takes.
 

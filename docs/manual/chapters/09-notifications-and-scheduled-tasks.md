@@ -55,7 +55,7 @@ The state then reads **Notifications are ON on this device.** The button changes
 | **Always** | Every notification is sent at once. |
 | **Never** | No notifications to devices or other channels. |
 
-A waiting notification is checked again after two minutes. It is dropped if you have answered the question or seen the answer by then. It is sent if you have stopped using the chat, and after five minutes in any case.
+A waiting notification is checked again after two minutes by default. It is dropped if you have answered the question or seen the answer by then. It is sent if you have stopped using the chat, and after five minutes in any case.
 
 ### What you are notified about
 
@@ -210,6 +210,8 @@ Open **Settings**, **Scheduling**. All times are in the time zone shown there, w
 5. **last chat** opens the chat of the last run.
 6. **+ Scheduled task** opens an empty form.
 
+If you typed a name or an assignment that is not saved yet, Steward asks before the form drops it.
+
 Each card shows the name, the schedule, the permission level, **off** if it is paused, the last run and the assignment. Everyone with the `admin` role sees and manages the same list.
 
 ### Making a task
@@ -266,10 +268,14 @@ Nobody is watching when a task runs, so **Everything free** is not possible. Wit
 
 | Situation | What happens |
 |---|---|
-| Steward was off at the time of a task on set days | The run is not made up for. After the start you get one notification about the missed run. |
+| Steward was off at the time of a task on set days, also a weekly one | The run is not made up for. After the start you get one notification about the missed run. Steward looks back at most 7 days. |
 | Steward was off at the time of a one-time task | It runs as soon as Steward is back. |
 | An interval passed while Steward was off | It runs once as soon as Steward is back. |
 | The previous run is still busy or waiting for you | The run is skipped; a one-time task waits until the previous one is ready. **Run now** answers **The previous run of this task is still busy.** |
+| A usage limit is full | A task that needs Claude waits until after the reset; you read this in the history and get a notification. A reminder without a chat is sent at its time. |
+| A task could not start | You get a notification. A one-time task stays in the list. |
+
+A one-time task whose moment has passed cannot be switched on again: choose a new moment first. A new or changed schedule waits for its next moment.
 
 A task that is waiting for your permission therefore blocks its next runs. Starts, skipped runs and errors are in the history on the [Status page](10-status-and-usage.md).
 
@@ -308,6 +314,8 @@ The card is in the conversation, with the buttons at the right.
 ## API keys for other systems
 
 An *API key* is a long password for a program. With it, a monitoring system, a home automation system or a script can start a scheduled task or ask Claude a question. The keys are at the bottom of the **Scheduling** tab.
+
+A chat that was opened with a key keeps the boundary of that key: from there, Claude reaches only the chats that the same key opened. The same holds for what such a chat starts itself, such as a work plan. A fork that you make in the browser does not keep that boundary.
 
 They are off by default. The page then says so, and an administrator turns them on in the configuration file:
 

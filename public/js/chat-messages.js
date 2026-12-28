@@ -13,7 +13,8 @@ import { shownAttachments } from './chat-attachments.js';
 import { branch, handoff, rewindWindow } from './chat-actions.js';
 import { accessWindow } from './chat-access.js';
 import { fullActions } from './chat-fullq.js';
-import { EFFORTNAME, modelName } from './chat-model.js';
+import { modelName } from './chat-model.js';
+import { EFFORT_NAMES } from './shared-values.js';
 import { reportThis } from './chat-head.js';
 import { messageButton } from './issue.js';
 import { toolRow } from './chat-tools.js';
@@ -193,14 +194,14 @@ function messageElWithoutTime(b) {
 }
 
 // Small label under every answer with the model that gave it ("Sonnet · medium"). Colour (chat.css .model-label): Opus/Fable/local neutral, Sonnet muted yellow, Haiku pastel red.
-const modelText = (model, effort) => modelName(model) + (effort ? ` · ${t(EFFORTNAME[effort] || effort)}` : '');
+const modelText = (model, effort) => modelName(model) + (effort ? ` · ${t(EFFORT_NAMES[effort] || effort)}` : '');
 function modelLabel(model, effort) {
   const kind = /haiku/i.test(model) ? 'haiku' : /sonnet/i.test(model) ? 'sonnet' : 'neutraal'; // nosemgrep: regex_dos — literal words on a model id
   return Object.assign(document.createElement('span'), { className: `model-label ${kind}`, textContent: modelText(model, effort), title: t('Model that gave this answer') });
 }
 // Auto picked a lighter model than the previous answer. Text built up translated here; click (or Enter) = pin the previous
 // model with the same PATCH as the model info line.
-export const reasonText = (r) => { const m = /^(?:Sonnet's estimate|inschatting van Sonnet): (\w+)$/.exec(r || ''); return m ? t('Sonnet\'s estimate: {s}', { s: t(m[1]) }) : t(r || ''); };
+export const reasonText = (r) => { const m = /^(?:(\w+)'s estimate|inschatting van (Sonnet)): (\w+)$/.exec(r || ''); return m ? t('{m}\'s estimate: {s}', { m: m[1] || m[2], s: t(m[3]) }) : t(r || ''); };
 function lighterRule(l, d, i) {
   d.classList.add('lighter');
   const prior = modelText(l.model, l.effort);

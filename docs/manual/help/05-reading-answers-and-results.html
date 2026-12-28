@@ -17,7 +17,7 @@
 <h3 id="finding-something-in-a-chat">Finding something in a chat</h3>
 <ul>
 <li><strong>Outline</strong>: click <strong>⋯</strong> at the top and then <strong>☰ Outline of this chat</strong> for a list of your own messages. Click one to go there. The list holds the newest 1,000 messages; ✎ means that something was changed in that turn.</li>
-<li><strong>Find</strong>: press <kbd>Ctrl</kbd>+<kbd>F</kbd> and type at least two characters. Steward also searches older messages and folded parts.</li>
+<li><strong>Find</strong>: press <kbd>Ctrl</kbd>+<kbd>F</kbd> and type at least two characters. Steward also searches older messages and folded parts. If a hit is in a collapsed message, or in hidden lines of a diff or of output, that part opens.</li>
 </ul>
 <p>Both are shown in <a class="ref" href="/help/managing-chats#finding-your-way-in-a-chat">Finding your way in a chat</a>. To search in all chats at once, see <a class="ref" href="/help/managing-chats#searching">Searching</a>.</p>
 <div class="phone-sec"><div class="phone-text"><h3 id="reading-a-chat-on-the-phone" class="phone-head">On the phone</h3>
@@ -51,10 +51,9 @@
 <ul>
 <li>Long output shows the first 20 lines. <strong>Show all … lines</strong> shows the rest.</li>
 <li><strong>↔</strong> wraps long lines or puts them back on one line.</li>
-<li><strong>↔</strong> turns the wrapping of long lines on or off.</li>
 <li><strong>Copy</strong> copies the output.</li>
 <li><strong>… (truncated)</strong> means that Steward did not keep all of the output.</li>
-<li><strong>✎ Files changed by this command</strong> lists files that a command changed on the way.</li>
+<li><strong>✎ Files changed by this command</strong> lists files that a command changed on the way, with the lines added and removed in the files shown. It shows at most 10 files; a line below says how many more there are.</li>
 </ul>
 <p>How much you see depends on the view: <strong>Compact</strong> hides the work blocks, <strong>Normal</strong> hides the thinking and <strong>Detailed</strong> shows everything. See <a class="ref" href="/help/writing-messages#model-effort-view-and-tools">View</a>. To see the actions as separate rows without blocks, turn off <a class="ref" href="/help/settings#collapse-turns">Collapse turns</a> in the settings.</p>
 <h3 id="assistants-and-the-tasks-panel">Assistants and the Tasks panel</h3>
@@ -98,7 +97,7 @@
 <ul>
 <li>Only folders that the configuration allows; see <a class="ref" href="/help/configuration-reference">chapter 14</a>.</li>
 <li>The first 1 MB of a text file, pictures up to 8 MB and 2,000 items per folder.</li>
-<li>No files with passwords or keys: <strong>This file contains secrets and is not shown here.</strong></li>
+<li>No files with passwords or keys, and no raw output of Claude Code (its transcripts, results of commands, history and pasted text), because secrets can be in it: <strong>This file contains secrets and is not shown here.</strong></li>
 </ul>
 <div class="phone-sec"><div class="phone-text"><h3 id="text-code-diagrams-and-pictures-on-the-phone" class="phone-head">On the phone</h3>
 <p>Enlarge a picture with two fingers or a double tap. Swipe sideways for the next picture and down to close.</p>
@@ -108,7 +107,7 @@
 <div class="table c3"><table><thead><tr><th>Button</th><th>Under</th><th>What it does</th></tr></thead><tbody><tr><td><strong>⟲ Rewind</strong></td><td>your message</td><td>Goes back to before this message.</td></tr><tr><td><strong>↳ Fork</strong></td><td>your message</td><td>Makes a new chat with everything before this message. The message itself goes into the input box.</td></tr><tr><td><strong>↳ Fork</strong></td><td>an answer</td><td>Makes a new chat with everything up to and including this answer.</td></tr><tr><td><strong>✔ Check</strong></td><td>an answer</td><td>Asks for a second opinion on the answer.</td></tr><tr><td><strong>🐞 Report bug</strong></td><td>an answer</td><td>Starts a report about this answer. Only there when an issue tracker is connected; see <a class="ref" href="/help/terminal-local-model-and-developer-tools#reporting-a-bug-or-requesting-a-feature">Reporting a bug or requesting a feature</a>.</td></tr><tr><td><strong>Copy the whole answer</strong></td><td>an answer</td><td>Copies the complete text.</td></tr></tbody></table></div>
 <p>Rewind and fork do not work while Claude is busy, or in a chat with the local model. Messages that are only a command, such as <code>/compact</code>, do not have these buttons.</p>
 <h3 id="fork-try-another-way">Fork: try another way</h3>
-<p>A fork is a copy of the chat up to a certain point. Use it to try something else without losing the original. The new chat has the same title with ↳ in front of it. The original does not change. If the original was on <strong>Everything free</strong>, the fork starts on <strong>Strict</strong>. See <a class="ref" href="/help/managing-chats#forks-and-the-fork-tree">Forks and the fork tree</a>.</p>
+<p>A fork is a copy of the chat up to a certain point. Use it to try something else without losing the original. The new chat has the same title with ↳ in front of it. It opens at once, unless you went to another chat in the meantime: then a notice with <strong>Open chat</strong> appears, and the text waits in the new chat as a draft. The original does not change. If the original was on <strong>Everything free</strong>, the fork starts on <strong>Strict</strong>. See <a class="ref" href="/help/managing-chats#forks-and-the-fork-tree">Forks and the fork tree</a>.</p>
 <h3 id="check-a-second-opinion">Check: a second opinion</h3>
 <p>Click <strong>✔ Check</strong>. Claude reads the answer again with a critical eye, without carrying out anything. The result appears below the answer: <strong>✔ Correct</strong>, <strong>◐ Partly correct</strong>, <strong>✘ Wrong</strong> or <strong>? Unsure</strong>. Click it to read why. The result is saved with the chat. A check counts towards your usage.</p>
 <figure class="desk" id="figure-5-13"><a class="zoom" href="/help/img/77e0fc55e1662848/05a-reading/check.webp"><img src="/help/img/77e0fc55e1662848/05a-reading/check.webp" alt="A check that found one doubtful claim." width="1326" height="500" loading="lazy"></a><figcaption><b>Figure 5.13</b> A check that found one doubtful claim.</figcaption></figure>
@@ -127,8 +126,11 @@
 </aside>
 <p>Good to know about putting files back:</p>
 <ul>
-<li>Steward keeps the old contents for 30 days, for files up to 1 MB. It never keeps files with secrets.</li>
+<li>By default Steward keeps the old contents for 30 days, for files up to 1 MB. It never keeps files with secrets.</li>
 <li>Steward first saves the present contents.</li>
+<li>&quot;⚠ changed since Claude last wrote it&quot; behind a file means that you or a command changed it later. Those changes will be lost.</li>
+<li>If a file cannot be put back, the chat is not rewound, and the message names the file.</li>
+<li>The window closes when you go to another chat.</li>
 <li>It does not work in <strong>Plan first</strong>, or for a file that a rule makes read-only.</li>
 <li>It needs the administrator role. If an ordinary user ticks the box, Steward answers <strong>This needs the admin role.</strong> and does not rewind. Without the tick, the rewind works.</li>
 </ul>
@@ -164,14 +166,14 @@
 <li><strong>↩ Restore</strong> puts this file back as it was before the change. Administrators only.</li>
 <li>Click a file to see its diff.</li>
 </ol>
-<p>Steward asks for confirmation before it restores, and warns you if the file has changed again since. The present contents are saved first. Commands have no <strong>↩ Restore</strong> button.</p>
+<p>Steward asks for confirmation before it restores, and warns you if the file has changed again since. The present contents are saved first. If Claude replaced <em>all occurrences</em> of a text, Steward refuses when the new text is now in the file more or less often than Claude put it there; <a class="ref" href="#rewind-back-to-an-earlier-point">rewind</a> to that message to get the whole file back. For an old action, Steward may not know how often the text was replaced, and then asks you to confirm once more. Commands have no <strong>↩ Restore</strong> button.</p>
 <p>If a change log is set up, the panel also has a <strong>Change log</strong> section. <strong>↶ Undo</strong> there only puts a request in the input box; Claude undoes the change after you send it.</p>
 <aside class="box note"><p class="box-title">Note</p><p>The list is on the safe side. If Steward is not sure that a command only reads, it counts it as a change.</p>
 </aside>
 <h3 id="net-diff">Net diff</h3>
 <p>The <em>net diff</em> shows the end result of a chat: each file once, with all changes added up. Open it with <strong>Net diff since here</strong> in the rewind window. The top line gives the number of files, messages and the cost at API prices.</p>
 <figure class="desk small" id="figure-5-19"><a class="zoom" href="/help/img/c75e8c19a8406454/05b-changes/net-diff.webp"><img src="/help/img/c75e8c19a8406454/05b-changes/net-diff.webp" alt="The net result for two files." width="996" height="674" loading="lazy"></a><figcaption><b>Figure 5.19</b> The net result for two files.</figcaption></figure>
-<p>Click a file to open it. Some files have a remark instead of a diff, for example because they contain secrets or because the old contents are older than 30 days. The window shows at most 200 files.</p>
+<p>Click a file to open it. Some files have a remark instead of a diff, for example because they contain secrets or because the old contents are older than the period that Steward keeps them (30 days by default). The window shows at most 200 files.</p>
 <div class="phone-sec"><div class="phone-text"><h3 id="file-changes-on-the-phone" class="phone-head">On the phone</h3>
 <p>The <strong>🕘 … changes</strong> button is in the <strong>⋯</strong> menu. Diffs have no line numbers on the phone.</p>
 
@@ -180,7 +182,7 @@
 <h3 id="downloading-a-file">Downloading a file</h3>
 <p>Ask Claude to give you a file, for example &quot;make a package of the configuration files and let me download it&quot;. A card appears in the chat.</p>
 <figure class="desk" id="figure-5-21"><a class="zoom" href="/help/img/915a960b0b3be064/05a-reading/offered.webp"><img src="/help/img/915a960b0b3be064/05a-reading/offered.webp" alt="A file that is ready to download." width="1326" height="332" loading="lazy"></a><figcaption><b>Figure 5.21</b> A file that is ready to download.</figcaption></figure>
-<p>Click <strong>⬇ Download</strong>. The long code is the <em>SHA-256</em>, a fingerprint with which you can check that a file arrived undamaged; <svg class="sym" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" role="img" aria-label="⧉"><path d="M5 5V2h9v9h-3M2 5h9v9H2z"/></svg> copies it.</p>
+<p>Click <strong>⬇ Download</strong>. The long code is the <em>SHA-256</em>, a fingerprint with which you can check that a file arrived undamaged; <svg class="sym" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" role="img" aria-label="⧉"><path d="M5 5V2h9v9h-3M2 5h9v9H2z"/></svg> copies it. <strong>Name on the server</strong> appears when the file has another name there. <strong>⚠️ Content not checked for passwords and keys</strong> appears for an archive or a binary file: Steward cannot look inside it, so check it yourself before you share it.</p>
 <p>A file can be up to 200 MB, unless your administrator chose another limit, and a chat can hold 50 files. Steward refuses files that look like passwords or keys. The files disappear when you delete the chat.</p>
 <h3 id="a-proposed-task">A proposed task</h3>
 <p>If you ask for something that should happen regularly, Claude can propose a scheduled task.</p>

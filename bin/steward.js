@@ -53,14 +53,14 @@ const RESTART_HELP = `Usage: steward restart [--calm] [--except <chat-id>] [--ma
   --calm         (default) waits in the background until no chat and no work plan item is busy any more,
                    then restarts after 10 s. The own chat does not count (it may still finish its answer for 2 min).
   --except <id>   the chat that restarts (default: $STEWARD_CONVERSATION, set by Steward in every chat)
-  --max <duration> wait at most this long (30m, 90s, 1h; default 30m). After that NO restart, but a
+  --max <duration> wait at most this long (30m, 90s, 1h; default ${config.limits.restart_wait_minutes}m). After that NO restart, but a
                    notice in the own chat.
   --force        without --calm: restart right away (after 10 s); with --calm: restart anyway after --max
   --show           only show what is holding back a restart now
   Follow: journalctl -u ${restart.WATCHER_UNIT}
 `;
 async function restartCmd(args) {
-  const o = { calm: true, force: false, watcher: false, show: false, except: runtime.conversation, maxMs: 30 * 60_000 };
+  const o = { calm: true, force: false, watcher: false, show: false, except: runtime.conversation, maxMs: restart.MAX_WAIT_MS };
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a === '--calm' || a === '--rustig') o.calm = true;
@@ -124,7 +124,8 @@ async function selfCheckLines() {
   return [...trustLines(), ...warningLines(), ...claudeConfigLines()];
 }
 
-const configWords = (what, flag) => (what === 'show' && flag === '--json' ? 2 : 1);
+// A function declaration: the command runs above this line, before a const would exist.
+function configWords(what, flag) { return what === 'show' && flag === '--json' ? 2 : 1; }
 
 // steward config check | show [--json]: validates /etc/steward (or STEWARD_CONFIG_DIR) without starting anything.
 async function configCmd(args) {
@@ -205,7 +206,7 @@ const VIA = '(via the container)';
 
 async function newHash() {
   const pw = await readPassword();
-  if (pw.length < 8) die('Choose at least 8 characters; nothing was changed.');
+  if (pw.length < config.auth.password_min_length) die(`Choose at least ${config.auth.password_min_length} characters; nothing was changed.`);
   return makeHash(pw);
 }
 function openEnrolment(u, minutes) {

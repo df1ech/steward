@@ -17,12 +17,13 @@ In Steward you can search this chapter for the words of a message; see [Searchin
 | What you see | Cause | Solution |
 |---|---|---|
 | **User name or password is wrong.** | A typing error, or your account is disabled | Check capital letters and the user name. After a few failures, ask your administrator for a new password |
-| **Too many failed attempts. Try again in 15 minutes.** | Five failed attempts from your address | Wait 15 minutes. More attempts do not help |
+| **Too many failed attempts. Try again in 15 minutes.** | Five failed attempts from your address | Wait 15 minutes, or as long as the message says. More attempts do not help |
 | **Too many logins at the same time. Try again in a moment.** | Several sign-ins at the same moment | Wait a few seconds |
-| **There is no passkey yet.** … | Your account needs a passkey, but the enrolment is not open | Ask your administrator to open the enrolment. You then have 15 minutes |
+| **There is no passkey yet.** … | Your account needs a passkey, but the enrolment is not open | Ask your administrator to open the enrolment. You then have 15 minutes, unless another time was chosen |
 | **This passkey is not known here.** | The passkey was removed, or belongs to another address | Choose another passkey, or ask for a new enrolment |
 | **Cancelled or timed out. Try again.** | You closed the window of your device, or waited too long | Choose **Use passkey** again |
 | **The browser refuses passkeys on this page (certificate or address is wrong).** | You used another address, for example the IP address, or your device does not trust the certificate | Type the address exactly as your administrator gave it. If that does not help, tell your administrator |
+| The browser warned about the certificate, you opened the page anyway, and now the passkey is refused, often at once and with one of the two messages above | A browser accepts a passkey only when it trusts the certificate. Opening the page in spite of the warning is not enough | Import the certificate authority on this device, and close and open the browser; see [Trust the local certificate authority](13-installation.md#trust-the-local-certificate-authority). There must be no warning any more. If you use Steward only on the computer it runs on, you can also do [without a certificate](13-installation.md#on-one-computer) |
 | **You are still logged in, but this is a new window: confirm with your passkey.** | Normal: a new window asks for your passkey again | Confirm with your passkey |
 | You have to sign in again on another network | A session belongs to the network on which it began | Sign in again. This also happens when the VPN goes on or off |
 | **No access from this network** | You are not on the home network or the VPN | Connect to the right network or switch on the VPN |
@@ -38,7 +39,7 @@ If the passkey does not appear, check that the screen lock of your phone is on, 
 
 ## Connection lost
 
-When the connection breaks, a bar appears at the top: **Connection lost, reconnecting...** Steward tries again every 2 seconds. The bar disappears by itself, and what you missed is added.
+When the connection breaks, a bar appears at the top: **Connection lost, reconnecting...** Steward tries again every 2 seconds. A connection that stays silent for 45 seconds is opened again too. The bar disappears by itself, and what you missed is added.
 
 ![The bar at the top says that the connection is lost.](../img/16-trouble/lost.webp)
 
@@ -46,7 +47,7 @@ When the connection breaks, a bar appears at the top: **Connection lost, reconne
 |---|---|---|
 | The bar disappears after some seconds | A short interruption, or a restart of Steward | Nothing. Claude continued to work, unless it was a restart |
 | The bar stays | Your device has no network, the VPN is off, or Steward is down | Check your network and the VPN. If others cannot reach Steward either, tell your administrator |
-| You go to the sign-in page | Your session has ended | Sign in again. Your chats are still there |
+| You go to the sign-in page | Your session has ended | Sign in again. You come back to the same page, your chats are still there and typed text is kept |
 | A page says that Steward only works on the home network or over the VPN | The app has no connection at all | Connect, and choose **Try again**. This page is partly in Dutch |
 | The page looks old, or a button does nothing | The browser still shows an older version | Reload the page. If you use the app, close and open it |
 
@@ -76,7 +77,8 @@ Look first at the status line. It says what happens now, with the time it has ta
 | Nothing changes for a long time | The command waits for something that does not come | Choose the stop button. Then ask Claude what happened and how to go on |
 | **⛔ Emergency brake: stopped, waiting for go** | Your message during the turn began with a word such as "stop" or "wait" | This is what the brake is for. Write what Claude must do now |
 | **Not handled because of the stop: …** | A message was still waiting when you stopped the turn | Send that message again if you still need it |
-| **The background task "…" was ended: …** | Claude had a task running in the background when the chat was ended | Ask Claude to start it again if needed |
+| **The background task "…" was ended: …** | A task was running in the background when the chat was ended, or when the Claude process restarted for another model, effort or set of MCP servers | Ask Claude to start it again if needed |
+| **The background task ended with the restart of Steward.** | Steward restarted while the task was running | Ask Claude to start it again if needed |
 
 ### An answer that did not come
 
@@ -164,7 +166,7 @@ Check three places: the switch in Steward, the permission for this site in the b
 | **Recording did not start: …** | Another program uses the microphone, or there is none | Close the other program and try again |
 | **The speech-to-text server did not answer.** | The speech server is off or too slow | Try again later, or type |
 | **The recording is larger than 10 MB.** | The recording is too long | Dictate in shorter parts |
-| **'…' is larger than 15 MB.** | One file is too large | Make it smaller, or split it |
+| **'…' is larger than 15 MB.** | One file is too large. The number in the message is the limit of your Steward | Make it smaller, or split it |
 | **The attachments together are larger than 60 MB.** | All files together are too large | Send them in more than one message |
 | **One moment: the attachments are still being prepared.** | A picture is still being made smaller | Wait a moment and send again |
 | **Attachments cannot be scheduled: remove them or send the message now.** | A message for later can contain only text | Send now, or leave the file out |
@@ -201,7 +203,7 @@ The installer says on the last line why it stopped. The complete output is in `/
 | What you see | Cause | Solution |
 |---|---|---|
 | **run this as root** | You started it as an ordinary user | Use `sudo ./install.sh` |
-| **only Debian and Ubuntu are supported**, or **… or newer is needed** | The system is not suitable for the installer | Use a newer system, or [install by hand](13-installation.md#install-by-hand) |
+| **this distribution is not supported**, or **… or newer is needed** | The system is not suitable for the installer | Use a newer system, or [install by hand](13-installation.md#install-by-hand) |
 | **this machine does not run systemd** | A container without systemd, for example | Use a machine or container with systemd |
 | **… was not installed by this installer** | Steward was installed by hand here | Update it [by hand](15-maintenance-and-recovery.md#by-hand) or with the delivery helper |
 | **run the installer from a separate source tree** | You started it in `/opt/steward/app` | Start it from the folder with the new source |
@@ -234,7 +236,7 @@ The installer says on the last line why it stopped. The complete output is in `/
 | What you see | Cause | Solution |
 |---|---|---|
 | **No access from this network** for everybody | `network.lan_cidrs` is empty or wrong, or there is a proxy in front | Fill in your networks, and remove the proxy |
-| **Invalid origin of the request.** | The address in the browser is not `https://` + `auth.rp_id` | Use the right address. With another port than 443, set `auth.origin` |
+| **Invalid origin of the request.** | The address in the browser is not that of `auth.origin` | Use the right address. For another port than 443, a correct `server.public_url` is enough |
 | The browser warns about the certificate | It has expired, or the device does not know your certificate authority | Look with `steward-cert check` and the host name. Renew it, or [import the authority on the device](13-installation.md#trust-the-local-certificate-authority) |
 | All passkeys are refused | `auth.rp_id` was changed | Put the old name back, or let everybody make a new passkey |
 | Nobody can sign in | | See [Somebody cannot get in](15-maintenance-and-recovery.md#somebody-cannot-get-in) |

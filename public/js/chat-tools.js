@@ -7,10 +7,10 @@ import { hitsView, isSearchTool } from './chat-hits.js';
 import { cutNote, highlightNow, outputWell, parseNumbered, readView } from './chat-output.js';
 import { shownAttachments } from './chat-attachments.js';
 import { bashEditDiffView } from './bash-edit-diff.js';
+import { EDIT_TOOLS } from './shared-values.js';
 
 const ICONS = { Read: '📖', Grep: '🔎', Glob: '🔎', Bash: '⌨', Edit: '✏️', MultiEdit: '✏️', Write: '📝', NotebookEdit: '📝', WebFetch: '🌐', WebSearch: '🌐', Agent: '🤖', Task: '🤖' };
 const SUMMARY_MAX = 60;
-const EDIT_TOOLS = new Set(['Edit', 'MultiEdit', 'Write', 'NotebookEdit']);
 
 export function formatDuration(ms) {
   if (!(ms >= 0)) return '';
@@ -34,7 +34,7 @@ export function resultSummary(tool, text, error, cut = false) {
     const n = String(text).split('\n').filter((l) => l.trim() !== '').length;
     return !n || /^no (files|matches)/i.test(text.trim()) ? t('no hits') : n === 1 && !cut ? t('1 hit') : t('{n} hits', { n: plus(n) });
   }
-  if (EDIT_TOOLS.has(tool)) return ''; // the +/- count of the diff already says it
+  if (EDIT_TOOLS.includes(tool)) return ''; // the +/- count of the diff already says it
   return firstLine(text) || t('no output');
 }
 

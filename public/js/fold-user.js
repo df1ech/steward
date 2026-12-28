@@ -38,8 +38,7 @@ export function foldUserText(content, b) {
   const setOpen = (v) => { open = v; remember(b.id, v); apply(); };
   toggle.addEventListener('click', () => setOpen(!open));
   content.addEventListener('steward:expand', () => { if (!open) setOpen(true); });
-  // Enough line breaks: fold now. Messages far off screen are skipped by content-visibility and have no size to
-  // measure yet, and folding at once also avoids a jump when they scroll into view.
+  // Enough line breaks: fold now, without waiting for a measurement; folding at once also avoids a jump.
   if (sliced || text.split('\n').length >= FOLD_LINES + MIN_HIDDEN_LINES) { row.classList.remove('hidden'); apply(); return; }
   // Few line breaks but long lines: measure once, when the element is laid out: fold only if it hides at least MIN_HIDDEN_LINES lines.
   const watcher = new ResizeObserver(() => {

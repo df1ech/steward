@@ -22,7 +22,7 @@ All files are in `/etc/steward`. They belong to root; the service can read them 
 
 The installer writes a short `steward.toml` with only the settings that you answered. Every other setting then has its default. Examples of all sections are in `/opt/steward/app/deploy/config`.
 
-A file may be at most 1 MB. `targets.toml` may contain only `[target.…]` and `[mcp_server.…]` sections. All sections are allowed in a drop-in.
+A missing `conf.d` folder is fine; one that Steward cannot read is an error. A file may be at most 1 MB. `targets.toml` may contain only `[target.…]` and `[mcp_server.…]` sections. All sections are allowed in a drop-in.
 
 ### Order of precedence
 
@@ -56,7 +56,7 @@ steward config check
 steward restart
 ```
 
-The restart waits until no chat is busy. See [Restart calmly](15-maintenance-and-recovery.md#restart-calmly).
+The restart waits until no chat is busy and no background task is running. See [Restart calmly](15-maintenance-and-recovery.md#restart-calmly).
 
 > **Warning:** An error in the configuration stops the start of the server. This is on purpose: a typing error must not silently switch off a protection. Always run `steward config check` before you restart.
 
@@ -133,8 +133,9 @@ Secret values never appear in this list. A credential only has a state: `present
 |---|---|---|---|
 | `bind` | IP address | `0.0.0.0` | Address on which Steward listens. `0.0.0.0` means all addresses of the machine. Variable: `STEWARD_ADDRESS` |
 | `port` | port 1–65535 | `443` | HTTPS port. Variable: `STEWARD_PORT` |
-| `public_url` | web address | none | The address people type in the browser. Used for a check: `steward config check` warns when its host differs from `auth.rp_id`. |
-| `tls.cert_dir` | path | **required** | Folder with `fullchain.pem` and `privkey.pem`. The installer uses `/etc/steward/tls`. Variable: `STEWARD_CERT` |
+| `public_url` | web address | none | The address people type in the browser. It is also the default of `auth.origin`, and `steward config check` warns when its host differs from `auth.rp_id`. |
+| `tls.mode` | `files` or `none` | `files` | `files`: HTTPS with the certificate in `tls.cert_dir`. `none`: HTTP without a certificate, for this computer only. Steward then starts only with `bind = "127.0.0.1"` and `auth.rp_id = "localhost"`, and you open it as `http://localhost:<port>`. |
+| `tls.cert_dir` | path | **required** | Not needed with `tls.mode = "none"`. Folder with `fullchain.pem` and `privkey.pem`. The installer uses `/etc/steward/tls`. Variable: `STEWARD_CERT` |
 | `ttyd_socket` | path | `/run/claude-ttyd/ttyd.sock` | Socket of the terminal program. Variable: `STEWARD_TTYD` |
 | `status_services` | list of texts | `steward`, `claude-ttyd`, `claude-tmux`, `nftables`, `certbot.timer` | System services shown on the status page. List only services that exist on your machine; a missing service counts as an error. |
 
@@ -144,8 +145,15 @@ Secret values never appear in this list. A credential only has a state: `present
 |---|---|---|---|
 | `rp_id` | host name | **required** | The host name to which passkeys belong, for example `steward.example.lan`. If you change it later, all passkeys stop working. Variable: `STEWARD_RP_ID` |
 | `rp_name` | text | `Steward` | Display name reserved for passkeys. |
-| `origin` | web address | `https://` + `auth.rp_id` | The exact address in the browser, including the port. Requests from another address are refused, and links in notifications start with it. Set it when Steward uses another port than 443. |
+| `origin` | web address | `server.public_url`, else `https://` + `auth.rp_id` | The exact address in the browser, including the port. Requests from another address are refused, and links in notifications start with it. With a correct `public_url`, also one with another port than 443, you need not set it. |
 | `first_admin` | user name | `admin` | User name that the command `steward recover password` uses when you do not give one. No account is made automatically. Variable: `STEWARD_FIRST_ADMIN` |
+| `session_max_days` | 1–90 | `30` | A login ends this many days after signing in, however much Steward is used. |
+| `login_attempts` | 3–20 | `5` | Wrong passwords from one address before that address has to wait. |
+| `login_block_minutes` | 5–1,440 | `15` | How long that address has to wait, in minutes. |
+| `password_min_length` | 8–128 | `8` | Shortest new password. Existing passwords stay valid. |
+| `passkey_step_minutes` | 2–15 | `5` | Time to give the passkey after the password, in minutes. |
+
+The last five keys are security limits. You can move them inside their range, but not switch them off.
 
 > **Warning:** Choose `auth.rp_id` with care. A passkey belongs to this exact name. With a new name, everyone has to make a new passkey.
 
@@ -172,7 +180,7 @@ This section describes the machine on which Steward runs, so that Steward recogn
 | `domains` | list of host names | empty | Local domains. A host name in a command is recognised with and without these endings. |
 | `reverse_dns` | yes/no | `true` | Look up the name of an unknown address in DNS. Variable: `STEWARD_RDNS` |
 
-Only the machine itself and the networks in `lan_cidrs` and `vpn_cidrs` get an answer from Steward.
+Only the machine itself and the networks in `lan_cidrs` and `vpn_cidrs` get an answer from Steward. A network that ends in `/0` takes in every address; `steward config check` warns about it.
 
 ## Folders and helpers
 
@@ -223,10 +231,19 @@ The built-in list of secret files (keys, tokens, databases, archives and more) a
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `max_message_mb` | 1–4,096 | `60` | Largest message, with attachments, that the server accepts, in MB. Variable: `STEWARD_MAX_MESSAGE_MB` |
+| `max_attachment_mb` | 1–30 | `15` | Largest attachment, in MB. |
+| `max_attachments` | 1–20 | `10` | Most attachments in one message. |
 | `workplan_parallel` | 1–50 | `3` | Most work plan items that run at the same time. Variable: `STEWARD_WORKPLAN_PARALLEL` |
 | `fork_poll_ms` | 250–60,000 | `2000` | Time between two checks for new text of a subagent, in milliseconds. Variable: `STEWARD_FORK_POLL_MS` |
 | `mcp_auto_off_after` | 0–1,000 | `10` | An MCP server that Steward switched on by itself goes off again after this many turns without use. 0 = never. Variable: `STEWARD_MCP_AUTO_OFF_AFTER` |
-| `tool_hang_minutes` | 1–10,080 | `180` | Warn in a work plan when one action gives no output for this many minutes. Variable: `STEWARD_TOOL_HANG_MINUTES` |
+| `tool_hang_minutes` | 0–10,080 | `180` | Warn in a work plan when one action gives no output for this many minutes. 0 = off. Variable: `STEWARD_TOOL_HANG_MINUTES` |
+| `skill_ask_tokens` | 0–10,000,000 | `10000` | Ask before Claude loads a skill that takes more than this many tokens of context, at every permission level. 0 = never ask. |
+| `subchat_compact_tokens` | 40,000–180,000 | `155000` | Context window of a work plan subchat, in tokens. The subchat is summarised about 33,000 tokens before it. |
+| `turn_tokens_warning` | 0–100,000,000 | `10000000` | Used tokens in one chat after which Steward suggests a handoff. 0 = never. |
+| `busy_silent_max_minutes` | 10–1,440 | `240` | A background task without output keeps the process of a chat open for at most this many minutes. |
+| `restart_wait_minutes` | 1–240 | `30` | Longest wait of a calm restart, in minutes. `steward restart --max` goes first. |
+| `unattended_limit_resumes` | 0–50 | `8` | How often an item of an unattended work plan goes on after a usage limit before it counts as failed. |
+| `restart_resumes` | 0–20 | `5` | How often a work plan item goes on after restarts in quick succession. |
 | `wait_watch` | text | empty | Settings of the watchdog for waiting work plans, as `name=value` words. Empty = built-in values. Variable: `STEWARD_WAIT_WATCH` |
 | `usage_fetch` | yes/no | `true` | Ask Anthropic for the use of your subscription. Variable: `STEWARD_LIMIT_USAGE` |
 | `since` | date and time | none | Ignore older measurements when Steward calculates tokens per percent. Variable: `STEWARD_LIMIT_SINCE` |
@@ -236,9 +253,64 @@ The built-in list of secret files (keys, tokens, databases, archives and more) a
 | `week_serial` | fraction 0–1 | `0.95` | Part of the weekly limit from which work plan items run one at a time and on Sonnet instead of Opus, if the week is also more than `week_ahead` ahead of schedule. A lower value brakes earlier. |
 | `week_ahead` | fraction 0–1 | `0.1` | How far the weekly usage must be ahead of the elapsed part of the week before `week_serial` brakes (`0.1` = 10 points). A higher value brakes later. |
 
-> **Note:** `tool_hang_minutes` cannot be 0. To make the warning practically disappear, use the highest value, 10080 (one week).
-
 `wait_watch` takes words such as `lock_min=20 load=1 sleep_min=5 factor=3` for the rules, and `alert=1 scan_sec=120 backoff_min=30 backoff_max_min=360 inv_timeout_min=15 max_per_hour=3 forget_min=10` for the alarms. Those are also the built-in values. `alert=0` switches the alarms off.
+
+### Section retention
+
+How long Steward keeps its own copies.
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `checkpoint_days` | 1–365 | `30` | Old contents of files that Claude changed, for putting them back, in days. |
+| `fallback_days` | 1–365 | `30` | Copies made by **Allow + fallback first**: files on a machine and the configuration of a pfSense firewall, in days. |
+| `db_copies` | 1–10 | `2` | Copies of the database from before an update. They contain password hashes, so keep few. |
+| `db_copy_days` | 1–365 | `30` | Greatest age of those copies, in days. |
+| `claude_json_copies` | 3–100 | `10` | Newest copies of `~/.claude.json`. |
+| `claude_json_days` | 1–90 | `14` | Next to those, the last copy of each day for this many days. |
+| `send_later_days` | 1–365 | `30` | Entries of **Send later** that were sent or cancelled, without their text, in days. |
+| `memory_versions` | 5–500 | `50` | Old versions of each memory note. |
+| `file_versions` | 5–200 | `20` | Old versions of each `CLAUDE.md`, skill, command, agent and MCP file that was edited in Steward. |
+
+With a lower value, the older copies are removed at the next clean-up. They cannot be brought back.
+
+### Section fallback
+
+Limits of the button **Allow + fallback first**.
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `snapshots_keep` | 1–20 | `3` | Snapshots of Steward per guest. The oldest one goes when there is a new one. |
+| `storage_max_percent` | 50–95 | `85` | Steward makes no snapshot on a storage that is fuller than this. |
+| `max_copy_mb` | 10–10,000 | `200` | Largest copy of files on a machine, in MB. |
+| `timeout_seconds` | 30–1,800 | `180` | Longest wait for a snapshot, in seconds. A copy of files on another machine gets two thirds of it, a copy of one file a third. Use more with slow storage. |
+
+### Section status
+
+When the page **Status** gives a warning.
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `certificate_warn_days` | 2–60 | `7` | Warning when the certificate is valid for this many days or less. |
+| `certificate_error_days` | 0–14 | `1` | Error from this many days. Must be lower than `certificate_warn_days`. |
+| `cleanup_min_days` | 30–3,650 | `90` | Warning when Claude Code deletes its transcripts sooner than this. |
+| `cleanup_fix_days` | 30–3,650 | `365` | Period that the button on that line sets. Not lower than `cleanup_min_days`. |
+
+### Section models.auto
+
+Which model the choice **auto** takes. A value is a family and an effort, for example `"sonnet/low"`. The family is `haiku`, `sonnet`, `opus` or `fable`; the effort is `low`, `medium`, `high`, `xhigh` or `max`. Steward uses the newest version of the family that it knows.
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `light` | family/effort | `sonnet/low` | A message that asks for a status, a check or something short. |
+| `medium` | family/effort | `sonnet/medium` | A message with a question or a request for explanation or advice. |
+| `heavy` | family/effort | `opus/medium` | A message that asks to build, change or repair something. |
+| `item_small` | family/effort | `sonnet/low` | A work plan item with a small load. |
+| `item_medium` | family/effort | `sonnet/medium` | A work plan item with a medium load. |
+| `item_large` | family/effort | `sonnet/medium` | A work plan item with a large load. |
+| `estimator` | family/effort | `sonnet/low` | The model that weighs a message when the fixed rules leave doubt. |
+| `estimator_context` | text of at most 200 characters | `manages a home network and servers` | What the estimator reads about the assistant, after the words "an AI assistant that". |
+
+An item with a signal word, for example about security, still gets the model that belongs to that signal. A model that a plan or a chat chooses itself always goes first.
 
 ## Language, log and versions
 
@@ -280,7 +352,7 @@ The *Claude CLI* is the Claude Code program that Steward starts for each chat.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `enabled` | yes/no | `false` | Check the program libraries for known security problems. Contacts the npm registry. |
+| `enabled` | yes/no | `false` | Check the program libraries for known security problems. Contacts the npm registry and api.osv.dev. |
 | `interval_hours` | 1–596 | `168` | Hours between two scans. |
 | `npm` | path | the `npm` next to Node.js | The `npm` program for the scan. |
 | `accepted_file` | path | `deploy/security/accepted.json` in the program folder | List of risks that you have accepted, with reason and end date. |
@@ -295,10 +367,18 @@ The *Claude CLI* is the Claude Code program that Steward starts for each chat.
 | `path` | path | none | Folder on the target. |
 | `time` | time HH:MM | `03:30` | Time of the daily backup. |
 | `keep` | 1–1,000 | `21` | Number of archives to keep. |
+| `queue_days` | 1–90 | `7` | An archive that cannot be sent waits this many days. Then it is dropped, and you get an alert. |
 
 The backup is active when `target` and `path` are set. Without a target, Steward still makes the nightly backup, but only on its own machine. See [Back up](15-maintenance-and-recovery.md#back-up).
 
 ## Notifications
+
+### Section notify
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `hold_seconds` | 0–600 | `120` | A notification waits this long while you look at the chat it is about. Then Steward looks again. 0 = never wait. |
+| `max_hold_seconds` | 0–3,600 | `300` | Longest wait in total. Not lower than `hold_seconds`. |
 
 ### Section notify.push
 
@@ -306,6 +386,7 @@ The backup is active when `target` and `path` are set. Without a target, Steward
 |---|---|---|---|
 | `enabled` | yes/no | `true` | Switch browser notifications on or off. |
 | `vapid_subject` | text | `mailto:admin@localhost` | Contact address that push services receive. |
+| `extra_hosts` | list of host names | empty | Push services of other browsers, by their exact name. The services of the well-known browsers are built in and always stay. |
 
 ### Section notify.ha
 
@@ -341,6 +422,7 @@ Telegram needs `chat_id`; the other types need `url`. Telegram, Gotify and the w
 |---|---|---|---|
 | `stt_url` | web address | none | Address of the speech-to-text server. Not set = no microphone button. Variable: `STEWARD_VOICE_STT_URL` |
 | `max_mb` | 1–4,096 | `10` | Largest recording in MB. |
+| `max_seconds` | 10–600 | `120` | Longest recording, in seconds. A longer one must also fit `max_mb` and `timeout_ms`. |
 | `timeout_ms` | 1,000–600,000 | `60000` | Longest wait for the text, in milliseconds. |
 
 ## Local model
@@ -357,6 +439,8 @@ Telegram needs `chat_id`; the other types need `url`. Telegram, Gotify and the w
 | `models_dir` | path | none | Folder with the models on the target. |
 | `run_user` | user name | none | User that runs the model server on the target. |
 | `helper` | path | `/usr/local/sbin/steward-llm` | Helper on the target that starts and stops models. |
+| `compact_window` | 8,000–1,000,000 | `28000` | Context at which a chat with the local model is summarised, in tokens. Never more than the running model has. |
+| `unreachable_hint` | text of at most 80 characters | empty | Addition to the message that the machine is unreachable, for example `off at night`. |
 
 ### Sections local_llm.model
 
@@ -417,7 +501,7 @@ The *playground* is a separate machine on which the local model may try things o
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `dirs` | list of paths | empty | Git folders whose changes an administrator can view. They must lie inside `paths.file_view_roots`. Variable: `STEWARD_REPO_VIEW_DIRS` |
+| `dirs` | list of paths | empty | Git folders whose changes an administrator can view. They must lie inside `paths.file_view_roots`, and each one must be the top folder of its repository. Variable: `STEWARD_REPO_VIEW_DIRS` |
 
 ### Section gemini_review
 
@@ -548,12 +632,20 @@ The rollback point (`fallback.kind`) is what Steward saves when you choose **All
 |---|---|
 | `proxmox-snapshot` | A snapshot of the guest on a Proxmox host |
 | `files` | The files in `fallback.paths`, packed in the folder `fallback.remote_dir` on the machine |
-| `pfsense-config` | The configuration file of a pfSense firewall, copied to `paths.backups` |
+| `pfsense-config` | The configuration file of a pfSense firewall, copied to `paths.backups`. Copies that Steward made and that are older than `retention.fallback_days` (30) days are removed |
 
-Steward keeps at most three of its snapshots per guest. To remove those older than seven days as well, run this every day as the user `steward`, for example from a systemd timer:
+When an action changes a guest itself, such as `qm set` or `pct resize`, Steward makes a snapshot of that guest, whatever the `fallback.kind` of the machine that runs the command.
+
+Steward keeps at most `fallback.snapshots_keep` of its snapshots per guest. To remove those older than seven days as well, run this every day as the user `steward`, for example from a systemd timer. A ready example is in `/opt/steward/app/deploy/examples/snapshot-clean-up`:
 
 ```bash
 ssh root@192.0.2.240 sh -s < /opt/steward/app/bin/snapshots-clean-up.sh
+```
+
+Without more words, the script keeps snapshots for 7 days and at most 3 per guest. Other numbers go behind `sh -s`: first `today`, then the days (1–90) and the number per guest (1–20). For example, for 14 days and 5 snapshots:
+
+```bash
+ssh root@192.0.2.240 sh -s today 14 5 < /opt/steward/app/bin/snapshots-clean-up.sh
 ```
 
 A rollback point is not a backup: a snapshot is on the same disk as the guest.
@@ -579,7 +671,9 @@ Steward looks for the key of a machine in this order, and takes the first that e
 4. `identity_file` of the target
 5. the key in the machine list
 6. `~/.ssh/id_ed25519_<id>`
-7. the choice of the SSH program itself
+7. the key that `~/.ssh/config` names for the machine, else the default key of SSH
+
+Steward takes only the key and the port from `~/.ssh/config`, so a short name (alias) from that file does not work as an address.
 
 A separate key per purpose lets you limit on the other machine what that key can do.
 
@@ -633,6 +727,7 @@ Other files are ignored. Keep the text short, because it counts in every chat.
 | `STEWARD_NODE` | Path of the Node.js program, for example `/opt/node/bin/node`. The installer fills this in |
 | `STEWARD_USER` | User that runs the application code for the command `steward`. Default `steward` |
 | `STEWARD_CHANGE_LOG` | File for the change log helper. Default `/var/lib/steward/change-log.md` |
+| `STEWARD_LEVER_KEEP` | How many copies of the program `steward-lever` keeps: 2–50. Default `5` |
 
 You can also put the environment variables from the tables above in this file. They win over all TOML files, so prefer a drop-in in `conf.d`. The command `steward config` does not read this file, so it does not show them.
 
@@ -645,7 +740,7 @@ If a script of your own always works on another machine, Steward cannot see that
 # steward-target: ssh steward@192.0.2.10
 ```
 
-The line counts only when the script belongs to root and nobody else can change it. Variables in the line are filled in from the files in `paths.target_vars`.
+The line counts only when the script belongs to root and nobody else can change it. Variables in the line are filled in from the files in `paths.target_vars`. A change to one of those files always asks for permission.
 
 ## Worked examples
 

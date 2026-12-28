@@ -85,7 +85,7 @@ async function connect() {
     if (notLoggedIn(e)) location.href = '/login';
     return;
   }
-  ws = new WebSocket(`wss://${location.host}${url}`, ['tty']);
+  ws = new WebSocket(`${location.protocol === 'http:' ? 'ws' : 'wss'}://${location.host}${url}`, ['tty']);
   ws.binaryType = 'arraybuffer';
   ws.onopen = () => {
     fit.fit();

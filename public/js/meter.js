@@ -1,17 +1,17 @@
 // Limit meters (5-hour and week): a thin bar with the fill, a tick where an even pace would be by now, an accent change when
 // usage is ahead of that pace and a glow near exhaustion. Pure model first (tested without a DOM), then the element.
 import { t } from './language.js';
+import { CRITICAL_PCT } from './shared-values.js';
 
 export const HOUR_MS = 3_600_000;
 export const WINDOW_MS = { five_hour: 5 * HOUR_MS, seven_day: 7 * 24 * HOUR_MS };
-const NEAR_PCT = 90;
 
 // pct 0..100+, windowMs the length of the limit window, resetAt in ms (null = unknown, so no pace tick).
 export function paceModel(pct, windowMs, resetAt, now = Date.now()) {
   const used = Math.max(0, Math.min(100, Number(pct) || 0));
   let elapsed = null;
   if (typeof resetAt === 'number' && Number.isFinite(resetAt) && windowMs > 0) elapsed = Math.max(0, Math.min(100, (1 - (resetAt - now) / windowMs) * 100));
-  return { used, elapsed, ahead: elapsed != null && used > elapsed, near: used >= NEAR_PCT };
+  return { used, elapsed, ahead: elapsed != null && used > elapsed, near: used >= CRITICAL_PCT };
 }
 
 // A meter element. `label` is the visible name ("5h", "week"); compact leaves out the text for the phone status line.

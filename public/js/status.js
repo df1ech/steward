@@ -99,7 +99,7 @@ async function loadStatus() {
     { n: error, t: new Date(r.time).toLocaleTimeString(loc()) });
   const b = r.backup;
   $('backup-explanation').textContent = b.active === false ? t('not configured')
-    : t('Every night at {time} to {d} ({k} kept); if {h} is off, the archive waits up to 7 days in the queue (retry every 15 minutes). If one is dropped, you get an alert.', { d: b.target, time: b.time, k: b.keep, h: site.backupTarget });
+    : t('Every night at {time} to {d} ({k} kept); if {h} is off, the archive waits up to {q} days in the queue (retry every 15 minutes). If one is dropped, you get an alert.', { d: b.target, time: b.time, k: b.keep, q: b.queueDays, h: site.backupTarget });
   $field('button-backup').disabled = b.busy;
 }
 

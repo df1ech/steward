@@ -14,14 +14,16 @@ Use the command `steward` on the Steward machine, as root. It works also when no
 | `steward user list` | Lists the users with role, state, passkeys and sessions |
 | `steward user add bob` | Adds a user and asks for the password. Add `--admin` for an administrator |
 | `steward user passwd bob` | Sets a new password and signs the user out everywhere |
-| `steward user disable bob` | Blocks a user and signs them out |
+| `steward user disable bob` | Blocks a user, signs them out and stops their running work; it says how much |
 | `steward user enable bob` | Allows the user again |
 | `steward user role bob admin` | Changes the role to `admin` or `user`, and signs the user out |
 | `steward user passkey-enroll bob 30` | Lets bob make a passkey after typing the password, for 30 minutes. Default 15, at least 1 and at most 60 |
 | `steward passkey-enroll` | The same. You can leave out the name if there is only one user |
 | `steward sessions-clear` | Signs everybody out |
 
-A name has at most 32 characters: `a`–`z`, digits, dot, dash and underscore, and it starts with a letter or digit. A password has at least 8 characters. Steward refuses to disable the last active administrator.
+A command with an unknown word or option does nothing and names it.
+
+A name has at most 32 characters: `a`–`z`, digits, dot, dash and underscore, and it starts with a letter or digit. A password has at least 8 characters by default. Steward refuses to disable the last active administrator.
 
 In a script, you can send the password through standard input. It is then not asked twice.
 
@@ -60,7 +62,7 @@ A restart ends every running answer. Therefore, use the command that waits until
 steward restart
 ```
 
-It works in the background. As soon as no chat and no work plan item is busy, Steward restarts. It waits at most 30 minutes; after that, there is no restart.
+It works in the background. As soon as no chat and no work plan item is busy, Steward restarts. The command waits at most 30 minutes; after that, there is no restart. After a delivery, the [delivery helper](#with-the-delivery-helper) waits up to 12 hours, and the [status page](10-status-and-usage.md) reports the version that is waiting. A background task counts as busy too.
 
 | Option | What it does |
 |---|---|
@@ -122,7 +124,7 @@ The installer refuses a version that is older than the installed one.
 
 ### With the delivery helper
 
-The helper `steward-lever` checks a new version, makes a backup, replaces the files and restarts calmly.
+The helper `steward-lever` checks a new version, makes a backup, replaces the files and restarts calmly. That restart waits up to 12 hours.
 
 1. Put the new version in the delivery folder. The files must belong to the user `steward`. Leave out the folders `node_modules` and `.git`. The delivery folder must contain nothing else.
 
@@ -151,14 +153,15 @@ The helper refuses the delivery when a check fails, and says why:
 | The version must be higher than the running one | Check that you copied the right version |
 | The list of libraries must be the same | Update [with the installer](15-maintenance-and-recovery.md#with-the-installer) or [by hand](15-maintenance-and-recovery.md#by-hand) |
 | Only ordinary files, at most 100 MB, no git data | Remove links, `node_modules` and `.git` |
-| The program files must be free of syntax errors, and complete | Copy the release again |
+| Nothing that makes npm run a program | Remove `.npmrc`, `npm-shrinkwrap.json` and `binding.gyp`, and the install and prepare scripts in `package.json` |
+| The program files and the browser files must be free of syntax errors, and complete | Copy the release again |
 | The automatic tests must have run on exactly these files | For a release that you trust, make the file below. It counts for one delivery |
 
 ```bash
 touch /var/lib/steward/lever.nogate
 ```
 
-Before the change, the helper saves the running program and the database in `/var/backups/steward-lever/voor-<version>/`. It keeps the last 5. Its log is `/var/log/steward-lever.log`.
+Before the change, the helper saves the running program and the database in `/var/backups/steward-lever/voor-<version>/`. It keeps the last 5. If the folder `backups/steward/app` exists in the home folder of the user `steward`, the helper also refreshes that copy of the program; the copy before it stays as `app.previous`. Its log is `/var/log/steward-lever.log`.
 
 ### Back to the previous version
 
@@ -226,7 +229,7 @@ su - steward
 exit
 ```
 
-Then open **Status**. The line **Claude CLI** says that the new version is not tested yet. Choose **Run the CLI smoke test**: Steward starts Claude Code once and checks that it asks for permission as it should. See [Claude CLI version and smoke test](10-status-and-usage.md#claude-cli-version-and-smoke-test).
+Then open **Status**. The line **Claude CLI** says that the new version is not tested yet. Choose **Run the CLI smoke test**: Steward starts Claude Code twice and checks that it asks for permission as it should. See [Claude CLI version and smoke test](10-status-and-usage.md#claude-cli-version-and-smoke-test).
 
 With two settings you make this stricter:
 
@@ -314,7 +317,7 @@ Claude Code keeps its own state in the file `.claude.json`. Steward makes a copy
 
 ## Certificate
 
-The line **Certificate** on the page **Status** shows how long the certificate is valid. It becomes a warning at 7 days and an error at 1 day.
+The line **Certificate** on the page **Status** shows how long the certificate is valid. By default it becomes a warning at 7 days and an error at 1 day.
 
 To look at the certificate in `/etc/steward/tls`, or to put a new one in place, use the command `steward-cert`:
 
@@ -357,7 +360,7 @@ If the user has another device with a working passkey, they can remove the lost 
 
 ### Too many failed attempts
 
-After 5 failed attempts from one address, that address has to wait 15 minutes. Wait, or sign in from another address. A restart is not needed.
+By default, after 5 failed attempts from one address, that address has to wait 15 minutes. Wait, or sign in from another address. A restart is not needed.
 
 ### Nobody can sign in
 
@@ -426,7 +429,7 @@ sudo ./install.sh --uninstall --purge
 
 > **Warning:** `--purge` also removes `/etc/steward`, `/var/lib/steward`, `/home/steward` and the copies of the delivery helper in `/var/backups/steward-lever`: all chats, users, backups on this machine, SSH keys and the sign-in to Claude. There is no way back. Copy what you want to keep first.
 
-The Debian packages and the logs in `/var/log` stay in both cases. Add `--dry-run` to see what would happen. If you used a local certificate authority, also remove its certificate from your devices.
+The system packages and the logs in `/var/log` stay in both cases. Add `--dry-run` to see what would happen. If you used a local certificate authority, also remove its certificate from your devices.
 
 ### Installed by hand
 
@@ -453,7 +456,7 @@ Do these checks regularly:
 | How often | What |
 |---|---|
 | Every week | Look at the page **Status**, and solve warnings |
-| Every month | Install the updates of Debian and of Node.js. Look at **History** for failed sign-ins and refused actions |
+| Every month | Install the updates of your distribution and of Node.js. Look at **History** for failed sign-ins and refused actions |
 | Every month | Check **Users**, **Passkeys** and **Login sessions**, and remove what is no longer needed |
 | Every three months | Test a restore on a separate machine |
 | When someone leaves | `steward user disable bob`, and remove their API keys |
@@ -475,7 +478,7 @@ A few lines on the status page guard the installation itself:
 
 If you think that somebody else is using an account:
 
-1. `steward user disable bob` ends all sessions of that user and blocks the account.
+1. `steward user disable bob` ends all sessions of that user, blocks the account and stops the running work of that user.
 2. If you do not know which account it is, use `steward sessions-clear`, and set new passwords.
 3. To stop everything, including running chats: `systemctl stop steward`.
 4. Then look at **History**, replace the API keys, and replace the SSH keys on your machines if needed.

@@ -7,7 +7,7 @@ import { readDraft, saveDraft } from './chat-draft.js';
 import { toast } from './issue.js';
 
 const TRANSCRIBE = '/api/voice/transcribe'; // POST with a raw audio body (api() only sends JSON)
-const MAX_MS = 120000; // a clip stops by itself after two minutes
+let maxMs = 0; // a clip stops by itself after this long (voice.max_seconds)
 const TYPES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'];
 let recorder = null;
 let button = null;
@@ -62,7 +62,7 @@ function record(stream, chat) {
   const chunks = [];
   recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
   recorder.addEventListener('dataavailable', (e) => { if (e.data.size) chunks.push(e.data); });
-  const timer = setTimeout(() => recorder?.stop(), MAX_MS);
+  const timer = setTimeout(() => recorder?.stop(), maxMs);
   recorder.addEventListener('stop', async () => {
     clearTimeout(timer);
     for (const track of stream.getTracks()) track.stop();
@@ -82,6 +82,7 @@ async function init() {
   if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') return;
   const status = await api('GET', '/api/voice/status').catch(() => null);
   if (!status?.enabled) return;
+  maxMs = status.maxSeconds * 1000;
   button = document.createElement('button');
   button.type = 'button'; button.id = 'voice-button'; button.className = 'voice-button'; button.textContent = '🎤'; button.title = t('Dictate');
   button.addEventListener('click', toggle);

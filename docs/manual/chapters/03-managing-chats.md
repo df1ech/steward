@@ -37,7 +37,7 @@ In a long chat only the last part is loaded. Choose **Load older messages** at t
 | 🗄 **Archive this chat** | Moves the chat to the archive. |
 | 🗑 **Delete** | Deletes the chat for good, after a question. |
 
-If the chat you delete has sub-chats, a second question follows. **OK** deletes them too; **Cancel** keeps them as separate chats. Chats of helpers that Claude started always go with it. If Claude is working in the chat, that work is stopped.
+If the chat you delete has sub-chats, a second question follows. **OK** deletes them too; **Cancel** keeps them as separate chats. Chats of helpers that Claude started always go with it. If Claude is working in the chat, that work is stopped. If you delete the main chat of a running [work plan](07-work-plans.md), the plan stops. If you delete the sub-chat of a running item, that item stops.
 
 > **Warning:** Deleting cannot be undone. Changes that Claude made on your machines stay as they are. If you only want to tidy up, archive the chat.
 
@@ -70,6 +70,7 @@ The dot in front of a chat shows its state, so you see at a glance where you are
 |---|---|
 | Grey dot | **Ready**: nothing is happening. |
 | Turning ring | Claude is working. |
+| ⏳ | Claude's answer is finished, but a command or helper still runs in the background. Point at it to see how many. |
 | Blue **?** | Claude waits for your answer: a question, a plan to approve, or a choice because the context is full. |
 | **!** | Claude waits for your permission. |
 | **⚠** | Something went wrong. Open the chat to see what. |
@@ -84,6 +85,7 @@ A chat with sub-chats or a work plan has a second mark that sums them up. Point 
 | Mark | Meaning |
 |---|---|
 | Turning ring | A sub-chat or the plan is working. |
+| ⏳ | A command or helper still runs in the background of a sub-chat. |
 | ❓ | A sub-chat waits for your answer. |
 | 🔐 | A sub-chat waits for your permission. |
 | ⚠ | An error, or the plan is done but some steps failed. |
@@ -91,7 +93,7 @@ A chat with sub-chats or a work plan has a second mark that sums them up. Point 
 | ✓ | The work plan is completely done. |
 | ✕ | The plan was stopped or failed. |
 
-If more than one applies, you see the most urgent: first a question, then a permission, then an error.
+If more than one applies, you see the most urgent: first a question, then a permission, then an error, then work, then a background task.
 
 ### Sub-chats in the list
 
@@ -153,7 +155,7 @@ All tags in use are above the list, with the number of chats. Click one to see o
 
 ![The list filtered on one tag.](../img/03a-sidebar/tags.webp)
 
-Sub-chats follow their main chat. You can filter on one tag at a time. On a computer, the open chat and the one you point at show the row buttons in place of their tags.
+Sub-chats follow their main chat. A main chat also shows when only one of its sub-chats has the tag; open it to see that sub-chat. You can filter on one tag at a time. On a computer, the open chat and the one you point at show the row buttons in place of their tags.
 
 > **Note:** If you reload the page, the filter is off again.
 
@@ -226,7 +228,7 @@ The window is the same. Close it with ✕.
 
 ## Terminal sessions
 
-> **Administrators only:** A user may see the button, but gets a message that this is refused.
+> **Administrators only:** A user does not see the button **⌨**. The choice in the **⋯** menu is there, but gives a message that this is refused.
 
 If you used Claude Code directly in a terminal on the Steward machine, you can go on with that session in Steward. Choose **⌨** at the bottom of the sidebar, or **⋯** and then **⌨ Terminal sessions**.
 
@@ -295,7 +297,7 @@ Both are in the **⋯** menu.
 
 A fork is a copy of a chat with the whole history. Use it to try something else while the original stays as it is.
 
-Choose **⋯** and then **↳ Fork into a new chat**, or press <kbd>Alt</kbd>+<kbd>F</kbd>. The copy opens at once, with ↳ before its title. It keeps the model, effort, attachments and profile. To fork from an earlier point, use **↳ Fork** under a message; see [chapter 5](05-reading-answers-and-results.md).
+Choose **⋯** and then **↳ Fork into a new chat**, or press <kbd>Alt</kbd>+<kbd>F</kbd>. The copy opens at once, with ↳ before its title. It keeps the model, effort, attachments and profile. If you went to another chat in the meantime, Steward leaves you there and shows a notice with **Open chat**. To fork from an earlier point, use **↳ Fork** under a message; see [chapter 5](05-reading-answers-and-results.md).
 
 - If the original was on **Everything free**, the fork starts on **Strict**.
 - You cannot fork while Claude is working, or in a chat with the local model.
@@ -309,7 +311,7 @@ If there is nothing to show you read "This chat has no forks or rewinds yet." Th
 
 ### Handoff
 
-A long chat gets slower and uses more. A handoff lets you go on in a new chat without losing the thread. Choose **🤝 Handoff to a new chat**. Claude writes a note with the goal, the state and what is still to be done. The new chat appears below the original with ⇢, with the note in the input box. Read it, change it if needed and send it. Claude then says how it understands the state and the next step, and waits for your approval. The original chat does not change.
+A long chat gets slower and uses more. A handoff lets you go on in a new chat without losing the thread. Choose **🤝 Handoff to a new chat**. Claude writes a note with the goal, the state and what is still to be done. The new chat appears below the original with ⇢, with the note in the input box. If you went to another chat while Claude was writing, a notice with **Open chat** takes you there; the note is kept as a draft. Read it, change it if needed and send it. Claude then says how it understands the state and the next step, and waits for your approval. The original chat does not change.
 
 The new chat chooses the model automatically, uses the standard effort and has the extra tools (MCP) switched off.
 

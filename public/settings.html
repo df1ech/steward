@@ -73,7 +73,7 @@
           <option value="auto" data-t>Model: auto</option>
           <option value="" data-t>Model: default</option>
         </select>
-        <p class="explanation" data-t>Auto picks per message: Sonnet (low effort) for short checks, Sonnet for questions and explanations, Opus for building and changing. You always pick Haiku and Fable yourself. Default = what Claude Code picks itself.</p>
+        <p class="explanation" id="auto-explanation"></p>
         <label for="compact_threshold" data-t>Context threshold for When full (context tokens)</label>
         <input id="compact_threshold" type="number" min="40000" max="180000" step="5000" required>
         <label for="archive_after_days" data-t>Archive chats automatically</label>

@@ -1,6 +1,6 @@
 // Rewind window: offer to put the files Claude changed back as they were before the chosen message (#108), and a
 // link to the net diff since that message (#109).
-import { t } from './language.js';
+import { t, tNumber } from './language.js';
 import { api } from './api.js';
 import { showNetDiff } from './net-diff.js';
 
@@ -22,7 +22,7 @@ export async function addCheckpointChoice(el, bid, chat) {
   const list = document.createElement('ul'); list.className = 'checkpoint-files';
   for (const f of files) {
     const li = document.createElement('li');
-    li.textContent = `${f.path} — ${f.allowed ? (f.action === 'delete' ? t('will be deleted (Claude created it)') : t('will be restored')) : t(f.reason || 'skipped')}`;
+    li.textContent = `${f.path} — ${f.allowed ? (f.action === 'delete' ? t('will be deleted (Claude created it)') : t('will be restored')) : tNumber(f.reason || 'skipped')}`;
     if (f.allowed && f.changed) li.append(Object.assign(document.createElement('strong'), { textContent: ' ' + t('⚠ changed since Claude last wrote it (by hand or by a command): those changes will be lost') }));
     list.append(li);
   }
@@ -34,7 +34,7 @@ export async function addCheckpointChoice(el, bid, chat) {
       if (!input.checked) return;
       const r = await api('POST', `/api/conversations/${chat}/checkpoints/restore`, { message: bid, confirm: true });
       const failed = (r.skipped || []).filter((x) => !x.unchanged && todo.some((f) => f.path === x.path && f.machine === x.machine));
-      if (failed.length) throw new Error(t('Not put back: {l}. The chat was not rewound.', { l: failed.map((x) => `${x.path} (${t(x.reason || 'skipped')})`).join('; ') }));
+      if (failed.length) throw new Error(t('Not put back: {l}. The chat was not rewound.', { l: failed.map((x) => `${x.path} (${tNumber(x.reason || 'skipped')})`).join('; ') }));
     },
   };
 }

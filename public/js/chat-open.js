@@ -26,6 +26,7 @@ import { changeOpen, countChanges, loadChanges, showChangeButton } from './chat-
 import { showSideQuestions } from './chat-side.js';
 import { loadList, rename, setTitle } from './chat-list.js';
 import { leaveDraft, restoreDraft } from './chat-draft.js';
+import { MESSAGE_PAGE } from './shared-values.js';
 
 
 const FOUND_FLASH_MS = 4000;
@@ -77,7 +78,6 @@ function showConversation(g, messages, known) {
 }
 
 // Messages come in pages: the newest MESSAGE_PAGE first, older ones with the button at the top.
-const MESSAGE_PAGE = 300;
 const OLDER_PAGES_FOR_JUMP = 20;
 function showOlderButton(id, older, firstId) {
   $('messages').querySelector('.older-messages')?.remove();

@@ -74,10 +74,37 @@ run.run('broken', 'done', 'not json');
 const plans = Object.fromEntries(annotate(['ok', 'bad', 'stop', 'broken'].map((id) => ({ id, status: 'done' }))).map((g) => [g.id, [g.plan, g.plan_failed]]));
 assert.deepEqual(plans, { ok: ['done', 0], bad: ['done-failed', 2], stop: ['stopped', 0], broken: ['done', 0] });
 
-active.set('a', { status: 'waiting', queue: [{}, {}] });
+active.set('a', { status: 'waiting', queue: [{}, {}], tasks: new Map([['1', { status: 'busy' }], ['2', { status: 'busy' }], ['3', { status: 'done' }]]) });
 const rows = [{ id: 'a', status: 'waiting' }, { id: 'e', status: 'done' }];
 const out = annotate(rows);
-assert.deepEqual(out[0], { id: 'a', status: 'waiting', needs: 'permission', queued: 2, plan: null, plan_failed: 0 });
-assert.deepEqual(out[1], { id: 'e', status: 'done', needs: null, queued: 0, plan: null, plan_failed: 0 });
+assert.deepEqual(out[0], { id: 'a', status: 'waiting', needs: 'permission', queued: 2, tasks: 2, plan: null, plan_failed: 0 });
+assert.deepEqual(out[1], { id: 'e', status: 'done', needs: null, queued: 0, tasks: 0, plan: null, plan_failed: 0 });
 assert.equal('needs' in rows[0], false, 'the input rows stay as they are');
+// --- background task (#1029): table over own status x needs x tasks x collapsed/expanded x depth
+const STATUSES = ['done', 'busy', 'waiting', 'error'], NEEDS = [null, 'permission', 'question', 'full'], TASKS = [0, 2];
+const expected = ({ status, needs, tasks }) => (needs === 'question' || needs === 'full' ? 'question' : needs === 'permission' ? 'waiting'
+  : status !== 'done' ? status : tasks ? 'background' : 'done');
+const rankOf = { question: 5, permission: 4, error: 3, busy: 2, background: 1 };
+const inSummary = (k) => (k.needs === 'question' || k.needs === 'full' ? 'question' : k.needs ? 'permission' : k.status === 'error' ? 'error'
+  : ownStatus(k) === 'busy' ? 'busy' : ownStatus(k) === 'background' ? 'background' : null);
+const chats = STATUSES.flatMap((status) => NEEDS.flatMap((needs) => TASKS.map((tasks) => ({ status, needs, tasks }))));
+for (const g of chats) assert.equal(ownStatus(g), expected(g), JSON.stringify(g));
+assert.equal(ownStatus({ status: 'done', fork_status: 'busy', tasks: 1 }), 'busy', 'a busy fork outranks its background task');
+// The tree collects every level (descendants() in chat-list.js), expanded or not: the mark depends on the set, not on the depth.
+for (const k of chats) {
+  for (const depth of [1, 2, 3]) {
+    const kids = [...Array.from({ length: depth - 1 }, () => ({ status: 'done' })), k];
+    assert.equal(mark({}, kids), inSummary(k), `depth ${depth} ${JSON.stringify(k)}`);
+  }
+  for (const other of chats) {
+    const want = [inSummary(k), inSummary(other)].filter(Boolean).sort((x, y) => rankOf[y] - rankOf[x])[0] ?? null;
+    assert.equal(mark({}, [k, other]), want, `${JSON.stringify(k)} + ${JSON.stringify(other)}`);
+  }
+}
+const task = { status: 'done', tasks: 2 };
+assert.equal(mark({}, [{ status: 'done', tasks: 0 }]), null);
+for (const plan of ['paused', 'done', 'done-failed', 'stopped', 'failed']) assert.equal(mark({ plan }, [task]), 'background', `a running task outranks the plan mark ${plan}`);
+assert.equal(mark({ plan: 'running' }, [task]), 'busy', 'a running plan is working');
+assert.equal(mark({ plan: 'waiting' }, [task]), 'paused', 'a plan that waits for you outranks the task');
+assert.deepEqual(summaryOf({}, [task, task, { status: 'busy', tasks: 1 }]).parts, [['{n} working', 1], ['{n} background task(s) running', 4]]);
 console.log('ok sidebar-marks');

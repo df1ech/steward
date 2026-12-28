@@ -5,6 +5,7 @@ import { api } from './api.js';
 import { registerEscape } from './commands.js';
 import { $, errorText, paragraph, st } from './chat-core.js';
 import { fillDiff } from './chat-diff.js';
+import { site } from './site.js';
 import { latest } from './util.js';
 
 const WINDOW = 'net-diff';
@@ -20,7 +21,7 @@ document.addEventListener('steward:chat-open', (e) => {
 // Why a file has no line diff, or null when it has one.
 function noDiff(f) {
   if (f.masked) return t('Not shown: this file may hold a secret.');
-  if (f.expired) return t('The copy from this point was cleaned up after 30 days.');
+  if (f.expired) return t('The copy from this point was cleaned up after {n} days.', { n: site.limits.checkpointDays });
   if (!f.beforeKnown || !f.afterKnown) return t('The state at one of the points is unknown.');
   return f.after === null ? t('The file does not exist at the end point.') : null;
 }
@@ -33,7 +34,7 @@ export async function showNetDiff(from, to = null, chat = st.conversation) {
   try { r = await api('GET', `/api/conversations/${chat}/changes/net?from=${from}${to ? `&to=${to}` : ''}`); } catch (e) { if (current()) el.replaceChildren(paragraph(errorText(e))); return; }
   if (!current()) return;
   el.replaceChildren(paragraph(t('{n} file(s) changed by this chat, {m} messages, cost {c} USD', { n: r.files.length, m: r.messages, c: r.cost.toFixed(2) })));
-  if (r.incomplete) el.append(paragraph(t('Incomplete: the copies of some files from this point were cleaned up after 30 days.')));
+  if (r.incomplete) el.append(paragraph(t('Incomplete: the copies of some files from this point were cleaned up after {n} days.', { n: site.limits.checkpointDays })));
   if (!r.files.length) el.append(paragraph(t('No file changes between these points.')));
   for (const f of r.files) {
     const det = document.createElement('details');

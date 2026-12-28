@@ -42,7 +42,7 @@ The page is one long column in the same order. The texts of the checks wrap over
 | **Service …** (one line per system service that the administrator chose to watch) | Red: the service is not active. | Look at the service on the server with `systemctl status`. |
 | **tmux session "claude"** | Red: the session behind the Terminal page is missing. | Open the [Terminal](12-terminal-local-model-and-developer-tools.md#the-terminal-page); its start script makes the session again. |
 | **Terminal (ttyd socket)** | Red: **socket missing**. The program that shows the terminal is not running. | Start its service. When all is well the line says how many terminals are open. |
-| **Certificate …** | Yellow: 7 days or less left. Red: 1 day or less left, or the certificate cannot be read. | Check the automatic renewal of the certificate. |
+| **Certificate …** | Yellow: 7 days or less left. Red: 1 day or less left, or the certificate cannot be read. The two numbers can be changed. | Check the automatic renewal of the certificate. |
 
 By default the watched services are `steward`, `claude-ttyd`, `claude-tmux`, `nftables` and `certbot.timer`. If you do not use one of them, take it out of the list; see [Configuration reference](14-configuration-reference.md).
 
@@ -51,7 +51,7 @@ By default the watched services are `steward`, `claude-ttyd`, `claude-tmux`, `nf
 | Check | Yellow or red when | What to do |
 |---|---|---|
 | **Database** | Red: the integrity check did not answer **ok**, or could not run. | Do not delete anything. See [Maintenance and recovery](15-maintenance-and-recovery.md). |
-| **Backup to …** | Yellow: a backup has waited more than 5 days for the backup machine. Red: no new backup for 26 hours, or a backup was dropped after 7 days in the queue. | Switch the backup machine on, or check the connection. Then use **Back up now**. |
+| **Backup to …** | Yellow: a backup has waited more than 5 days for the backup machine. Red: no new backup for 26 hours, or a backup was dropped after 7 days in the queue (the default). | Switch the backup machine on, or check the connection. Then use **Back up now**. |
 | **Disk /** | Yellow: 15% free or less. Red: 5% free or less. | Free up space on the server. |
 | **Memory …** | Yellow: 20% available or less. Red: 8% or less. | Stop chats you do not need, or give the server more memory. |
 
@@ -74,7 +74,7 @@ These lines check whether anything could weaken the permission questions of Stew
 
 | Check | Yellow or red when | What to do |
 |---|---|---|
-| **Trust anchors** | Red: the account Steward runs as can change Steward's own files, configuration or root helpers. Claude could then change the program that asks for approval. | Make the listed files owned by root and not writable for others. |
+| **Trust anchors** | Red: the account Steward runs as can change Steward's own files, configuration or root helpers. The check also covers the `conf.d` folder and every folder above these files. Claude could then change the program that asks for approval. | Make the listed files owned by root and not writable for others. |
 | **Claude CLI program** | Yellow: the same account can replace the Claude program, or the program was not found. | Install the program so that only root can change it. |
 | **Machine list** | Yellow: the extra list of machines is ignored because others than root can change it or it cannot be read, or there are proposed machines that are not on the list. | Correct the file, or add the machine. |
 | **Claude transcripts** | Yellow: Claude deletes its transcripts (the files that hold each conversation) in less than 90 days. Red: at once. Rewinding, forking and importing need these files. | Click **Set to 365 days**. |
@@ -94,7 +94,7 @@ These lines check whether anything could weaken the permission questions of Stew
 
 ### Dependency scan
 
-The dependency scan compares the software packages inside Steward with the public list of known vulnerabilities. It is **off** by default, because it contacts the npm registry on the internet. An administrator turns it on in the configuration; it then runs every week. The page has no button to start a scan.
+The dependency scan compares the software packages inside Steward with the public list of known vulnerabilities. The libraries that are copied into Steward, such as Mermaid for diagrams, are looked up in the OSV database. The scan is **off** by default, because it contacts the npm registry and api.osv.dev on the internet. An administrator turns it on in the configuration; it then runs every week. The page has no button to start a scan.
 
 | Text | Meaning |
 |---|---|
@@ -120,7 +120,7 @@ Steward makes a backup every night. The line below the buttons shows the time, t
 1. Click **Back up now**. The page says **Backup running...**.
 2. Wait for **Created and sent to …**.
 
-If sending fails, the page says so and the archive stays in the queue. Steward tries again every 15 minutes, for at most 7 days. Only one backup can run at a time. What a backup contains and how to restore it is explained in [Maintenance and recovery](15-maintenance-and-recovery.md).
+If sending fails, the page says so and the archive stays in the queue. Steward tries again every 15 minutes, for at most 7 days by default. Only one backup can run at a time. What a backup contains and how to restore it is explained in [Maintenance and recovery](15-maintenance-and-recovery.md).
 
 ### On the phone
 
@@ -154,7 +154,7 @@ The section **Usage** shows what the chats have used. An administrator sees all 
 
 1. How to group the usage.
 2. The period: **last 7 days**, **last 30 days** (the default), **last 90 days** or **last 365 days**.
-3. The total: cost, number of turns and number of tokens.
+3. The total: cost, number of turns and number of tokens. Up to version 2.00, a restarted Claude process could count earlier turns again. When the period holds such costs, the line also says **costs before … can be too high**.
 
 A *turn* is one message with everything Claude does to answer it. A *token* is a small piece of text; Claude counts its work in tokens.
 
@@ -209,7 +209,7 @@ The table is wider than the screen. Swipe it sideways to reach the start time, t
 
 > **Administrators only:** This section is not shown to other users.
 
-Steward depends on the way the Claude CLI asks for permission. A new version could change that. The *smoke test* is a short test turn that proves that a permission question still arrives in Steward.
+Steward depends on the way the Claude CLI asks for permission. A new version could change that. The *smoke test* is a short test that proves that a permission question still arrives in Steward.
 
 ![The Claude CLI versions and the smoke test.](../img/10a-status/cli.webp)
 
@@ -222,7 +222,7 @@ The first line shows:
 
 The list below shows up to 20 versions that Steward has seen, with the result of the test.
 
-To test after an update, click **Run the CLI smoke test**. It uses a small part of your Claude limit and takes at most three minutes. The test asks Claude to run one harmless command, which Steward refuses on purpose. The result is **Smoke test passed: …** or the reason why it failed. Only one test can run at a time.
+To test after an update, click **Run the CLI smoke test**. It uses a small part of your Claude limit and takes at most three minutes. The test has two short turns. In the first one Claude is asked to run one harmless command. The second one reads a test file without the first of the two locks. Steward refuses both on purpose. The result is **Smoke test passed: …** or the reason why it failed. Only one test can run at a time.
 
 > **Note:** Steward does not update the Claude CLI. When it sees a new version, it writes this in the history and, if there is a known-good version, sends a notification.
 

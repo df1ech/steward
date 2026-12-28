@@ -12,11 +12,9 @@
   "target/heredocs.js": "reached through lib/target.js (test-target*.mjs); no test names this part yet",
   "target/input.js": "reached through lib/target.js (test-target*.mjs); no test names this part yet",
   "target/own-state.js": "reached through lib/target.js (test-target*.mjs); no test names this part yet",
-  "target/reads.js": "reached through lib/target.js (test-target*.mjs); no test names this part yet",
   "target/scripts.js": "reached through lib/target.js (test-target*.mjs); no test names this part yet",
   "search-chat.js": "only reached through the modules that import it; no test names it yet",
   "service-env.js": "only reached through the modules that import it; no test names it yet",
   "workplan/level.js": "only reached through the modules that import it; no test names it yet",
-  "workplan/recover.js": "only reached through the modules that import it; no test names it yet",
   "workplan/supervise-routes.js": "only reached through the modules that import it; no test names it yet"
 }

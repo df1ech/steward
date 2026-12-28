@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs, upgrades, repairs or removes Steward on one Debian or Ubuntu machine. Run it from the unpacked source tree:
+# Installs, upgrades, repairs or removes Steward on one Linux machine with systemd. Run it from the unpacked source tree:
 #   sudo ./install.sh             asks what it needs, shows a summary, then installs
 #   sudo ./install.sh --help      every option, for an unattended install too
 # Running it again is safe: configuration, data and users are kept, and files changed by hand are never overwritten.
@@ -26,9 +26,12 @@ TTYD_SHA_x86_64=8a217c968aba172e0dbf3f34447218dc015bc4d5e59bf51db2f2cd12b7be4f55
 # shellcheck disable=SC2034
 TTYD_SHA_aarch64=b38acadd89d1d396a0f5649aa52c539edbad07f4bc7348b27b4f4b7219dd4165
 ENROLL_MINUTES=60
+PLAIN_PORT=8420   # default port of http://localhost (--tls none)
+OS_RELEASE=/etc/os-release
 
 ACTION=install HOST='' PORT='' LAN='' TLS='' CERT='' KEY='' EMAIL='' ADMIN='' PASSWORD_FILE=''
-TERMINAL='' YES='' DRY='' PURGE='' PASSWORD='' UPGRADED='' WARNINGS=()
+TERMINAL='' EPEL='' YES='' DRY='' PURGE='' PASSWORD='' UPGRADED='' WARNINGS=()
+FAMILY='' OS_ID='' OS_VERSION=''
 
 usage() {
   cat <<'EOF'
@@ -36,25 +39,30 @@ Usage: sudo ./install.sh [options]
 
 Without options it asks for everything it needs. Run it again to upgrade (from a newer source tree) or to repair.
 
-  --host NAME            name the browser uses, e.g. steward.example.lan (passkeys need a name, not an address)
-  --port N               HTTPS port (default 443)
+  --tls MODE             where you will use Steward (default local):
+                         none     only on this computer, without a certificate: http://localhost (no --host, no --lan)
+                         local    also on other devices: a self-signed certificate, made here; import one file per device
+                         certbot  under a public name: Let's Encrypt; port 80 must be reachable from the internet
+                         files    with a certificate you already have (--cert and --key)
+  --host NAME            name the browser uses, e.g. steward.example.lan (passkeys need a name, not an address);
+                         a name that ends in .localhost, e.g. steward.localhost, works on this computer only
+  --port N               port (default 443; 8420 with --tls none)
   --lan CIDR[,CIDR]      networks that may reach Steward (default: the private network of this machine)
-  --tls MODE             local    own certificate authority on this machine; import its certificate on your devices
-                         certbot  Let's Encrypt; the name must be public and port 80 reachable from the internet
-                         files    a certificate you already have (--cert and --key)
   --cert FILE            with --tls files: the certificate with its chain (PEM)
   --key FILE             with --tls files: the private key (PEM)
   --email ADDRESS        with --tls certbot: address for expiry notices
   --admin NAME           first admin (default admin)
   --password-file FILE   file with the password of the first admin (at least 8 characters)
   --no-terminal          leave out the terminal tab (tmux and ttyd)
+  --epel                 RHEL, Rocky, AlmaLinux with --tls certbot: allow the EPEL repository, which has certbot
   -y, --yes              ask nothing; a missing required option is an error
   --dry-run              check this machine and show the plan, change nothing
   --uninstall            remove the program; keeps configuration, data and the user
   --purge                with --uninstall: also remove configuration, data, chats and the user
   -h, --help             this help
 
-Unattended example:
+Unattended examples:
+  sudo ./install.sh --yes --tls none --admin alice --password-file ~/steward-password
   sudo ./install.sh --yes --host steward.example.lan --tls local --admin alice --password-file ~/steward-password
 EOF
 }
@@ -102,6 +110,9 @@ private_address() { [[ $1 =~ ^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|100\
 older() { [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | head -n 1)" = "$1" ]; }  # $1 older than $2
 toml_list() { local IFS=, x out=''; for x in $1; do out+="${out:+, }\"$x\""; done; printf '[%s]' "$out"; }
 
+# Nothing but this computer can use Steward: no certificate, or a name that every device takes as itself.
+only_here() { [ "$TLS" = none ] || [[ $HOST == *.localhost ]]; }
+
 # ---------- options ----------
 parse_args() {
   local v
@@ -111,6 +122,7 @@ parse_args() {
         [ $# -ge 2 ] && [ -n "$2" ] || die "$1 needs a value"
         v=${1#--}; v=${v//-/_}; printf -v "${v^^}" '%s' "$2"; shift ;;
       --no-terminal) TERMINAL=no ;;
+      --epel) EPEL=yes ;;
       -y|--yes) YES=1 ;;
       --dry-run) DRY=1 ;;
       --uninstall) ACTION=uninstall ;;
@@ -121,12 +133,19 @@ parse_args() {
     shift
   done
   HOST=${HOST,,}
-  [ -z "$HOST" ] || valid_host "$HOST" || die "--host needs a full name such as steward.example.lan, not '$HOST'"
+  case $TLS in ''|none|local|certbot|files) ;; *) die "--tls is none, local, certbot or files" ;; esac
+  if [ "$TLS" = none ]; then
+    [ "${HOST:-localhost}" = localhost ] || die "--tls none works on this computer only, as http://localhost: leave out --host, or choose --tls local"
+    HOST=localhost
+  else
+    [ "$HOST" != localhost ] || die "--host localhost goes with --tls none; a certificate needs a full name, such as steward.localhost"
+    [ -z "$HOST" ] || valid_host "$HOST" || die "--host needs a full name such as steward.example.lan, not '$HOST'"
+  fi
+  [ -z "$LAN" ] || ! only_here || die "--lan does not go with --tls none or a .localhost name: those work on this computer only"
   [ -z "$PORT" ] || valid_port "$PORT" || die "--port needs a number from 1 to 65535"
   [ -z "$LAN" ] || valid_lan "$LAN" || die "--lan needs networks such as 192.0.2.0/24, separated by commas"
   [ -z "$ADMIN" ] || valid_admin "$ADMIN" || die "--admin: use a-z, 0-9, dot, dash or underscore (at most 32)"
   [ -z "$EMAIL" ] || valid_email "$EMAIL" || die "--email is not an e-mail address"
-  case $TLS in ''|local|certbot|files) ;; *) die "--tls is local, certbot or files" ;; esac
   [ -z "$CERT$KEY" ] || [ "${TLS:=files}" = files ] || die "--cert and --key belong to --tls files"
   [ -z "$PURGE" ] || [ "$ACTION" = uninstall ] || die "--purge only works with --uninstall"
 }
@@ -152,18 +171,54 @@ managed() { # $1 source, $2 destination, $3 mode
   state_write "^file [0-9a-f]* $2\$" "file $new $2"
 }
 
+# ---------- the distribution ----------
+# Debian derivatives name their base with a codename, not with their own version number.
+debian_base() { # $1 = ID, $2 = the codename of the base ('' if unknown)
+  case $2 in
+    jessie|stretch|buster|bullseye) die "$1 is based on Debian $2; Debian 12 (bookworm) or newer is needed" ;;
+    trusty|xenial|bionic|cosmic|disco|eoan|focal|groovy|hirsute|impish) die "$1 is based on Ubuntu $2; Ubuntu 22.04 (jammy) or newer is needed" ;;
+    '') warn "cannot tell which Debian or Ubuntu release $1 is based on; Debian 12 or Ubuntu 22.04 or newer is needed" ;;
+  esac
+}
+# Sets FAMILY, OS_ID and OS_VERSION from os-release, or stops: nothing is changed on a system that is not supported.
+detect_os() { # $1 = an os-release file
+  local id like version ubuntu debian codename
+  [ -r "$1" ] || die "cannot read $1, so the distribution is not known; README.md has the steps for a manual install"
+  IFS='|' read -r id like version ubuntu debian codename < <(
+    ID='' ID_LIKE='' VERSION_ID='' UBUNTU_CODENAME='' DEBIAN_CODENAME='' VERSION_CODENAME=''
+    # shellcheck source=/dev/null
+    . "$1"
+    printf '%s|%s|%s|%s|%s|%s\n' "${ID:-unknown}" "$ID_LIKE" "$VERSION_ID" "$UBUNTU_CODENAME" "$DEBIAN_CODENAME" "$VERSION_CODENAME")
+  OS_ID=$id OS_VERSION=$version FAMILY=''
+  case " $id $like " in
+    ' debian '*) FAMILY=debian
+      if [ -z "$version" ]; then warn "this is a testing release of Debian; Steward is tested on Debian 12 and 13"
+      elif older "$version" 12; then die "Debian 12 or newer is needed (this is $version)"; fi ;;
+    ' ubuntu '*) FAMILY=debian; ! older "${version:-0}" 22.04 || die "Ubuntu 22.04 or newer is needed (this is $version)" ;;
+    *' ubuntu '*) FAMILY=debian; debian_base "$id" "$ubuntu" ;;
+    *' debian '*) FAMILY=debian; debian_base "$id" "${debian:-$codename}" ;;
+    ' fedora '*) FAMILY=redhat; ! older "${version:-0}" 41 || die "Fedora 41 or newer is needed (this is $version)" ;;
+    # Nobara and other Fedora derivatives number as Fedora does; RHEL and its rebuilds as RHEL does.
+    ' rhel '*|' rocky '*|' almalinux '*|' centos '*|' ol '*|*' rhel '*|*' centos '*) FAMILY=redhat
+      ! older "${version:-0}" 9 || die "version 9 or newer of RHEL, or of a rebuild of it, is needed (this is $id $version)" ;;
+    *' fedora '*) FAMILY=redhat; ! older "${version:-0}" 41 || die "a base of Fedora 41 or newer is needed (this is $id $version)" ;;
+    # Arch and its derivatives roll: there is no version to check.
+    ' arch '*|*' arch '*) FAMILY=arch ;;
+    ' opensuse-microos '*|' opensuse-aeon '*|' opensuse-leap-micro '*|' sle-micro '*|' sl-micro '*)
+      die "$id is read-only and updated as a whole; the installer cannot add programs to it" ;;
+    ' opensuse-tumbleweed '*) FAMILY=suse ;;
+    *' suse '*|*' opensuse '*) FAMILY=suse; ! older "${version:-0}" 15.6 || die "openSUSE Leap (or SLES) 15.6 or newer is needed (this is $id $version)" ;;
+  esac
+  [ -n "$FAMILY" ] || die "this distribution is not supported ($id); supported are the Debian, Red Hat, Arch and openSUSE families. README.md has the steps for a manual install"
+}
+
 # ---------- checks ----------
 preflight() {
-  local id version_id free ram
+  local free ram
   [ "$(id -u)" = 0 ] || [ -n "$DRY" ] || die "run this as root: sudo ./install.sh"
+  detect_os "$OS_RELEASE"
   [ -d /run/systemd/system ] || die "this machine does not run systemd"
-  # shellcheck source=/dev/null
-  read -r id version_id < <(. /etc/os-release; echo "${ID:-unknown} ${VERSION_ID:-0}")
-  case $id in
-    debian) older "$version_id" 12 && die "Debian 12 or newer is needed (this is $version_id)" ;;
-    ubuntu) older "$version_id" 22.04 && die "Ubuntu 22.04 or newer is needed (this is $version_id)" ;;
-    *) die "only Debian and Ubuntu are supported (this is $id); README.md has the steps for a manual install" ;;
-  esac
+  [ ! -e /run/ostree-booted ] || die "this system is read-only and updated as a whole (ostree); the installer cannot add programs to it"
   case $(uname -m) in x86_64|aarch64) ;; *) die "no builds for $(uname -m): x86_64 or aarch64 is needed" ;; esac
   for f in VERSION server.js package-lock.json deploy/steward.service deploy/steward-cert; do
     [ -f "$SRC/$f" ] || die "$SRC is not a complete source tree ($f is missing)"
@@ -178,13 +233,14 @@ preflight() {
   if [ -e "$APP" ] && [ "$(id -u)" = 0 ] && [ ! -f "$STATE" ]; then
     die "$APP was not installed by this installer; it does not touch a manual install (README.md, or steward-lever)"
   fi
-  good "$id $version_id, $(uname -m), $ram MB memory, $free MB free"
+  good "$OS_ID${OS_VERSION:+ $OS_VERSION}, $(uname -m), $ram MB memory, $free MB free"
 }
-port_free() {
-  local used
-  ! systemctl is-active -q steward || return 0
-  used=$(ss -Hltn "sport = :$PORT" 2>/dev/null) || return 0
-  [ -z "$used" ] || die "port $PORT is in use by another program; choose one with --port"
+port_used() {
+  local used now=${SWITCH_FROM#* }
+  # The port Steward itself listens on is not taken; a port it changes to can be.
+  if [ "${now:-$PORT}" = "$PORT" ] && systemctl is-active -q steward; then return 1; fi
+  used=$(ss -Hltn "sport = :$PORT" 2>/dev/null) || return 1
+  [ -n "$used" ]
 }
 
 # ---------- questions ----------
@@ -211,7 +267,32 @@ default_lan() {
   dev=$(ip -4 route get 192.0.2.1 | sed -n 's/.* dev \([^ ]*\).*/\1/p' | head -n 1)
   ip -4 route show dev "$dev" scope link | awk '$1 ~ /\// { print $1; exit }'
 }
-is_tls_mode() { [[ $1 =~ ^(local|certbot|files)$ ]]; }
+# The first question: where Steward will be used, not which kind of certificate that takes.
+choose_use() {
+  local a first=1
+  [ -z "$HOST$LAN" ] || first=2
+  cat <<EOF
+  Where will you use Steward?
+    1  Only on this computer. No certificate is needed; you open http://localhost:${PORT:-$PLAIN_PORT}
+    2  On this computer and on other devices at home, such as a phone. The installer makes a self-signed
+       certificate; you import one file on every device
+    3  Under a public name, in a domain you own. Let's Encrypt gives the certificate; port 80 must be open
+       to the internet
+    4  With a certificate I already have
+EOF
+  while :; do
+    read -rp "  Your choice, 1 to 4 [$first]: " a || die "no input"
+    case ${a:-$first} in
+      1) [ "$first" = 1 ] || { echo "  Choice 1 does not go with --host or --lan."; continue; }
+         TLS=none ;;
+      2) TLS=local ;;
+      3) TLS=certbot ;;
+      4) TLS=files ;;
+      *) echo "  Type 1, 2, 3 or 4."; continue ;;
+    esac
+    return 0
+  done
+}
 is_file() { [ -f "$1" ]; }
 # A setting of the configuration that is there: from Steward itself, else from the file as this installer writes it.
 present() { # $1 = key, $2 = the same key as a line in steward.toml
@@ -221,10 +302,20 @@ present() { # $1 = key, $2 = the same key as a line in steward.toml
   [ -n "$v" ] || v=$(sed -n "s/^$2 = //p" "$CONF/steward.toml" | head -n 1)
   tr -d '[]" ' <<< "$v"
 }
-# A finished install keeps its configuration, so an option that says something else is refused, not ignored.
+# A finished install keeps its configuration, so an option that says something else is refused, not ignored. Only --tls may
+# go from http://localhost to a certificate, or back: that writes the configuration again.
 keep_settings() {
-  local row var key line now
+  local row var key line now plain=no want=no
   [ -n "$(state_get DONE)" ] || return 0
+  [ "$(present server.tls.mode tls.mode)" != none ] || plain=yes
+  [ "$TLS" != none ] || want=yes
+  if [ "$plain" = yes ] && [ -z "$TLS" ]; then
+    [ -z "$HOST" ] || die "Steward runs without a certificate now, as http://localhost; add --tls local (or certbot, files) to use $HOST"
+    TLS=none
+  elif [ -n "$TLS" ] && [ "$plain" != "$want" ]; then
+    SWITCH_FROM="$(present auth.rp_id rp_id) $(present server.port port)"
+    return 0
+  fi
   for row in 'HOST auth.rp_id rp_id' 'PORT server.port port' 'LAN network.lan_cidrs lan_cidrs'; do
     read -r var key line <<< "$row"
     now=$(present "$key" "$line")
@@ -237,16 +328,20 @@ questions() {
   local name
   name=$(hostname -f 2>/dev/null || true); name=${name,,}; valid_host "$name" || name=
   keep_settings
-  [ -n "$LAN" ] || command -v ip > /dev/null || warn "the package iproute2 is missing, so the network of this machine is not known; name it yourself"
-  [ -n "$YES" ] || step "Questions (Enter takes the value between brackets)"
+  if [ -z "$TLS" ] && [ -z "$YES$(state_get DONE)" ]; then
+    step "Questions (Enter takes the value between brackets)"
+    choose_use
+  elif [ -z "$TLS" ] && [ ! -f "$CONF/tls/fullchain.pem" ]; then TLS=local; fi
+  if [ "$TLS" = none ]; then HOST=localhost PORT=${PORT:-$PLAIN_PORT}; fi
+  [ -n "$LAN" ] || only_here || command -v ip > /dev/null || warn "the package iproute2 is missing, so the network of this machine is not known; name it yourself"
   ask HOST "Name the browser will use" "$name" valid_host "A full name such as steward.example.lan, no address."
   ask PORT "HTTPS port" 443 valid_port "A number from 1 to 65535."
-  ask LAN "Networks that may reach Steward, separated by commas" "$(default_lan)" valid_lan "Networks such as 192.0.2.0/24."
-  if [ -z "$TLS" ] && [ ! -f "$CONF/tls/fullchain.pem" ]; then
-    [ -n "$YES" ] || printf '%s\n' '  Certificate: local   = own authority, import one certificate on your devices' \
-      "               certbot = Let's Encrypt, needs a public name and port 80 open" '               files   = you already have a certificate'
-    ask TLS "Certificate" local is_tls_mode "local, certbot or files."
-  fi
+  while port_used; do
+    [ -z "$YES$(state_get DONE)" ] || die "port $PORT is in use by another program; choose one with --port"
+    echo "  Port $PORT is in use by another program."
+    PORT=''; ask PORT "Another port" '' valid_port "A number from 1 to 65535."
+  done
+  only_here || ask LAN "Networks that may reach Steward, separated by commas" "$(default_lan)" valid_lan "Networks such as 192.0.2.0/24."
   case $TLS in
     files) ask CERT "Certificate file with chain" '' is_file "That file does not exist."
            ask KEY "Private key file" '' is_file "That file does not exist."
@@ -260,6 +355,24 @@ questions() {
   fi
   [ -n "$TERMINAL" ] || TERMINAL=$(state_get TERMINAL)
   TERMINAL=${TERMINAL:-yes}
+  ask_epel
+  [ -z "$SWITCH_FROM" ] || switch_possible
+}
+# The lines of steward.toml that depend on where Steward is used.
+server_lines() {
+  ! only_here || echo 'bind = "127.0.0.1"'
+  printf 'port = %s\npublic_url = "%s"\n' "$PORT" "$(url)"
+  if [ "$TLS" = none ]; then echo 'tls.mode = "none"'; else echo "tls.cert_dir = \"$CONF/tls\""; fi
+}
+auth_lines() { printf 'rp_id = "%s"\norigin = "%s"\n' "$HOST" "$(url)"; }
+lan_line() { echo "lan_cidrs = $(toml_list "$LAN")"; }
+# The installer only writes a configuration again that nobody edited.
+switch_possible() {
+  [ "$(sum_of "$CONF/steward.toml")" != "$(state_get CONFIG_SUM)" ] || return 0
+  { printf '\n  %s\n' "$CONF/steward.toml was changed by hand, so the installer does not write it again. Change these lines yourself" \
+      "(remove a bind or tls line that is not in this list), then run the installer again with the same options:"
+    printf '\n[server]\n%s\n\n[auth]\n%s\n\n[network]\n%s\n' "$(server_lines)" "$(auth_lines)" "$(lan_line)"; } >&2
+  die "nothing was changed"
 }
 ask_password() {
   local again
@@ -277,30 +390,116 @@ ask_password() {
     echo "  The two differ."
   done
 }
-url() { if [ "$PORT" = 443 ]; then echo "https://$HOST"; else echo "https://$HOST:$PORT"; fi; }
+url() {
+  local scheme=https usual=443
+  [ "$TLS" != none ] || { scheme=http; usual=80; }
+  if [ "$PORT" = "$usual" ]; then echo "$scheme://$HOST"; else echo "$scheme://$HOST:$PORT"; fi
+}
 installed_version() { cat "$APP/VERSION" 2>/dev/null || true; }
 summary() {
-  local old new; old=$(installed_version); new=$(cat "$SRC/VERSION")
+  local old new reach="$LAN (and this machine)" cert=${TLS:-keep the present one}
+  old=$(installed_version); new=$(cat "$SRC/VERSION")
+  ! only_here || reach='only this computer'
+  case $TLS in none) cert='none (http://localhost needs no certificate)' ;; local) cert='self-signed, made on this machine' ;; esac
   if [ -n "$old" ] && older "$new" "$old"; then die "version $old is installed; this source tree is older ($new)"; fi
   step "Plan"
   if [ -z "$old" ]; then echo "  Install Steward $new"; elif [ "$old" = "$new" ]; then echo "  Check and repair Steward $old"; else echo "  Upgrade Steward $old to $new"; fi
-  printf '  %-13s %s\n' Address "$(url)" 'Reachable by' "$LAN (and this machine)" Certificate "${TLS:-keep the present one}" \
+  printf '  %-13s %s\n' Address "$(url)" 'Reachable by' "$reach" Certificate "$cert" \
     Admin "${ADMIN:-keep the present users}" 'Terminal tab' "$TERMINAL" Folders "$APP, $CONF, $DATA, $SU_HOME"
-  echo "  Also: Debian packages, Node.js $NODE_MAJOR if missing, Claude Code for user $SU, systemd units, limited sudo rules"
+  [ -z "$SWITCH_FROM" ] || echo "  The name was ${SWITCH_FROM% *}. A passkey belongs to one name, so everybody registers a new one."
+  [ -z "$EPEL" ] || echo "  The EPEL repository is enabled, for certbot."
+  if [ "$FAMILY" = arch ] && [ -n "$(missing_packages)" ]; then
+    echo "  Missing packages come with a full upgrade of this system (pacman -Syu): Arch supports no partial upgrade."
+  fi
+  echo "  Also: system packages, Node.js $NODE_MAJOR if missing, Claude Code for user $SU, systemd units, limited sudo rules"
+}
+
+# ---------- packages ----------
+# The programs the installer needs, under the names each family gives them.
+package_names() {
+  case $FAMILY in
+    debian) echo ca-certificates curl tar xz-utils openssl sudo git iproute2 procps openssh-client ;;
+    redhat) echo ca-certificates curl tar xz openssl sudo git-core iproute procps-ng openssh-clients util-linux shadow-utils diffutils findutils ;;
+    arch) echo ca-certificates curl tar xz openssl sudo git iproute2 procps-ng openssh util-linux shadow diffutils findutils ;;
+    suse) echo ca-certificates curl tar xz openssl sudo git-core iproute2 procps openssh-clients util-linux shadow diffutils findutils gawk ;;
+  esac
+  [ "$TERMINAL" = no ] || echo tmux
+  [ "$TLS" != certbot ] || echo certbot
+  # openSUSE has the renewal timer in a package of its own.
+  { [ "$TLS" != certbot ] || [ "$FAMILY" != suse ]; } || echo certbot-systemd-timer
+}
+package_installed() {
+  # A program that is there will do: openSUSE Tumbleweed can have it from busybox, which conflicts with the usual package.
+  case $1 in
+    diffutils) ! command -v cmp > /dev/null || return 0 ;;
+    findutils) ! command -v find > /dev/null || return 0 ;;
+    gawk) ! command -v awk > /dev/null || return 0 ;;
+  esac
+  case $FAMILY in
+    debian) dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'ok installed' ;;
+    # --whatprovides: a minimal install has curl-minimal, and asking for curl beside it fails.
+    redhat|suse) rpm -q --whatprovides "$1" > /dev/null 2>&1 ;;
+    arch) pacman -T "$1" > /dev/null 2>&1 ;;
+  esac
+}
+package_install() {
+  case $FAMILY in
+    debian)
+      logged apt-get update || die "apt-get update failed"
+      logged env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "$@" ;;
+    redhat) logged dnf install -y --setopt=install_weak_deps=False "$@" ;;
+    # Arch supports no partial upgrade: a new package comes with an upgrade of the whole system (the plan says so).
+    arch) logged pacman -Syu --needed --noconfirm "$@" ;;
+    suse) logged zypper --non-interactive install --no-recommends "$@" ;;
+  esac
+}
+
+# RHEL and its rebuilds have certbot only in EPEL.
+epel_needed() {
+  [ "$FAMILY" = redhat ] && [ "$TLS" = certbot ] && ! package_installed certbot && ! dnf -q list certbot > /dev/null 2>&1
+}
+enable_epel() {
+  local major=${OS_VERSION%%.*} what=epel-release
+  case $OS_ID in
+    rhel) what=https://dl.fedoraproject.org/pub/epel/epel-release-latest-$major.noarch.rpm ;;
+    ol) what=oracle-epel-release-el$major ;;
+  esac
+  logged dnf install -y "$what" || die "enabling EPEL failed"
+}
+# Another repository is the choice of the owner of the machine, so it is asked first.
+ask_epel() {
+  epel_needed || { EPEL=''; return 0; }
+  [ -z "$EPEL" ] || return 0
+  if [ -z "$YES" ]; then
+    confirm "certbot comes from the EPEL repository on this system. Enable EPEL?" || die "nothing was changed; choose --tls local or --tls files to do without certbot"
+  elif [ -z "$DRY" ]; then die "certbot comes from the EPEL repository on this system: add --epel to allow it"
+  fi
+  EPEL=yes
+}
+certbot_timer() {
+  local t
+  for t in certbot.timer certbot-renew.timer; do
+    # Not systemctl cat: with systemd 259 it can end with a broken pipe when its output is thrown away.
+    if [ -n "$(systemctl list-unit-files --no-legend "$t" 2>/dev/null)" ]; then echo "$t"; return 0; fi
+  done
 }
 
 # ---------- steps ----------
+# The wanted packages that are not there yet.
+missing_packages() {
+  local p
+  for p in $(package_names); do package_installed "$p" || echo "$p"; done
+}
 packages() {
-  local want=(ca-certificates curl tar xz-utils openssl sudo git iproute2 procps openssh-client) p missing=()
+  local missing
   step "Packages"
-  [ "$TERMINAL" = no ] || want+=(tmux)
-  [ "$TLS" != certbot ] || want+=(certbot)
-  for p in "${want[@]}"; do dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q 'ok installed' || missing+=("$p"); done
+  [ -z "$EPEL" ] || enable_epel
+  mapfile -t missing < <(missing_packages)
   if [ "${#missing[@]}" -gt 0 ]; then
-    logged apt-get update || die "apt-get update failed"
-    logged env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${missing[@]}" || die "installing packages failed"
+    package_install "${missing[@]}" || die "installing packages failed"
+    systemctl daemon-reload   # not every package manager does this, and a new timer must be seen right away
   fi
-  good "${want[*]}"
+  good "$(package_names | tr '\n' ' ')"
 }
 fetch() { logged curl -fsSL --proto '=https' --retry 3 --connect-timeout 15 -o "$2" "$1" || die "download failed: $1"; }
 os_user() {
@@ -386,11 +585,15 @@ write_config() {
   step "Configuration"
   install -d -o root -g "$SU" -m 0750 "$CONF"
   [ -f "$STATE" ] || install -m 0600 /dev/null "$STATE"
+  if [ -n "$SWITCH_FROM" ]; then
+    FIRST_ADMIN=$(present auth.first_admin first_admin)
+    install -o root -g "$SU" -m 0640 "$CONF/steward.toml" "$CONF/steward.toml.before-switch"; SWITCHED=1
+  fi
   # A file of an earlier run that did not finish is written again, unless it was edited since.
-  if [ -f "$CONF/steward.toml" ] && { [ -n "$(state_get DONE)" ] || [ "$(sum_of "$CONF/steward.toml")" != "$(state_get CONFIG_SUM)" ]; }; then good "kept $CONF/steward.toml"
+  if [ -z "$SWITCH_FROM" ] && [ -f "$CONF/steward.toml" ] && { [ -n "$(state_get DONE)" ] || [ "$(sum_of "$CONF/steward.toml")" != "$(state_get CONFIG_SUM)" ]; }; then good "kept $CONF/steward.toml"
   else
     [ "$TERMINAL" = no ] || units+=', "claude-ttyd", "claude-tmux"'
-    [ "$TLS" != certbot ] || units+=', "certbot.timer"'
+    [ "$TLS" != certbot ] || [ -z "$(certbot_timer)" ] || units+=", \"$(certbot_timer)\""
     addr=$(main_address)
     tmp=$(mktemp)
     cat > "$tmp" <<EOF
@@ -399,22 +602,19 @@ write_config() {
 schema = 1
 
 [server]
-port = $PORT
-public_url = "$(url)"
-tls.cert_dir = "$CONF/tls"
+$(server_lines)
 status_services = [$units]
 
 [auth]
-rp_id = "$HOST"
-origin = "$(url)"
-first_admin = "${ADMIN:-admin}"
+$(auth_lines)
+first_admin = "${ADMIN:-${FIRST_ADMIN:-admin}}"
 
 [self]
 addresses = $(toml_list "$addr")
-hostnames = $(toml_list "$(hostname -s | tr '[:upper:]' '[:lower:]')")
+hostnames = $(toml_list "$(uname -n | cut -d. -f1 | tr '[:upper:]' '[:lower:]')")
 
 [network]
-lan_cidrs = $(toml_list "$LAN")
+$(lan_line)
 EOF
     install -m 0640 "$tmp" "$CONF/steward.toml"; rm -f "$tmp"
     state_set CONFIG_SUM "$(sum_of "$CONF/steward.toml")"
@@ -460,6 +660,22 @@ system_files() {
   fi
   systemctl daemon-reload
 }
+# RHEL, Fedora and openSUSE leave /usr/local/sbin out of the path of sudo; a link keeps `sudo steward` working.
+steward_command() {
+  ! sudo -n sh -c 'command -v steward' > /dev/null 2>&1 || return 0
+  [ ! -e /usr/sbin/steward ] && [ ! -L /usr/sbin/steward ] || return 0
+  ln -s "$SBIN/steward" /usr/sbin/steward
+  state_write '^link /usr/sbin/steward$' 'link /usr/sbin/steward'
+}
+# SELinux stays as it is: what was installed gets the labels the policy has for those places.
+selinux_labels() {
+  local f paths=("$BASE" "$CONF" "$DATA" "$SU_HOME")
+  { command -v selinuxenabled > /dev/null && selinuxenabled; } || return 0
+  step "SELinux labels"
+  while read -r f; do [ ! -e "$f" ] && [ ! -L "$f" ] || paths+=("$f"); done < <(awk '$1 == "file" || $1 == "link" { print $NF }' "$STATE")
+  logged restorecon -R "${paths[@]}" || die "setting the SELinux labels failed"
+  good "restored"
+}
 ttyd_program() {
   local arch sum tmp
   [ ! -x /usr/local/bin/ttyd ] || return 0
@@ -469,6 +685,7 @@ ttyd_program() {
   managed "$tmp" /usr/local/bin/ttyd 0755; rm -f "$tmp"
 }
 certificate() {
+  [ "$TLS" != none ] || return 0
   step "Certificate"
   case $TLS in
     '') "$SBIN/steward-cert" check "$HOST" || die "the present certificate does not fit $HOST; choose a new one with --tls" ;;
@@ -501,7 +718,7 @@ healthy() {
   local i v; v=$(cat "$APP/VERSION")
   for ((i = 0; i < 30; i++)); do
     ! systemctl is-failed -q steward || return 1
-    curl -ks --max-time 3 --resolve "$HOST:$PORT:127.0.0.1" "https://$HOST:$PORT/healthz" 2>/dev/null | grep -qF "\"version\":\"$v\"" && return 0
+    curl -ks --max-time 3 --resolve "$HOST:$PORT:127.0.0.1" "$(url)/healthz" 2>/dev/null | grep -qF "\"version\":\"$v\"" && return 0
     sleep 1
   done
   return 1
@@ -512,18 +729,37 @@ start_service() {
   step "Start"
   "$SBIN/steward" config check >> "$LOG" 2>&1 || { "$SBIN/steward" config check >&2 || true; die "the configuration is not right (see above)"; }
   [ ! -f "$CONF/tls/ca/ca.pem" ] || logged systemctl enable --now steward-cert.timer
+  # Only Debian and Ubuntu switch the renewal of certbot on themselves.
+  if [ -f /etc/letsencrypt/renewal-hooks/deploy/steward ]; then
+    { [ -n "$(certbot_timer)" ] && logged systemctl enable --now "$(certbot_timer)"; } || warn "certbot has no renewal timer here: run certbot renew every day"
+  fi
   [ "$TERMINAL" = no ] || logged systemctl enable --now claude-tmux claude-ttyd || warn "the terminal tab does not start: journalctl -u claude-ttyd"
   logged systemctl enable steward
   restart_service
-  if healthy; then good "Steward $(cat "$APP/VERSION") answers on port $PORT"; WAS=$UPGRADED; UPGRADED=''; state_set DONE 1; return 0; fi
+  if healthy; then good "Steward $(cat "$APP/VERSION") answers on port $PORT"; WAS=$UPGRADED; UPGRADED='' SWITCHED=''; state_set DONE 1; return 0; fi
   journalctl -u steward -n 20 --no-pager -o cat >&2 || true
   die "Steward does not answer; the last log lines are above (journalctl -u steward)"
 }
+# The configuration from before a change between http://localhost and a certificate.
+switch_back() {
+  install -o root -g "$SU" -m 0640 "$CONF/steward.toml.before-switch" "$CONF/steward.toml"
+  state_set CONFIG_SUM "$(sum_of "$CONF/steward.toml")"
+  read -r HOST PORT <<< "$SWITCH_FROM"
+  TLS=''; [ "$HOST" != localhost ] || TLS=none
+}
 # Whatever stops an upgrade after the swap (a failed step, Ctrl-C), the version from before comes back with its database.
+# A change of address that did not work out is taken back too.
 roll_back() {
   local old=$UPGRADED
-  [ -n "$old" ] || return 0
+  [ -n "$old$SWITCHED" ] || return 0
   trap - EXIT ERR; set +e; UPGRADED=''
+  [ -z "$SWITCHED" ] || switch_back
+  if [ -z "$old" ]; then
+    restart_service
+    if healthy; then printf '%sinstall: Steward runs as before at %s%s\n' "$Y" "$(url)" "$N" >&2
+    else printf '%sinstall: the configuration from before is back but Steward does not answer: journalctl -u steward%s\n' "$R" "$N" >&2; fi
+    return 0
+  fi
   systemctl stop steward
   rm -rf "$APP.failed"; mv -T "$APP" "$APP.failed"; mv -T "$APP.previous" "$APP"
   runuser -u "$SU" -- sh -c 'rm -f -- "$2" "$2-wal" "$2-shm" && cp -- "$1"/* "$3/"' sh "$DATA/before-upgrade" "$DATA/steward.db" "$DATA"
@@ -541,19 +777,28 @@ sign_in() {
   if as_steward "$bin" auth login; then SIGN_IN=''; else warn "signing in did not work"; fi
 }
 finish() {
-  local n=1 addr; addr=$(main_address)
   if [ -n "$ADMIN_NEW" ]; then "$SBIN/steward" user passkey-enroll "$ADMIN" "$ENROLL_MINUTES" >> "$LOG" 2>&1 || true; fi
   step "Done: Steward $(cat "$APP/VERSION") runs at $(url)"
   if [ "${#WARNINGS[@]}" -gt 0 ]; then echo "  Look at these first:"; printf '   - %s\n' "${WARNINGS[@]}"; fi
   [ -z "$WAS" ] || echo "  Upgraded from $WAS; that version is still in $APP.previous."
-  [ -n "$ADMIN_NEW$SIGN_IN" ] || return 0
+  [ -z "$ADMIN_NEW$SIGN_IN$SWITCH_FROM" ] || to_do
+  if [ "$TLS" = none ]; then
+    echo "  Other devices, such as a phone, cannot use this Steward. If you want that later: sudo ./install.sh --tls local --host NAME"
+  fi
+  echo "  Settings: $CONF/steward.toml. Machines Claude may work on: $CONF/targets.toml. Management: sudo steward"
+}
+# Only the steps that belong to the chosen way of working.
+to_do() {
+  local n=1 addr name; addr=$(main_address)
   echo "  Still to do:"
-  if ! getent ahostsv4 "$HOST" | awk '{ print $1 }' | grep -qxF -- "$addr"; then
+  if ! only_here && ! getent ahostsv4 "$HOST" | awk '{ print $1 }' | grep -qxF -- "$addr"; then
     echo "  $((n++)). Let your DNS (or the hosts file of your devices) point $HOST to $addr."
   fi
   if [ "$TLS" = local ]; then
-    echo "  $((n++)). Import this certificate as a trusted authority on every device that will use Steward:"
-    echo "       $CONF/tls/ca/ca.pem   (valid for $HOST only; show it with: sudo cat $CONF/tls/ca/ca.pem)"
+    if only_here; then echo "  $((n++)). Import this certificate as a trusted authority in the browser of this computer:"
+    else echo "  $((n++)). Import this certificate as a trusted authority on every device that will use Steward:"; fi
+    echo "       $CONF/tls/ca/ca.pem   (valid for $HOST only)"
+    echo "     Only root can read it there; this makes a copy: sudo cat $CONF/tls/ca/ca.pem > ~/steward-ca.pem"
   fi
   if [ -n "$SIGN_IN" ]; then
     echo "  $((n++)). Sign in to Claude as the user $SU:"
@@ -563,8 +808,27 @@ finish() {
     echo "  $((n++)). Open $(url), log in as $ADMIN and register a passkey. That is possible for $ENROLL_MINUTES minutes; later:"
     echo "       sudo steward user passkey-enroll $ADMIN"
   fi
-  if command -v ufw > /dev/null && ufw status 2>/dev/null | grep -q '^Status: active'; then echo "  $((n++)). The firewall ufw is on: allow port $PORT from $LAN."; fi
-  echo "  Settings: $CONF/steward.toml. Machines Claude may work on: $CONF/targets.toml. Management: sudo steward"
+  if [ -n "$SWITCH_FROM" ]; then
+    echo "  $((n++)). The passkeys from before belong to ${SWITCH_FROM% *} and do not work here. For every user:"
+    while read -r name; do
+      echo "       sudo steward recover passkeys-clear $name && sudo steward user passkey-enroll $name $ENROLL_MINUTES"
+    done < <("$SBIN/steward" user list 2>/dev/null | awk '{ print $1 }')
+    echo "     After that, that user opens $(url), logs in and registers a new passkey."
+  fi
+  if ! only_here && command -v ufw > /dev/null && ufw status 2>/dev/null | grep -q '^Status: active'; then echo "  $((n++)). The firewall ufw is on: allow port $PORT from $LAN."; fi
+  if ! only_here && systemctl is-active -q firewalld; then
+    echo "  $((n++)). The firewall firewalld is on: allow port $PORT from $LAN:"
+    firewalld_commands | sed 's/^/       /'
+  fi
+}
+firewalld_commands() {
+  local c nets
+  IFS=, read -ra nets <<< "$LAN"
+  for c in "${nets[@]}"; do
+    echo "sudo firewall-cmd --permanent --add-rich-rule='rule family=\"ipv4\" source address=\"$c\" port port=\"$PORT\" protocol=\"tcp\" accept'"
+  done
+  [ "$TLS" != certbot ] || echo "sudo firewall-cmd --permanent --add-service=http"
+  echo "sudo firewall-cmd --reload"
 }
 
 uninstall() {
@@ -577,6 +841,7 @@ uninstall() {
   confirm "Go on?" || die "nothing was changed"
   for f in steward-cert.timer claude-ttyd claude-tmux steward; do systemctl disable --now "$f" >> "$LOG" 2>&1 || true; done
   while read -r f; do rm -f -- "$f" "$f.steward-new"; done < <(awk '$1 == "file" { print $3 }' "$STATE")
+  while read -r f; do [ ! -L "$f" ] || rm -f -- "$f"; done < <(awk '$1 == "link" { print $2 }' "$STATE")
   rmdir "$UNITS/steward.service.d" 2>/dev/null || true
   rm -f /etc/letsencrypt/renewal-hooks/deploy/steward
   systemctl daemon-reload
@@ -588,9 +853,9 @@ uninstall() {
     rm -rf "$CONF" "$DATA" "$LEVER_BACKUPS"
     userdel -r "$SU" >> "$LOG" 2>&1 || warn "user $SU was not removed completely (see $LOG)"
   else
-    state_write '^file ' "REMOVED=$(date +%F)"
+    state_write '^\(file\|link\) ' "REMOVED=$(date +%F)"
   fi
-  good "removed; Debian packages were left in place"
+  good "removed; system packages were left in place"
 }
 
 main() {
@@ -605,7 +870,6 @@ main() {
   step "Check this machine"
   preflight
   questions
-  port_free
   summary
   [ -z "$DRY" ] || { printf '\n  Dry run: nothing was changed.\n'; return 0; }
   confirm "Go on?" || die "nothing was changed"
@@ -619,12 +883,14 @@ main() {
   app_code
   claude_code
   system_files
+  steward_command
   certificate
+  selinux_labels
   state_set TERMINAL "$TERMINAL"
   first_admin
   start_service
   sign_in
   finish
 }
-SIGN_IN='' NODE='' WAS='' ADMIN_NEW=''
+SIGN_IN='' NODE='' WAS='' ADMIN_NEW='' SWITCH_FROM='' SWITCHED='' FIRST_ADMIN=''
 if [ "${BASH_SOURCE[0]}" = "$0" ]; then main "$@"; fi

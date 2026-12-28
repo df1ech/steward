@@ -6,6 +6,7 @@ import { aimHelpLink } from './help-links.js';
 import { t, loc } from './language.js';
 import { startBell } from './bell.js';
 import { site } from './site.js';
+import { LOCAL } from './shared-values.js';
 import { $ } from './util.js';
 import { addMenuButtons, MENU_END } from './issue.js';
 import { addCodeReviewItem } from './code-review-menu.js';
@@ -13,7 +14,6 @@ import { addCodeReviewItem } from './code-review-menu.js';
 // ---------- local test model on the local_llm target — dot + Start/Stop (selection list + ⇄ Switch) ----------
 // One shared state per page; the status is only requested every 10 s as long as someone is watching
 // (menu open or a chat on the local model). The user presses the button: no permission dialog.
-export const LOCAL = 'lokaal-qwen4';
 // choice = key from the selection list (null = follow the server's stored choice, state.chosen).
 const lk = { state: null, busy: '', error: '', choice: null, viewers: new Set(), timer: null, views: new Set() };
 export const LK_TEXT = { off: 'off', loading: 'loading…', stopping: 'stopping…', running: 'runs', error: 'error', unreachable: '{h} unreachable' };

@@ -37,9 +37,8 @@ function newMessages(records) {
   return n;
 }
 
-// A freshly opened chat sits at the bottom, but messages far off screen are skipped by the browser (content-visibility,
-// chat.css) and only get their real height when they come near: the page grows after toBelow() and the button would
-// show at the bottom of a long chat. So for a few frames the view is pinned to the bottom again, until the reader scrolls.
+// A freshly opened chat sits at the bottom, but the page can still grow after toBelow() (highlighting, fonts, folding)
+// and the button would show at the bottom of a long chat. So for a few frames the view is pinned to the bottom again, until the reader scrolls.
 const PIN_FRAMES = 8;
 let pinned = false;
 function pin() {

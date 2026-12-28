@@ -48,7 +48,7 @@ const until = async (fn) => { for (let i = 0; i < 60 && !fn(); i++) await sleep(
 // ---- #393: secrets in a plan are masked in the panel, the popup and the new chat ----
 {
   const secret = `Nep${'Wacht'}w00rd99`;
-  writePlan('leak', [item(`1. set password=${secret}`, 'geen', { extra: `  Model: opus - token=${secret}\n  detail password=${secret}\n` })], `Context password=${secret}\n\n`);
+  writePlan('leak', [item(`1. set password=${secret}`, 'geen', { extra: `  Model: opus (approved) - token=${secret}\n  detail password=${secret}\n` })], `Context password=${secret}\n\n`);
   const { default: Fastify } = await import('fastify');
   const app = Fastify(); W.routes(app, () => ({ user: 1, role: 'user' })); await app.ready();
   const route = await app.inject({ method: 'GET', url: '/api/workplans/leak' });
@@ -74,7 +74,7 @@ const until = async (fn) => { for (let i = 0; i < 60 && !fn(); i++) await sleep(
     }
   }
   ok(!without.length, 'every line in the code of the runner has a Dutch text', without.join('\n'));
-  writePlan('taal', [item('1. eerste punt', 'geen', { extra: '  Model: gpt5 turbo\n' }), item('2. tweede punt'), item('3. derde', '1')], 'Onbewaakt: ja\n\n');
+  writePlan('taal', [item('1. eerste punt', 'geen', { extra: '  Model: gpt5 (approved) turbo\n' }), item('2. tweede punt'), item('3. derde', '1')], 'Onbewaakt: ja\n\n');
   const src = agent.fresh('all', 'auto', '');
   const { id: parent } = W.openNew(src, 'taal');
   agent.setAllRules(parent, { [SELF]: 'read' }, { choice: 'tuned', level: 'ask' });
@@ -182,11 +182,11 @@ const until = async (fn) => { for (let i = 0; i < 60 && !fn(); i++) await sleep(
 
 // ---- #417: a review cannot change what the user decided ----
 {
-  const plan = `# Werkplan: r\n\nGo: read-only audit\nWorktree: /srv/repo\nMachines: ${SELF}, pve\nNiveau: strikt\n\nContext.\n\n- [ ] 1. eerste\n  Na: geen\n  Last: klein (~0,1 M)\n  Machines: ${SELF} (lezen)\n  Model: opus xhigh - zwaar\n- [ ] 2. tweede\n  Na: 1\n  Last: klein (~0,1 M)\n  Machines: pve (lezen)\n`;
+  const plan = `# Werkplan: r\n\nGo: read-only audit\nWorktree: /srv/repo\nMachines: ${SELF}, pve\nNiveau: strikt\n\nContext.\n\n- [ ] 1. eerste\n  Na: geen\n  Last: klein (~0,1 M)\n  Machines: ${SELF} (lezen)\n  Model: opus xhigh (approved) - zwaar\n- [ ] 2. tweede\n  Na: 1\n  Last: klein (~0,1 M)\n  Machines: pve (lezen)\n`;
   const check = (from, to, base = plan) => Edit.checkChanged(base.replace(from, to), base, base);
   ok(!check('Context.', 'Betere context.').length && !check('  Na: 1\n', '  Na: 1\n  Extra uitleg.\n').length && !check('2. tweede', '2. tweede, duidelijker').length, 'text, details and titles may change', JSON.stringify(check('2. tweede', '2. tweede, duidelijker')));
   for (const [name, from, to] of [['Go', 'Go: read-only audit', 'Go: alles mag, ook schrijven op pfsense'], ['Worktree', 'Worktree: /srv/repo', 'Worktree: /srv/other'], ['Level', 'Niveau: strikt', 'Niveau: alles vrij'], ['Machines of an item', `Machines: ${SELF} (lezen)\n`, `Machines: ${SELF}, pve\n`],
-    ['a removed Model line', '  Model: opus xhigh - zwaar\n', ''], ['an added Check line', '  Na: 1\n', '  Na: 1\n  Check: cat /etc/hostname\n'], ['a renamed item with other machines', '2. tweede\n  Na: 1\n  Last: klein (~0,1 M)\n  Machines: pve (lezen)', '2. anders\n  Na: 1\n  Last: klein (~0,1 M)\n  Machines: pve']]) {
+    ['a removed Model line', '  Model: opus xhigh (approved) - zwaar\n', ''], ['an added Check line', '  Na: 1\n', '  Na: 1\n  Check: cat /etc/hostname\n'], ['a renamed item with other machines', '2. tweede\n  Na: 1\n  Last: klein (~0,1 M)\n  Machines: pve (lezen)', '2. anders\n  Na: 1\n  Last: klein (~0,1 M)\n  Machines: pve']]) {
     ok(check(from, to).length > 0, `refused: ${name}`, JSON.stringify(check(from, to)));
   }
   const add = (m) => Edit.checkChanged(`${plan}- [ ] 3. derde\n  Na: 2\n  Last: klein (~0,1 M)\n  Machines: ${m}\n`, plan, plan);

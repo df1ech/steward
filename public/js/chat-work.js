@@ -8,13 +8,14 @@ import { settleTools } from './chat-tools.js';
 import { register } from './commands.js';
 import { collapseTurns } from './collapse-pref.js';
 import { make, renderTeams } from './chat-team.js';
+import { EDIT_TOOLS } from './shared-values.js';
 
 const WORK_ROLES = new Set(['action', 'result', 'thinking', 'subagent']);
 const PHONE = '(max-width: 800px)';
 const TICK_MS = 1000;
 const FAIL_MAX = 60;
 const KINDS = [
-  ['edit', ['Edit', 'MultiEdit', 'Write', 'NotebookEdit']], ['command', ['Bash']], ['read', ['Read']],
+  ['edit', EDIT_TOOLS], ['command', ['Bash']], ['read', ['Read']],
   ['search', ['Grep', 'Glob', 'WebSearch', 'WebFetch']], ['subagent', ['Agent', 'Task']],
 ];
 const COUNT_TEXT = {

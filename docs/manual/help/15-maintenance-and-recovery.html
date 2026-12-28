@@ -2,8 +2,9 @@
 <h2 id="the-steward-command"><span class="num">15.1</span> The steward command</h2>
 <p>Use the command <code>steward</code> on the Steward machine, as root. It works also when nobody can sign in. The application code behind it runs as the user <code>steward</code>, not as root. Without a command, it shows a list of all commands.</p>
 <h3 id="users-and-access">Users and access</h3>
-<div class="table c2"><table><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td class="key"><code>steward status</code></td><td>Shows whether MFA is on, all users with their passkeys, open enrolments, the number of sessions, the last backup and the queue</td></tr><tr><td class="key"><code>steward user list</code></td><td>Lists the users with role, state, passkeys and sessions</td></tr><tr><td class="key"><code>steward user add bob</code></td><td>Adds a user and asks for the password. Add <code>--admin</code> for an administrator</td></tr><tr><td class="key"><code>steward user passwd bob</code></td><td>Sets a new password and signs the user out everywhere</td></tr><tr><td class="key"><code>steward user disable bob</code></td><td>Blocks a user and signs them out</td></tr><tr><td class="key"><code>steward user enable bob</code></td><td>Allows the user again</td></tr><tr><td class="key"><code>steward user role bob admin</code></td><td>Changes the role to <code>admin</code> or <code>user</code>, and signs the user out</td></tr><tr><td><code>steward user passkey-enroll bob 30</code></td><td>Lets bob make a passkey after typing the password, for 30 minutes. Default 15, at least 1 and at most 60</td></tr><tr><td class="key"><code>steward passkey-enroll</code></td><td>The same. You can leave out the name if there is only one user</td></tr><tr><td class="key"><code>steward sessions-clear</code></td><td>Signs everybody out</td></tr></tbody></table></div>
-<p>A name has at most 32 characters: <code>a</code>–<code>z</code>, digits, dot, dash and underscore, and it starts with a letter or digit. A password has at least 8 characters. Steward refuses to disable the last active administrator.</p>
+<div class="table c2"><table><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td class="key"><code>steward status</code></td><td>Shows whether MFA is on, all users with their passkeys, open enrolments, the number of sessions, the last backup and the queue</td></tr><tr><td class="key"><code>steward user list</code></td><td>Lists the users with role, state, passkeys and sessions</td></tr><tr><td class="key"><code>steward user add bob</code></td><td>Adds a user and asks for the password. Add <code>--admin</code> for an administrator</td></tr><tr><td class="key"><code>steward user passwd bob</code></td><td>Sets a new password and signs the user out everywhere</td></tr><tr><td class="key"><code>steward user disable bob</code></td><td>Blocks a user, signs them out and stops their running work; it says how much</td></tr><tr><td class="key"><code>steward user enable bob</code></td><td>Allows the user again</td></tr><tr><td class="key"><code>steward user role bob admin</code></td><td>Changes the role to <code>admin</code> or <code>user</code>, and signs the user out</td></tr><tr><td><code>steward user passkey-enroll bob 30</code></td><td>Lets bob make a passkey after typing the password, for 30 minutes. Default 15, at least 1 and at most 60</td></tr><tr><td class="key"><code>steward passkey-enroll</code></td><td>The same. You can leave out the name if there is only one user</td></tr><tr><td class="key"><code>steward sessions-clear</code></td><td>Signs everybody out</td></tr></tbody></table></div>
+<p>A command with an unknown word or option does nothing and names it.</p>
+<p>A name has at most 32 characters: <code>a</code>–<code>z</code>, digits, dot, dash and underscore, and it starts with a letter or digit. A password has at least 8 characters by default. Steward refuses to disable the last active administrator.</p>
 <p>In a script, you can send the password through standard input. It is then not asked twice.</p>
 <h3 id="recovery">Recovery</h3>
 <div class="table c2"><table><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td class="key"><code>steward recover password alice</code></td><td>Sets the password. The account becomes an enabled administrator, and is made if it does not exist</td></tr><tr><td><code>steward recover passkeys-clear alice</code></td><td>Removes all passkeys and sessions of alice. Without a name: of everybody</td></tr><tr><td class="key"><code>steward recover mfa-off</code></td><td>Turns off the second step of the sign-in. Only the password is then needed</td></tr><tr><td class="key"><code>steward recover mfa-on</code></td><td>Turns it on again and signs everybody out</td></tr></tbody></table></div>
@@ -17,7 +18,7 @@
 <h2 id="restart-calmly"><span class="num">15.2</span> Restart calmly</h2>
 <p>A restart ends every running answer. Therefore, use the command that waits until it is quiet:</p>
 <pre><code class="lang-bash">steward restart</code></pre>
-<p>It works in the background. As soon as no chat and no work plan item is busy, Steward restarts. It waits at most 30 minutes; after that, there is no restart.</p>
+<p>It works in the background. As soon as no chat and no work plan item is busy, Steward restarts. The command waits at most 30 minutes; after that, there is no restart. After a delivery, the <a class="ref" href="#with-the-delivery-helper">delivery helper</a> waits up to 12 hours, and the <a class="ref" href="/help/status-and-usage">status page</a> reports the version that is waiting. A background task counts as busy too.</p>
 <div class="table c2"><table><thead><tr><th>Option</th><th>What it does</th></tr></thead><tbody><tr><td class="key"><code>--show</code></td><td>Only shows what is holding back a restart now</td></tr><tr><td class="key"><code>--max 1h</code></td><td>Waits at most this long. Examples: <code>90s</code>, <code>30m</code>, <code>1h</code></td></tr><tr><td class="key"><code>--force</code></td><td>Restarts after 10 seconds, without waiting</td></tr><tr><td class="key"><code>--calm --force</code></td><td>Waits first, but restarts anyway when the time is up</td></tr><tr><td class="key"><code>--except &lt;chat-id&gt;</code></td><td>Does not wait for this chat. In a chat, Steward fills this in itself</td></tr><tr><td class="key"><code>--help</code></td><td>Shows the options</td></tr></tbody></table></div>
 <p>To follow what happens:</p>
 <pre><code class="lang-bash">journalctl -u steward-herstart-rustig -f</code></pre>
@@ -44,7 +45,7 @@
 <p>If the new version does not answer within about half a minute, or if you stop the installer halfway, <strong>the previous version comes back by itself, with its database</strong>. The program that failed is then in <code>/opt/steward/app.failed</code>, and the reason is in the last lines on the screen and in <code>/var/log/steward-install.log</code>. The commands and service files are not put back.</p>
 <p>The installer refuses a version that is older than the installed one.</p>
 <h3 id="with-the-delivery-helper">With the delivery helper</h3>
-<p>The helper <code>steward-lever</code> checks a new version, makes a backup, replaces the files and restarts calmly.</p>
+<p>The helper <code>steward-lever</code> checks a new version, makes a backup, replaces the files and restarts calmly. That restart waits up to 12 hours.</p>
 <ol>
 <li><p>Put the new version in the delivery folder. The files must belong to the user <code>steward</code>. Leave out the folders <code>node_modules</code> and <code>.git</code>. The delivery folder must contain nothing else.</p>
 <pre><code class="lang-bash">install -d -o steward -g steward /var/lib/steward/lever
@@ -59,9 +60,9 @@ chown -R steward:steward /var/lib/steward/lever</code></pre>
 </li>
 </ol>
 <p>The helper refuses the delivery when a check fails, and says why:</p>
-<div class="table c2"><table><thead><tr><th>Check</th><th>What to do</th></tr></thead><tbody><tr><td>The version must be higher than the running one</td><td>Check that you copied the right version</td></tr><tr><td>The list of libraries must be the same</td><td>Update <a class="ref" href="#with-the-installer">with the installer</a> or <a class="ref" href="#by-hand">by hand</a></td></tr><tr><td>Only ordinary files, at most 100 MB, no git data</td><td>Remove links, <code>node_modules</code> and <code>.git</code></td></tr><tr><td>The program files must be free of syntax errors, and complete</td><td>Copy the release again</td></tr><tr><td>The automatic tests must have run on exactly these files</td><td>For a release that you trust, make the file below. It counts for one delivery</td></tr></tbody></table></div>
+<div class="table c2"><table><thead><tr><th>Check</th><th>What to do</th></tr></thead><tbody><tr><td>The version must be higher than the running one</td><td>Check that you copied the right version</td></tr><tr><td>The list of libraries must be the same</td><td>Update <a class="ref" href="#with-the-installer">with the installer</a> or <a class="ref" href="#by-hand">by hand</a></td></tr><tr><td>Only ordinary files, at most 100 MB, no git data</td><td>Remove links, <code>node_modules</code> and <code>.git</code></td></tr><tr><td>Nothing that makes npm run a program</td><td>Remove <code>.npmrc</code>, <code>npm-shrinkwrap.json</code> and <code>binding.gyp</code>, and the install and prepare scripts in <code>package.json</code></td></tr><tr><td>The program files and the browser files must be free of syntax errors, and complete</td><td>Copy the release again</td></tr><tr><td>The automatic tests must have run on exactly these files</td><td>For a release that you trust, make the file below. It counts for one delivery</td></tr></tbody></table></div>
 <pre><code class="lang-bash">touch /var/lib/steward/lever.nogate</code></pre>
-<p>Before the change, the helper saves the running program and the database in <code>/var/backups/steward-lever/voor-&lt;version&gt;/</code>. It keeps the last 5. Its log is <code>/var/log/steward-lever.log</code>.</p>
+<p>Before the change, the helper saves the running program and the database in <code>/var/backups/steward-lever/voor-&lt;version&gt;/</code>. It keeps the last 5. If the folder <code>backups/steward/app</code> exists in the home folder of the user <code>steward</code>, the helper also refreshes that copy of the program; the copy before it stays as <code>app.previous</code>. Its log is <code>/var/log/steward-lever.log</code>.</p>
 <h3 id="back-to-the-previous-version">Back to the previous version</h3>
 <p>After a delivery with the helper:</p>
 <pre><code class="lang-bash">steward-lever --rollback</code></pre>
@@ -103,7 +104,7 @@ systemctl start steward</code></pre>
 <pre><code class="lang-bash">su - steward
 ~/.local/bin/claude update
 exit</code></pre>
-<p>Then open <strong>Status</strong>. The line <strong>Claude CLI</strong> says that the new version is not tested yet. Choose <strong>Run the CLI smoke test</strong>: Steward starts Claude Code once and checks that it asks for permission as it should. See <a class="ref" href="/help/status-and-usage#claude-cli-version-and-smoke-test">Claude CLI version and smoke test</a>.</p>
+<p>Then open <strong>Status</strong>. The line <strong>Claude CLI</strong> says that the new version is not tested yet. Choose <strong>Run the CLI smoke test</strong>: Steward starts Claude Code twice and checks that it asks for permission as it should. See <a class="ref" href="/help/status-and-usage#claude-cli-version-and-smoke-test">Claude CLI version and smoke test</a>.</p>
 <p>With two settings you make this stricter:</p>
 <pre><code class="lang-toml">[claude_cli]
 guard = &quot;block&quot;</code></pre>
@@ -156,7 +157,7 @@ install -o steward -g steward -m 600 &quot;$d/steward.db&quot; /var/lib/steward/
 <h3 id="the-state-file-of-claude-code">The state file of Claude Code</h3>
 <p>Claude Code keeps its own state in the file <code>.claude.json</code>. Steward makes a copy of it every 6 hours: the 10 newest and one per day for 14 days, in <code>/var/lib/steward/back-ups/claude-json</code>. If the file is damaged, the status page shows an error with the button <strong>Restore last good copy</strong>.</p>
 <h2 id="certificate"><span class="num">15.6</span> Certificate</h2>
-<p>The line <strong>Certificate</strong> on the page <strong>Status</strong> shows how long the certificate is valid. It becomes a warning at 7 days and an error at 1 day.</p>
+<p>The line <strong>Certificate</strong> on the page <strong>Status</strong> shows how long the certificate is valid. By default it becomes a warning at 7 days and an error at 1 day.</p>
 <p>To look at the certificate in <code>/etc/steward/tls</code>, or to put a new one in place, use the command <code>steward-cert</code>:</p>
 <pre><code class="lang-bash">steward-cert check steward.example.lan
 steward-cert install steward.example.lan /path/to/fullchain.pem /path/to/privkey.pem</code></pre>
@@ -178,7 +179,7 @@ steward-cert install steward.example.lan /path/to/fullchain.pem /path/to/privkey
 </ol>
 <p>If the user has another device with a working passkey, they can remove the lost one themselves in <a class="ref" href="/help/settings#passkeys">Settings</a>.</p>
 <h3 id="too-many-failed-attempts">Too many failed attempts</h3>
-<p>After 5 failed attempts from one address, that address has to wait 15 minutes. Wait, or sign in from another address. A restart is not needed.</p>
+<p>By default, after 5 failed attempts from one address, that address has to wait 15 minutes. Wait, or sign in from another address. A restart is not needed.</p>
 <h3 id="nobody-can-sign-in">Nobody can sign in</h3>
 <ol>
 <li>Check that the service runs: <code>systemctl status steward</code>.</li>
@@ -208,7 +209,7 @@ journalctl -u steward -p warning --since today</code></pre>
 <pre><code class="lang-bash">sudo ./install.sh --uninstall --purge</code></pre>
 <aside class="box warning"><p class="box-title">Warning</p><p><code>--purge</code> also removes <code>/etc/steward</code>, <code>/var/lib/steward</code>, <code>/home/steward</code> and the copies of the delivery helper in <code>/var/backups/steward-lever</code>: all chats, users, backups on this machine, SSH keys and the sign-in to Claude. There is no way back. Copy what you want to keep first.</p>
 </aside>
-<p>The Debian packages and the logs in <code>/var/log</code> stay in both cases. Add <code>--dry-run</code> to see what would happen. If you used a local certificate authority, also remove its certificate from your devices.</p>
+<p>The system packages and the logs in <code>/var/log</code> stay in both cases. Add <code>--dry-run</code> to see what would happen. If you used a local certificate authority, also remove its certificate from your devices.</p>
 <h3 id="installed-by-hand">Installed by hand</h3>
 <p>Stop the services, and remove the service files, the sudoers file and the commands:</p>
 <pre><code class="lang-bash">systemctl disable --now steward claude-ttyd claude-tmux steward-machines.timer steward-cert.timer
@@ -222,7 +223,7 @@ systemctl daemon-reload</code></pre>
 <p>In both cases, also remove the public SSH keys of Steward from the machines that it could reach.</p>
 <h2 id="security-upkeep"><span class="num">15.10</span> Security upkeep</h2>
 <p>Do these checks regularly:</p>
-<div class="table c2"><table><thead><tr><th>How often</th><th>What</th></tr></thead><tbody><tr><td>Every week</td><td>Look at the page <strong>Status</strong>, and solve warnings</td></tr><tr><td>Every month</td><td>Install the updates of Debian and of Node.js. Look at <strong>History</strong> for failed sign-ins and refused actions</td></tr><tr><td>Every month</td><td>Check <strong>Users</strong>, <strong>Passkeys</strong> and <strong>Login sessions</strong>, and remove what is no longer needed</td></tr><tr><td>Every three months</td><td>Test a restore on a separate machine</td></tr><tr><td>When someone leaves</td><td><code>steward user disable bob</code>, and remove their API keys</td></tr></tbody></table></div>
+<div class="table c2"><table><thead><tr><th>How often</th><th>What</th></tr></thead><tbody><tr><td>Every week</td><td>Look at the page <strong>Status</strong>, and solve warnings</td></tr><tr><td>Every month</td><td>Install the updates of your distribution and of Node.js. Look at <strong>History</strong> for failed sign-ins and refused actions</td></tr><tr><td>Every month</td><td>Check <strong>Users</strong>, <strong>Passkeys</strong> and <strong>Login sessions</strong>, and remove what is no longer needed</td></tr><tr><td>Every three months</td><td>Test a restore on a separate machine</td></tr><tr><td>When someone leaves</td><td><code>steward user disable bob</code>, and remove their API keys</td></tr></tbody></table></div>
 <p>A few lines on the status page guard the installation itself:</p>
 <ul>
 <li><p><strong>Trust anchors</strong> gives an error when the user <code>steward</code> can change the program, the configuration or a helper. A chat could then change its own rules. Give the files back to root: <code>chown -R root:root /opt/steward/app</code>.</p>
@@ -238,7 +239,7 @@ enabled = true</code></pre>
 <h3 id="take-away-access-at-once">Take away access at once</h3>
 <p>If you think that somebody else is using an account:</p>
 <ol>
-<li><code>steward user disable bob</code> ends all sessions of that user and blocks the account.</li>
+<li><code>steward user disable bob</code> ends all sessions of that user, blocks the account and stops the running work of that user.</li>
 <li>If you do not know which account it is, use <code>steward sessions-clear</code>, and set new passwords.</li>
 <li>To stop everything, including running chats: <code>systemctl stop steward</code>.</li>
 <li>Then look at <strong>History</strong>, replace the API keys, and replace the SSH keys on your machines if needed.</li>

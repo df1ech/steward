@@ -1,10 +1,13 @@
 #!/bin/sh
-# Runs on the Proxmox host (the target with fallback.kind = "proxmox-snapshot") via `ssh <host> sh -s <id> <name> < this-script`.
+# Runs on the Proxmox host (the target with fallback.kind = "proxmox-snapshot") via
+# `ssh <host> sh -s <id> <name> [<keep> [<max-percent>]] < this-script` (fallback.snapshots_keep and fallback.storage_max_percent).
 # Makes snapshot <name> (steward-YYYYMMDD-HHMMSS-xxxx) of guest <id>, but only if the storage supports snapshots and is not full.
-# Keeps at most 3 steward-*-snapshots per guest (the oldest go first, after the new one exists). Output: the last line is
+# Keeps at most <keep> steward-*-snapshots per guest (the oldest go first, after the new one exists). Output: the last line is
 # OK/NONE/ERROR; before it REMOVED or WARNING per old snapshot.
-id=$1; name=$2; MAXFULL=85; MAX=3
+id=$1; name=$2; MAX=${3:-3}; MAXFULL=${4:-85}
 case $id in ''|*[!0-9]*) echo "ERROR invalid guest number"; exit 2;; esac
+case $MAX in *[!0-9]*|0*) echo "ERROR invalid number of snapshots to keep"; exit 2;; esac
+case $MAXFULL in *[!0-9]*|0*) echo "ERROR invalid storage limit"; exit 2;; esac
 # The whole string is checked (a case glob on the start alone let `steward-1;rm` through to the shell commands below).
 case $name in *[!A-Za-z0-9_-]*) echo "ERROR invalid name"; exit 2;; esac
 case $name in steward-[0-9]*) ;; *) echo "ERROR invalid name"; exit 2;; esac

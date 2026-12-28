@@ -44,9 +44,9 @@ for (const text of ['Controleer de logs, niets wijzigen', 'Lees de config. Wijzi
 }
 ok(family(choose('Controleer de logs, niets wijzigen', 'medium').model) === 'sonnet' && choose('Check the logs', 'small').effort === 'low', '#680 the load line still counts');
 
-const forced = choose('Zoek iets\n  Effort: max - deep');
+const forced = choose('Zoek iets\n  Effort: max (approved) - deep');
 ok(family(forced.model) === 'opus' && forced.effort === 'max' && forced.forced, 'max alone still means Opus', JSON.stringify(forced));
-ok(choose('x\nModel: haiku max').effort === 'max', 'a lighter model can be named with max');
+ok(choose('x\nModel: haiku max (approved)').effort === 'max', 'a lighter model can be named with max');
 ok(withoutOpus({ model: 'claude-opus-5-6', effort: 'xhigh', why: 'x' }).effort === 'xhigh', 'week ahead: Sonnet keeps xhigh');
 
 const chain = new Map([['a', { replacedBy: 'b' }], ['b', { replacedBy: 'c' }], ['c', {}]]);

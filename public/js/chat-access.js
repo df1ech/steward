@@ -4,6 +4,7 @@ import { t, tv, loc } from './language.js';
 import { $, $field, DEFAULT_LEVEL, PANEL, errorText, hourMin, k, noButtonFocus, onlyMouse, seenList, showError, st } from './chat-core.js';
 import { planWarning } from './chat-permission.js';
 import { site } from './site.js';
+import { EFFORT_NAMES } from './shared-values.js';
 
 // Access popup at "▶ Start work plan" and after WERKPLAN-START (rules per machine before the start).
 const STATES = ['ask', 'read', 'free'];
@@ -55,8 +56,8 @@ function showLimitPlan(l) {
   if (l.warning) share.unshift(t('⚠ Probably not enough left: points may hit the limit halfway.'));
   el.textContent = share.join(' ');
 }
-// Model and effort per open item (#307): default = the plan's Model/Effort line, otherwise auto ('' = auto).
-const EFFORT_LEVELS = [['low', 'low'], ['medium', 'medium'], ['high', 'high'], ['xhigh', 'extra high'], ['max', 'maximum']];
+// Model and effort per open item (#307): default = the plan's approved Model/Effort line, otherwise auto ('' = auto). A
+// line that is not approved (#923) is only shown as text.
 const option = (value, text, chosen) => Object.assign(document.createElement('option'), { value, textContent: text, selected: value === chosen });
 // The model of the plan stays visible (and is what is sent) also when the list of models did not come in (#598).
 const unlisted = (now) => (!now || site.models.some((m) => m.selectable && m.id === now) ? [] : [option(now, now, now)]);
@@ -68,33 +69,71 @@ function modelSelect(p, now, set) {
 }
 function effortSelect(p, now, set) {
   const sel = document.createElement('select'); sel.setAttribute('aria-label', t('Effort for item {p}', { p: p.number })); sel.dataset.item = String(p.number); sel.dataset.kind = 'effort';
-  sel.append(option('', t('auto'), now), ...EFFORT_LEVELS.map(([v, text]) => option(v, t(text), now)));
+  sel.append(option('', t('auto'), now), ...Object.entries(EFFORT_NAMES).map(([v, text]) => option(v, t(text), now)));
   sel.addEventListener('change', () => set(sel.value));
   return sel;
+}
+// The third column (#1034): what auto chooses, computed by the server with the same function as the runner. The rules are
+// not repeated here; a changed list asks the server what would then run.
+const choiceName = (k) => [k.label, k.effort && effortName(k.effort)].filter(Boolean).join(' · ');
+// The reasons come from the server in English; fixed ones are translated, also with a remark behind them. Those that
+// lib/auto.js puts together are listed here, so that their translation has a key in the code.
+const COMPOSED_REASONS = ['load line: small', 'load line: medium', 'load line: large', '(week ahead of schedule: Sonnet instead of Opus)'];
+void COMPOSED_REASONS; // only there for the translation keys
+const whyText = (why) => String(why || '').split(/ (?=\(week ahead)/).map((part) => t(part)).join(' ');
+function choiceCells(p, choice) {
+  const cell = Object.assign(document.createElement('div'), { className: 'access-auto' });
+  const runs = Object.assign(document.createElement('small'), { className: 'access-runs hidden' });
+  runs.setAttribute('role', 'status');
+  cell.append(Object.assign(document.createElement('span'), { className: 'access-auto-label', textContent: `${t('Auto chooses')}: ` }),
+    Object.assign(document.createElement('strong'), { textContent: p.auto ? choiceName(p.auto) : t('unknown') }),
+    Object.assign(document.createElement('small'), { textContent: whyText(p.auto?.why) }));
+  let asked = 0;
+  const show = (text) => { runs.textContent = text; runs.classList.toggle('hidden', !text); };
+  const update = async () => {
+    const mine = ++asked, own = !!(choice.model || choice.effort);
+    cell.classList.toggle('muted', own);
+    if (!own) return show('');
+    let k = `${choice.model}|${choice.effort}` === choice.was ? p.planned : null;
+    if (!k) {
+      show(`${t('Will run')}: …`);
+      try { k = (await api('POST', `/api/workplans/${encodeURIComponent(access.name)}/preview`, { item: p.number, model: choice.model, effort: choice.effort })).runs; } catch { k = null; }
+    }
+    if (mine === asked) show(`${t('Will run')}: ${k?.label ? choiceName(k) : t('unknown')}`);
+  };
+  return { cell, runs, update };
 }
 const TITLE_CHARS = 90;
 function shortTitle(text) {
   const line = String(text || '').split('\n')[0].replace(/^\s*\d+[.)]\s+/, '');
   return line.length <= TITLE_CHARS ? line : `${line.slice(0, TITLE_CHARS).replace(/\s+\S*$/, '')}…`;
 }
+const modelName = (id) => site.models.find((m) => m.id === id)?.label || id;
+const effortName = (e) => t(EFFORT_NAMES[e] || e);
+function proposalText(f) {
+  const what = [f.model ? modelName(f.model) : t('auto'), f.effort && effortName(f.effort)].filter(Boolean).join(' · ');
+  return `💡 ${t('proposal: {m}', { m: what })}${f.why ? ` – ${f.why}` : ''} (${t('Not approved: this item runs on auto')})`;
+}
 function showModels(points) {
   const open = points.map((p, i) => ({ ...p, number: i + 1 })).filter((p) => !p.ready);
   access.models = new Map(open.map((p) => { const model = p.force?.model || '', effort = p.force?.effort || ''; return [p.number, { model, effort, was: `${model}|${effort}` }]; }));
   const box = /** @type {HTMLDetailsElement} */ ($('access-models'));
   box.classList.toggle('hidden', !open.length);
-  box.open = open.some((p) => p.force || p.forceWarnings?.length);
-  $('access-model-rows').replaceChildren(...open.map((p) => {
+  box.open = open.some((p) => p.force || p.proposal || p.forceWarnings?.length);
+  const head = Object.assign(document.createElement('div'), { className: 'access-model-head' });
+  head.setAttribute('aria-hidden', 'true'); // every list and cell names itself
+  head.append(...['Auto chooses', 'Model', 'Effort'].map((x) => Object.assign(document.createElement('span'), { textContent: t(x) })));
+  const note = Object.assign(document.createElement('p'), { className: 'sub access-preview-note', textContent: t('Auto is a preview: a usage limit or a failed attempt during the run can still change it.') });
+  $('access-model-rows').replaceChildren(note, head, ...open.map((p) => {
     const r = document.createElement('div'); r.className = 'access-model-row'; r.dataset.item = String(p.number);
     const choice = access.models.get(p.number);
     const name = Object.assign(document.createElement('div'), { className: 'name', textContent: `${t('Item {p}', { p: p.number })}: ${shortTitle(p.text)}` });
-    // Auto with only a high effort does not stay a light model (lib/auto.js, forcedChoice): say so next to the choice (#598).
-    const raised = Object.assign(document.createElement('small'), { className: 'access-raised', textContent: t('With this effort, auto takes at least Opus.') });
-    const hint = () => raised.classList.toggle('hidden', !(!choice.model && ['xhigh', 'max'].includes(choice.effort)));
-    hint();
-    r.append(name, modelSelect(p, choice.model, (v) => { choice.model = v; hint(); }), effortSelect(p, choice.effort, (v) => { choice.effort = v; hint(); }));
+    const { cell, runs, update } = choiceCells(p, choice);
+    r.append(name, cell, modelSelect(p, choice.model, (v) => { choice.model = v; update(); }), effortSelect(p, choice.effort, (v) => { choice.effort = v; update(); }), runs);
     if (p.force?.why) r.append(Object.assign(document.createElement('small'), { textContent: t('plan: {m}', { m: p.force.why }) }));
+    if (p.proposal) r.append(Object.assign(document.createElement('small'), { className: 'access-proposal', textContent: proposalText(p.proposal) }));
     for (const w of p.forceWarnings || []) r.append(Object.assign(document.createElement('small'), { className: 'warning', textContent: `⚠ ${tv(w)}` }));
-    r.append(raised);
+    update();
     return r;
   }));
 }

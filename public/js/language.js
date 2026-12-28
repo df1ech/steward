@@ -41,6 +41,13 @@ const filled = (text, values) => (values ? text.replace(/\{(\w+)\}/g, (all, k) =
 const dutch = (text) => (Object.hasOwn(NL, text) ? NL[text] : text);
 export const t = (text, values) => filled(current === 'nl' ? dutch(text) : text, values);
 
+// A text of the server with one number from its configuration ("Try again in 15 minutes."): the dictionary has it with {n}.
+export function tNumber(text) {
+  const n = /\d+/.exec(text)?.[0];
+  const key = n ? text.replace(n, '{n}') : text;
+  return Object.hasOwn(NL, text) || !Object.hasOwn(NL, key) ? t(text) : t(key, { n });
+}
+
 // t() in a fixed language (independent of the interface), e.g. for the "Voer uit" prompt.
 export const tIn = (lang, text, values) => filled(lang === 'nl' ? dutch(text) : text, values);
 // translate server text { s, w } (lib/text.js); values may themselves be { s, w }. fmt: { sleutel: fn } for

@@ -13,6 +13,8 @@
 //   UNI    → answers with a raw U+2028 and U+2029 inside the text
 //   SUB <dir> → starts a sub-agent that writes <dir>/sub.txt and edits <dir>/sub.ipynb, then answers
 //   NOTHING → ends the turn without an answer
+//   SKILL <name> <chars> → loads a skill of that length as on 2.1.357: a call, a short result and the text as a message of its own;
+//     0 = the text is still in the context, -1 = the call is refused
 //   BEHIND → the CLI is in a turn of its own when the message comes in: the message waits behind it
 //   HANG KEEPSTEER → like HANG, but a steered message is not taken in: it waits for a turn of its own
 //   HANG TASKDONE → like HANG, and the notification of a finished task waits for a turn of its own
@@ -109,10 +111,23 @@ function control(msg) {
   out({ type: 'control_response', response: { subtype: 'error', request_id: msg.request_id, error: `unknown task ${msg.request?.task_id}` } });
 }
 
+let skillCalls = 0;
+function loadSkill(name, chars) {
+  const id = `skill${++skillCalls}`;
+  const user = (block, more = {}) => out({ type: 'user', message: { role: 'user', content: [block] }, parent_tool_use_id: null, ...more });
+  say([{ type: 'tool_use', id, name: 'Skill', input: { skill: name } }]);
+  user({ type: 'tool_result', tool_use_id: id, content: chars < 0 ? 'refused' : `Launching skill: ${name}`, is_error: chars < 0 });
+  if (chars >= 0) user({ type: 'text', text: chars ? 'x'.repeat(chars) : `Skill /${name} is already loaded above; instructions unchanged.` }, { isSynthetic: true });
+  finish('loaded');
+  user({ type: 'text', text: 'y'.repeat(90_000) }, { isSynthetic: true }); // something else that is no skill
+}
+
 // Messages that do more than answer at once. → true when the text asked for one of them.
 function special(text, uuid) {
   if (/SLOW/.test(text)) { setTimeout(() => finish(`ANSWER:${text}`), Number(process.env.FAKE_SLOW_MS || 1500)); return true; }
   if (/BROKEN/.test(text)) { say([null]); return true; }
+  const skill = /^SKILL (\S+) (-?\d+)$/.exec(text);
+  if (skill) { loadSkill(skill[1], Number(skill[2])); return true; }
   if (/NOTHING/.test(text)) { pending = null; out({ type: 'result', subtype: 'success', result: '' }); life('completed', uuid); return true; }
   const plan = /PLAN ([\w.-]+)/.exec(text);
   if (plan) { finish(`Ready.\nWORKPLAN: ${plan[1]}`); return true; }

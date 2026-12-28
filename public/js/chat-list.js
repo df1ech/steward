@@ -3,7 +3,7 @@ import { setDot } from './status-dot.js';
 import { ownStatus, summaryOf } from './sidebar-marks.js';
 import { api } from './api.js';
 import { t } from './language.js';
-import { LOCAL } from './menu.js';
+import { LOCAL } from './shared-values.js';
 import { latest } from './util.js';
 import { $, $field, act, button, paragraph, st, titleOf } from './chat-core.js';
 
@@ -146,6 +146,18 @@ export function statusChanged(d) {
   return true;
 }
 
+// A tasks event of any chat, also one that is not open (#1029): its own dot changes at once, the summary mark of its
+// main chat with the reload.
+export function tasksChanged(d) {
+  const g = st.conversations?.find((x) => x.id === d.conversation);
+  const running = (d.tasks || []).filter((x) => x.status === 'busy').length;
+  if (!g || (g.tasks || 0) === running) return;
+  g.tasks = running;
+  const dot = $('conversations').querySelector(`[data-id="${d.conversation}"] .dot`);
+  if (dot) setDot(dot, ownStatus(g), g.tasks);
+  reloadListSoon();
+}
+
 const subKind = (g) => (g.fork_type != null ? 'sub-fork' : g.plan_point != null ? 'sub-workplan' : 'sub-handoff');
 const rowClass = (g, sub) => 'conversation' + (sub ? ` sub-conversation ${subKind(g)}` : '') + (g.id === st.conversation ? ' active' : '') + (g.model_choice === LOCAL ? ' qwen' : '');
 
@@ -154,7 +166,7 @@ function appendRow(nav, g, sub, { children, activeSub }) {
   const row = document.createElement('div');
   row.className = rowClass(g, sub);
   row.dataset.id = g.id;
-  const dot = document.createElement('span'); setDot(dot, ownStatus(g));
+  const dot = document.createElement('span'); setDot(dot, ownStatus(g), g.tasks);
   const name = document.createElement('span'); name.className = 'name'; name.textContent = (g.fixed ? '📌 ' : '') + (g.fork_type != null ? '🔀 ' : '') + titleOf(g.title);
   name.title = titleOf(g.title); // a cut-off name can still be read (#476)
   const kids = children.get(g.id) || [];

@@ -1,6 +1,6 @@
 # Installation
 
-This chapter takes you from an empty Debian or Ubuntu machine to the first sign-in, and then shows how to add the optional parts. An installer does most of the work; you can also do every step by hand. The chapter is meant for the administrator: you need root access and some experience with the command line. Ordinary users only need [Install Steward on your devices](13-installation.md#install-steward-on-your-devices).
+This chapter takes you from an empty Linux machine to the first sign-in, and then shows how to add the optional parts. An installer does most of the work; you can also do every step by hand. You can run Steward on the computer you sit at, without a server, a domain name or a certificate: see [On one computer](13-installation.md#on-one-computer). The chapter is meant for the administrator: you need root access and some experience with the command line. Ordinary users only need [Install Steward on your devices](13-installation.md#install-steward-on-your-devices).
 
 ## Overview
 
@@ -17,25 +17,82 @@ This chapter takes you from an empty Debian or Ubuntu machine to the first sign-
 
 | What | Details |
 |---|---|
-| Machine | A physical machine, virtual machine or container with Linux and systemd. The installer needs Debian 12 or newer, or Ubuntu 22.04 or newer, on an `x86_64` or `aarch64` processor |
+| Machine | A physical machine, virtual machine or container with Linux and systemd. `x86_64` or `aarch64`. The installer works on the Debian, Red Hat, Arch and openSUSE families: see [Supported distributions](13-installation.md#supported-distributions) |
 | Memory and disk | 2 GB of memory or more is advised, and the installer needs 1.5 GB of free space in `/opt`. Every active chat runs its own Claude Code process, so plan several gigabytes if you use work plans with parallel items |
 | Claude | A Claude subscription or an API key of your own. You sign in once, for the user `steward` |
-| Host name | A fixed name, for example `steward.example.lan`. An IP address is not enough, because passkeys need a name |
-| Certificate | A TLS certificate for that name that your browsers trust. The installer can make one |
-| Internet | The installation downloads from the Debian or Ubuntu servers, nodejs.org, registry.npmjs.org, claude.ai and, for the terminal, github.com |
+| Host name | Only to use Steward from other devices too: a fixed name, for example `steward.example.lan`. An IP address is not enough, because passkeys need a name |
+| Certificate | Only to use Steward from other devices too: a TLS certificate for that name that your browsers trust. The installer can make one |
+| Internet | The installation downloads from the servers of your distribution, nodejs.org, registry.npmjs.org, claude.ai and, for the terminal, github.com |
 | Browser | A current browser that supports passkeys |
 
 Steward also needs Node.js 24 or newer, Claude Code and some packages. The installer adds what is missing.
 
 > **Note:** Steward does not contain Claude Code or access to Claude. It starts the program of Anthropic with your own sign-in, under your own agreement with Anthropic. Everybody who uses this Steward works through that one sign-in, and a subscription is meant for the person who bought it. With other people on the same Steward, use an API key and check Anthropic's [terms for Claude Code](https://code.claude.com/docs/en/legal-and-compliance).
 
-> **Warning:** Claude can work on every machine for which you give Steward a key. Use a separate machine or container for Steward, and do not put it on the internet.
+> **Warning:** Claude can work on every machine for which you give Steward a key. If other people or other machines depend on it, use a separate machine or container for Steward. Never put it on the internet.
+
+### Supported distributions
+
+| Family | Needed | Tested | Expected to work, not tested |
+|---|---|---|---|
+| Debian | Debian 12 or newer, Ubuntu 22.04 or newer | Debian 12 and 13; Ubuntu 22.04 and 24.04; Linux Mint 22.3 | Raspberry Pi OS 64-bit, LMDE, Pop!_OS |
+| Red Hat | Fedora 41 or newer, RHEL and its rebuilds 9 or newer | Fedora 44; Rocky Linux 9 and 10; AlmaLinux 9 | RHEL, CentOS Stream, Oracle Linux, Nobara |
+| Arch | Rolling release | Arch Linux, CachyOS | Manjaro, EndeavourOS |
+| openSUSE | Leap 15.6 or newer, Tumbleweed | Leap 15.6 and 16.0; Tumbleweed | SLES 15.6 or newer |
+
+The installer reads `/etc/os-release` and stops on any other system before it changes anything. Alpine, NixOS and read-only systems (Fedora Silverblue, openSUSE MicroOS) are not supported.
+
+- **RHEL, Rocky Linux, AlmaLinux:** certbot comes from the EPEL repository. The installer asks before it enables that; without questions, add `--epel`.
+- **Arch:** missing packages are installed together with a full system upgrade, because Arch supports no partial one.
+- **SELinux** stays on; installed files get the standard labels of their places.
+- **firewalld:** the installer does not change it; the closing text gives the commands.
+
+## On one computer
+
+You can run Steward on the computer you sit at. You do not need a server, a domain name, DNS or a certificate: only one of the [supported distributions](13-installation.md#supported-distributions) and a Claude account.
+
+1. Get the source of Steward as in [Start the installer](13-installation.md#start-the-installer), open a terminal in that folder and start the installer:
+
+   ```bash
+   sudo ./install.sh
+   ```
+
+2. The first question is where you will use Steward. Press <kbd>Enter</kbd> for choice 1, **Only on this computer**. Then choose a name and a password for yourself, and type `y` to start.
+3. Sign in to Claude when the installer asks for it. You can also do that later:
+
+   ```bash
+   sudo -iu steward /home/steward/.local/bin/claude auth login
+   ```
+
+4. Open `http://localhost:8420` in the browser on this computer, sign in with your name and password, and choose **Create passkey**. Do this within 60 minutes. If you are later than that, open the enrolment again (`alice` is your own name):
+
+   ```bash
+   sudo steward user passkey-enroll alice
+   ```
+
+Always type `localhost` in the address, not the name or the IP address of the computer.
+
+**What does not work this way:** other devices. A phone, a tablet or another computer cannot open this Steward, because a browser allows passkeys only over HTTPS or on the computer itself. Steward therefore refuses to listen on any other address without a certificate. If you want to use other devices later, [run the installer again](13-installation.md#run-the-installer-again) with another choice.
+
+> **Note:** Other programs on this computer that you open as `localhost` in the same browser share its cookies, also on another port. Only open programs that you trust there.
+
+### Which certificate do I need?
+
+| Where you use Steward | Choice in the installer | Option | What you do for it |
+|---|---|---|---|
+| Only on this computer | 1 | `--tls none` | Nothing. The address is `http://localhost:8420` |
+| Only on this computer, but with HTTPS | 2, with the name `steward.localhost` | `--tls local` | Import one file in your browser |
+| Also on a phone or other devices at home | 2 | `--tls local` | Give the machine a name in your DNS, and import one file on every device: the installer makes a self-signed certificate |
+| Under a public name | 3 | `--tls certbot` | Own the domain, and open port 80 to the internet for Let's Encrypt |
+| You already have a certificate | 4 | `--tls files` | Name the certificate and its key |
+
+A name that ends in `.localhost` works only on the computer itself. The installer then asks for no network, and you need no DNS.
 
 ### Installer or by hand
 
 | Way | Use it when |
 |---|---|
-| [The installer](13-installation.md#install-with-the-installer) | The machine has Debian or Ubuntu. This is the normal way |
+| [The installer](13-installation.md#install-with-the-installer) | The machine runs one of the supported distributions. This is the normal way |
 | [By hand](13-installation.md#install-by-hand) | You have another distribution, or want to do each step yourself |
 
 Choose one way and keep to it. The installer does not touch a Steward that was installed by hand.
@@ -44,7 +101,7 @@ Choose one way and keep to it. The installer does not touch a Steward that was i
 
 ### Start the installer
 
-Get the source of Steward, and start the installer in that folder as root. A fresh system may not have `git` yet; install it with `sudo apt install git`.
+Get the source of Steward, and start the installer in that folder as root. A fresh system may not have `git` yet; install it with the package manager of your distribution, for example `sudo apt install git` or `sudo dnf install git`.
 
 ```bash
 git clone https://github.com/df1ech/steward.git steward
@@ -52,7 +109,13 @@ cd steward
 sudo ./install.sh
 ```
 
-If you have an archive instead of a repository, unpack it and start `install.sh` in the new folder. To look first, add `--dry-run`: the installer then checks the machine and shows the plan, and changes nothing. In that case it asks nothing either, so give at least the name:
+If you have an archive instead of a repository, unpack it and start `install.sh` in the new folder. To look first, add `--dry-run`: the installer then checks the machine and shows the plan, and changes nothing. In that case it asks nothing either, so say where you will use Steward. For one computer:
+
+```bash
+sudo ./install.sh --dry-run --tls none
+```
+
+For other devices too, give at least the name:
 
 ```bash
 sudo ./install.sh --dry-run --host steward.example.lan
@@ -60,37 +123,39 @@ sudo ./install.sh --dry-run --host steward.example.lan
 
 ### The questions
 
-The value between square brackets is what you get with <kbd>Enter</kbd>.
+The value between square brackets is what you get with <kbd>Enter</kbd>. The installer asks only what belongs to your first answer.
 
 | Question | What to answer |
 |---|---|
-| **Name the browser will use** | The full host name, for example `steward.example.lan`. Choose it with care: passkeys belong to this name |
-| **HTTPS port** | Normally `443` |
-| **Networks that may reach Steward, separated by commas** | Your home network, for example `192.0.2.0/24`. The installer proposes the network of this machine when that is a private network. Other addresses get no access |
-| **Certificate** | `local`, `certbot` or `files`; see the table below |
+| **Where will you use Steward?** | `1` to `4`; see the table below. <kbd>Enter</kbd> gives 1, only on this computer |
+| **Name the browser will use** | Not with choice 1. The full host name, for example `steward.example.lan`. Choose it with care: passkeys belong to this name |
+| **HTTPS port** | Not with choice 1. Normally `443` |
+| **Another port** | Only when another program uses the port: choose a free one |
+| **Networks that may reach Steward, separated by commas** | Not with choice 1. Your home network, for example `192.0.2.0/24`. The installer proposes the network of this machine when that is a private network. Other addresses get no access |
 | **Name of the first admin** | The user name of the first administrator, for example `alice` |
-| **Password for …** | At least 8 characters, typed twice |
+| **Password for …** | At least 8 characters (by default), typed twice |
 
-| Certificate | What it does | What you need |
+| Choice | What it does | What you need |
 |---|---|---|
-| `local` | Makes a small certificate authority on this machine, only for this one name | You import one certificate on every device that uses Steward |
-| `certbot` | Gets a certificate from Let's Encrypt. The installer also asks for your e-mail address | The name must be public, and port 80 of this machine must be reachable from the internet, also for each renewal |
-| `files` | Uses a certificate that you already have. The installer asks for the file with the certificate and its chain, and for the file with the private key | The key must have no passphrase, and the certificate must be valid for the name |
+| 1, only on this computer (`none`) | Uses no certificate. Steward answers only this computer, at `http://localhost:8420` | Nothing |
+| 2, also on other devices at home (`local`) | Makes a small certificate authority on this machine, only for this one name | You import one certificate on every device that uses Steward |
+| 3, under a public name (`certbot`) | Gets a certificate from Let's Encrypt. The installer also asks for your e-mail address | The name must be public, and port 80 of this machine must be reachable from the internet, also for each renewal |
+| 4, with your own certificate (`files`) | Uses a certificate that you already have. The installer asks for the file with the certificate and its chain, and for the file with the private key | The key must have no passphrase, and the certificate must be valid for the name |
 
-For a Steward that is only reachable at home, `local` is the simplest choice.
+If you want to use Steward on your phone too, and only at home, choice 2 is the simplest.
 
-Then you see the plan:
+Then you see the plan. With choice 2 it looks like this:
 
 ```text
 ==> Plan
-  Install Steward 1.99
+  Install Steward 2.05
   Address       https://steward.example.lan
   Reachable by  192.0.2.0/24 (and this machine)
-  Certificate   local
+  Certificate   self-signed, made on this machine
   Admin         alice
   Terminal tab  yes
   Folders       /opt/steward/app, /etc/steward, /var/lib/steward, /home/steward
-  Also: Debian packages, Node.js 24 if missing, Claude Code for user steward, systemd units, limited sudo rules
+  Also: system packages, Node.js 24 if missing, Claude Code for user steward, systemd units, limited sudo rules
 ```
 
 Until you answer **Go on?** with `y`, nothing is changed.
@@ -105,7 +170,7 @@ If a step fails, the installer stops and shows the last lines of the output. The
 
 The installer ends with a list of what is left. It contains only the items that apply to you:
 
-1. **The name.** Let your DNS server, or the hosts file of your devices, point the host name to the machine.
+1. **The name.** Not on one computer. Let your DNS server, or the hosts file of your devices, point the host name to the machine.
 2. **The certificate.** With `local`, import the file `/etc/steward/tls/ca/ca.pem` on every device; see [Trust the local certificate authority](13-installation.md#trust-the-local-certificate-authority).
 3. **Claude.** If you did not sign in during the installation:
 
@@ -119,7 +184,7 @@ The installer ends with a list of what is left. It contains only the items that 
    sudo steward user passkey-enroll alice
    ```
 
-5. **The firewall.** The installer does not change your firewall. If `ufw` is on, allow the port of Steward from your network. See [Network and firewall](13-installation.md#network-and-firewall).
+5. **The firewall.** Not on one computer. The installer does not change your firewall. If `ufw` is on, allow the port of Steward from your network. See [Network and firewall](13-installation.md#network-and-firewall).
 
 Then check the result with [Verify the installation](13-installation.md#verify-the-installation).
 
@@ -127,7 +192,9 @@ Then check the result with [Verify the installation](13-installation.md#verify-t
 
 The installer writes a short `/etc/steward/steward.toml` with your answers, and an empty `/etc/steward/targets.toml`: Claude then knows only this machine. Add your other machines as in [Add a machine](14-configuration-reference.md#add-a-machine), and the other parts as in [Optional parts](13-installation.md#optional-parts). Examples of every setting are in the folder `/opt/steward/app/deploy/config`; all settings are explained in the [Configuration reference](14-configuration-reference.md).
 
-The installer asks its questions about the name, the port and the networks only once. Change them later in `steward.toml`, and run `steward config check` and `steward restart`. If you change the port, change `server.port`, `server.public_url` and `auth.origin` together.
+The installer asks its questions about the name, the port and the networks only once. Change them later in `steward.toml`, and run `steward config check` and `steward restart`. If you change the port, change `server.port` and `server.public_url` together, and also `auth.origin` if it is in the file. The installer writes that line; without it, Steward uses `server.public_url`.
+
+To go from one computer to a certificate, or back, do not change the file yourself but [run the installer again](13-installation.md#run-the-installer-again).
 
 ### Install without questions
 
@@ -137,18 +204,25 @@ With `--yes`, the installer asks nothing. Give the options yourself; the install
 sudo ./install.sh --yes --host steward.example.lan --tls local --admin alice --password-file ~/steward-password
 ```
 
+For one computer, without a certificate:
+
+```bash
+sudo ./install.sh --yes --tls none --admin alice --password-file ~/steward-password
+```
+
 The first line of the file `steward-password` is the password of the administrator. Keep that file outside the folder with the source, readable only for you (`chmod 600`), and remove it afterwards.
 
 | Option | Meaning |
 |---|---|
-| `--host NAME` | Name that the browser uses |
-| `--port N` | HTTPS port. Default 443 |
-| `--lan CIDR[,CIDR]` | Networks that may reach Steward. Default: the private network of this machine |
-| `--tls MODE` | `local`, `certbot` or `files`. Default `local` |
+| `--tls MODE` | Where you will use Steward: `none`, `local`, `certbot` or `files`. The table in [Which certificate do I need?](13-installation.md#which-certificate-do-i-need) helps you choose. With `--yes`, the default is `local` |
+| `--host NAME` | Name that the browser uses. Not with `--tls none` |
+| `--port N` | Port. Default 443, or 8420 with `--tls none` |
+| `--lan CIDR[,CIDR]` | Networks that may reach Steward. Default: the private network of this machine. Not with `--tls none` or a name that ends in `.localhost` |
 | `--cert FILE`, `--key FILE` | With `files`: the certificate with its chain, and the private key |
 | `--email ADDRESS` | With `certbot`: address for messages about the certificate |
 | `--admin NAME` | First administrator. Default `admin` |
 | `--password-file FILE` | File with the password of the first administrator |
+| `--epel` | RHEL and its rebuilds with `--tls certbot`: allows the EPEL repository |
 | `--no-terminal` | Leaves out the page **Terminal** (`tmux` and `ttyd`) |
 | `-y`, `--yes` | Asks nothing |
 | `--dry-run` | Shows the plan and changes nothing |
@@ -161,7 +235,20 @@ The first line of the file `steward-password` is the password of the administrat
 You can safely run the installer again:
 
 - from the source of a **newer version**, to update; see [With the installer](15-maintenance-and-recovery.md#with-the-installer);
-- from the source of the **same version**, to repair. It puts missing commands and service files back, and restarts Steward at once, without waiting for busy chats.
+- from the source of the **same version**, to repair. It puts missing commands and service files back, and restarts Steward at once, without waiting for busy chats;
+- to **change where you use Steward**: from only this computer to a certificate, or back. Give the new choice as an option, for example:
+
+  ```bash
+  sudo ./install.sh --tls local --host steward.example.lan
+  ```
+
+  or, to go back to only this computer:
+
+  ```bash
+  sudo ./install.sh --tls none
+  ```
+
+After such a change the address is different. A passkey belongs to one name, so everybody makes a new passkey; the installer shows the commands for that. If you changed `steward.toml` by hand, the installer does not write it again. It then changes nothing and shows the lines that you have to change yourself. If the change fails, the old configuration comes back.
 
 Your configuration, data and users stay. If you changed an installed file by hand, for example a service file, the installer keeps your file, puts the new one next to it with the ending `.steward-new`, and tells you so.
 
@@ -172,6 +259,8 @@ If you used the installer, go on with [First sign-in](13-installation.md#first-s
 Do all steps as root, unless the text says otherwise. The examples use the name `steward.example.lan`, the address 192.0.2.73 and the home network 192.0.2.0/24. Replace them by your own.
 
 ### 1. Install the packages and Node.js
+
+The commands of the manual installation are those of Debian and Ubuntu. On another distribution, use its package manager and its package names.
 
 ```bash
 apt update
@@ -256,6 +345,19 @@ domains = ["example.lan"]
 
 The example file also contains example values for optional parts, such as a backup target, a local model and Home Assistant. **Remove or comment out the sections that you do not use yet.**
 
+To use Steward only on this computer, without a certificate, set these lines instead of the ones for the certificate and the name, leave `lan_cidrs` empty, and skip step 6:
+
+```toml
+[server]
+bind = "127.0.0.1"
+port = 8420
+public_url = "http://localhost:8420"
+tls.mode = "none"
+
+[auth]
+rp_id = "localhost"
+```
+
 Then edit `/etc/steward/targets.toml`: replace the example machines by your own. You can start with one machine and add more later. All settings are explained in the [Configuration reference](14-configuration-reference.md); a complete example is in [Add a machine](14-configuration-reference.md#add-a-machine).
 
 ### 6. Install the certificate
@@ -311,7 +413,7 @@ Solve every line that starts with `error`, until the last line says `config OK`.
 steward user add alice --admin
 ```
 
-The command asks for a password of at least 8 characters. There is no standard password.
+The command asks for a password of at least 8 characters by default. There is no standard password.
 
 ### 10. Start Steward
 
@@ -339,7 +441,7 @@ Alice can now make her first passkey during 15 minutes. For another period, add 
 
 ## First sign-in
 
-1. Open `https://steward.example.lan` in the browser. The page **Log in to steward.example.lan** appears.
+1. Open the address in the browser: `https://steward.example.lan`, or `http://localhost:8420` on [one computer](13-installation.md#on-one-computer). The page **Log in to …** appears, with the name of your Steward.
 2. The first time, the page may be in Dutch. Choose **EN** at the top right.
 3. Type the **Username** and the **Password**, and choose **Next**.
 4. Give the passkey a name, and choose **Create passkey**. Follow the instructions of your device: a fingerprint, face, screen lock or security key.
@@ -381,7 +483,7 @@ If the phone is outside the house, it must first connect through your VPN. Witho
 
 ## Certificate
 
-A browser accepts passkeys only on a page with a certificate that the device trusts. There are two common ways: a public certificate, or your own certificate authority.
+A browser accepts passkeys only on a page with a certificate that the device trusts. The one exception is `http://localhost` on the computer itself: there you need no certificate, and you can skip this section. Otherwise there are two common ways: a public certificate, or your own certificate authority.
 
 ### A public certificate
 
@@ -397,7 +499,7 @@ If you already have a certificate authority at home, use a certificate from that
 
 ### Trust the local certificate authority
 
-Every device must trust the authority once. Without that, the browser gives a warning and passkeys do not work.
+Every device must trust the authority once. Without that, the browser gives a warning and passkeys do not work, also when you choose to open the page anyway.
 
 1. Show the certificate of the authority on the Steward machine, and save the text as `steward-ca.pem`:
 
@@ -448,9 +550,11 @@ If you run certbot yourself, save this script as `/etc/letsencrypt/renewal-hooks
 exec /usr/local/sbin/steward-cert install steward.example.lan "$RENEWED_LINEAGE/fullchain.pem" "$RENEWED_LINEAGE/privkey.pem"
 ```
 
-The status page gives a warning 7 days before the certificate ends, and an error on the last day.
+By default the status page gives a warning 7 days before the certificate ends, and an error on the last day.
 
 ## Network and firewall
+
+On [one computer](13-installation.md#on-one-computer) without a certificate, Steward answers only that computer: open no port, and skip the rest about the firewall. With other devices:
 
 - **Only open port 443, and only for the home network and the VPN.** Do not forward the port from the internet.
 - Steward has its own check as well. It answers only the machine itself and the networks in `network.lan_cidrs` and `network.vpn_cidrs`. Any other address gets **No access from this network.**
@@ -554,7 +658,7 @@ If a source cannot be reached, the old list stays. Steward ignores the list if a
 Steward makes a backup every night. To copy it to another machine, such as the NAS:
 
 1. On the NAS, install the programs from the folder `deploy/remote` of the release: `steward-backup-root` in `/usr/local/sbin`, `steward-backup-ssh` in `/usr/local/bin`, the settings file as `/etc/default/steward-target`, and the sudoers file as `/etc/sudoers.d/steward-target` (check it first with `visudo -cf`).
-2. In `/etc/default/steward-target`, set the folder for the backups (`BACKUP_DIR`), its owner (`BACKUP_OWNER`) and how many to keep (`BACKUP_KEEP`). If the folder is on a separate disk, also set `BACKUP_MOUNT`: without that disk, no backup is written.
+2. In `/etc/default/steward-target`, set the folder for the backups (`BACKUP_DIR`), its owner (`BACKUP_OWNER`) and how many to keep (`BACKUP_KEEP`). Whatever Steward asks, the NAS never keeps fewer than `BACKUP_KEEP_MIN` (default 7), and it never overwrites a backup that is there. If the folder is on a separate disk, also set `BACKUP_MOUNT`: without that disk, no backup is written.
 3. On the Steward machine, make the key `nas_backup` as described above. In the file `authorized_keys` on the NAS, let this key start only `steward-backup-ssh`:
 
    ```text
@@ -653,13 +757,15 @@ Only administrators can use the local model. See [Terminal, local model and deve
    curl https://steward.example.lan/healthz
    ```
 
+   On one computer without a certificate, the address is `http://localhost:8420/healthz`.
+
    The answer contains `"ok":true` and the version.
 
 3. Sign in as administrator, open **Status** from the menu, and look at every line. A line with ✓ is in order, `!` needs attention, ✗ is an error, and – means that the part is off.
 
    ![The status page of a healthy installation: every line has a check mark, and the local model is off.](../img/13-install/status.webp)
 
-4. On the same page, choose **Run the CLI smoke test**. Steward starts Claude Code once and checks that it asks for permission as it should.
+4. On the same page, choose **Run the CLI smoke test**. Steward starts Claude Code twice and checks that it asks for permission as it should. The second time it reads a test file without the first of the two locks, to test the other one. Steward refuses both on purpose.
 5. If the line **Claude transcripts** gives a warning, choose **Set to 365 days**. Otherwise Claude Code deletes old conversations after 30 days, and you can then no longer rewind or fork them.
 6. Start a chat, and ask "What is the name of this machine?". An answer means that Claude Code and your subscription work.
 7. Ask in a chat on level **Strict** for something on one of your machines. The permission window must appear and name the right machine.

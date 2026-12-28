@@ -1,11 +1,12 @@
 // Model line, model info window and rules line.
-import { localControls, LOCAL, followLocal } from './menu.js';
+import { localControls, followLocal } from './menu.js';
+import { EFFORT_NAMES, LOCAL } from './shared-values.js';
 import { t } from './language.js';
 import { api } from './api.js';
-import { site, catalogLabel } from './site.js';
+import { site, catalogLabel, localName } from './site.js';
 import { $, $field, chatOnServer, showError, st } from './chat-core.js';
 
-// Dot + Start/Stop for the local model in the chat header (only visible if this chat is set to lokaal-qwen4).
+// Dot + Start/Stop for the local model in the chat header (only visible if this chat is set to it).
 const localHead = localControls({ name: false }); localHead.id = 'local-head'; localHead.classList.add('local-head', 'hidden'); localHead.dataset.overflow = '1';
 $('rules')?.after(localHead);
 
@@ -27,17 +28,15 @@ export function showModel(model, effort) {
 }
 // Above the choices it says which model is really running: with auto Steward's choice (click = pin that model),
 // with default the model that Claude Code chose. With a fixed chosen model the line is empty (the selection list already says it).
-const MODELNAME = { 'lokaal-qwen4': 'Local model (test)', 'qwen4-35b-a3b': 'Qwen4 35B-A3B', 'qwen3-coder-next': 'Qwen3-Coder-Next 80B-A3B' }; // Chat choice stays lokaal-qwen4
-export const modelName = (m) => catalogLabel(m) || MODELNAME[String(m || '').replace(/\[.*\]$/, '')] || m;
-export const EFFORTNAME = { low: 'low', medium: 'medium', high: 'high', xhigh: 'extra high', max: 'maximum' };
+export const modelName = (m) => catalogLabel(m) || localName(m) || m;
 export function showModelinfo() {
   const el = $('modelinfo'), i = st.modelinfo || {};
   el.replaceChildren(); el.onclick = null; el.removeAttribute('role'); el.removeAttribute('tabindex'); el.title = '';
   let text = '';
   if (st.model === 'auto') {
     text = i.auto_model
-      ? t('Auto → {m} · effort {e} · {r}', { m: modelName(i.auto_model), e: t(EFFORTNAME[st.effort || i.auto_effort] || st.effort || i.auto_effort || ''), r: i.auto_reason || '' })
-      : t('Auto: Steward picks the lightest model that will do, per message (never Fable)');
+      ? t('Auto → {m} · effort {e} · {r}', { m: modelName(i.auto_model), e: t(EFFORT_NAMES[st.effort || i.auto_effort] || st.effort || i.auto_effort || ''), r: i.auto_reason || '' })
+      : t('Auto: Steward picks the lightest model that will do, per message');
     if (i.auto_model && st.conversation) {
       el.setAttribute('role', 'button'); el.tabIndex = 0; el.title = t('Click to fix {m} for this chat', { m: modelName(i.auto_model) });
       el.onclick = () => api('PATCH', `/api/conversations/${st.conversation}`, { model: i.auto_model }).catch(showError);

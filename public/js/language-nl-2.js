@@ -244,7 +244,7 @@ export const NL_PART2 = {
   'Report bug': 'Meld bug', 'Bug': 'Bug', 'Feature': 'Wens', 'Type': 'Soort', 'Repository': 'Repository', 'Title': 'Titel', 'Title (required)': 'Titel (verplicht)',
   'Description': 'Beschrijving', 'Description (Markdown)': 'Beschrijving (Markdown)', 'Preview': 'Voorbeeld', 'Edit': 'Bewerken', 'Screenshot': 'Schermafbeelding',
   'Let Claude investigate': 'Laat Claude onderzoeken', 'Create issue': 'Issue aanmaken', 'Report an issue': 'Een issue melden', 'Close': 'Sluiten',
-  'A title is required.': 'Een titel is verplicht.', 'The screenshot is larger than 5 MB.': 'De schermafbeelding is groter dan 5 MB.',
+  'A title is required.': 'Een titel is verplicht.', 'The screenshot is larger than {n} MB.': 'De schermafbeelding is groter dan {n} MB.',
   'Issue #{n} created.': 'Issue #{n} aangemaakt.', 'Open in Forgejo': 'Openen in Forgejo', 'Open chat': 'Chat openen', 'Claude is investigating.': 'Claude onderzoekt het.',
   'The screenshot could not be attached: {e}': 'De schermafbeelding kon niet worden bijgevoegd: {e}',
   'The issue was created, but the investigation chat could not be started: {e}': 'Het issue is aangemaakt, maar de onderzoekschat kon niet starten: {e}',

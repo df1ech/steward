@@ -157,6 +157,7 @@
     <div class="buttons more" id="more-buttons">
       <button type="button" id="allow-fallback" class="allow-rule fallback hidden"></button>
       <button type="button" id="allow-machine" class="allow-rule hold" title="Hold to confirm" data-ta="title"></button>
+      <button type="button" id="allow-skill" class="allow-rule hidden" data-t>Always load in this chat</button>
       <button type="button" id="allow-fixed" class="allow-rule fixed"></button>
       <button type="button" id="allow-all" class="allow-all hold" title="Hold to confirm" data-t data-ta="title">Allow everything in this chat (full auto)</button>
     </div>
@@ -260,7 +261,7 @@
     <div class="access-choices" id="access-choices" role="group" aria-label="Access" data-ta="aria-label"></div>
     <div class="access-rows" id="access-rows"></div>
     <p class="access-gap hidden" id="access-gap" role="status"></p>
-    <details class="access-models" id="access-models"><summary data-t>🧠 Model per item</summary><p class="sub" data-t>Auto = Steward chooses per item. A choice here applies to this run only and is never lowered.</p><div class="access-model-rows" id="access-model-rows"></div></details>
+    <details class="access-models" id="access-models"><summary><span class="fold-mark" aria-hidden="true">▸</span><span class="fold-title" data-t>🧠 Model per item</span><span class="fold-hint"><span class="when-closed" data-t>show choices per item</span><span class="when-open" data-t>hide choices per item</span></span></summary><p class="sub" data-t>Auto = Steward chooses per item. A choice here applies to this run only and is never lowered.</p><div class="access-model-rows" id="access-model-rows"></div></details>
     <p class="access-limit hidden" id="access-limit" role="status"></p>
     <label class="access-rem" data-ta="title" title="Off: points keep running, however much they use. On: a point that uses more than 2× its estimate is stopped and the chain halts."><input type="checkbox" id="access-rem"> <span data-t>Stop a point at 2× the estimate</span></label>
     <p class="full-notice" id="access-notification" role="status" aria-live="polite"></p>

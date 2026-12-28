@@ -118,5 +118,6 @@ export const NL_PART615 = {
   'The new text of this Edit (all occurrences) is now in the file more or less often than it was put there; restoring is ambiguous. Rewind to this turn to get the whole file back.':
     'De nieuwe tekst van deze bewerking (alle plekken) staat nu vaker of minder vaak in het bestand dan hij erin is gezet; terugzetten is niet eenduidig. Spoel terug tot deze beurt om het hele bestand terug te krijgen.',
   // users page
-  'password (at least 8 characters)': 'wachtwoord (minstens 8 tekens)',
+  'password (at least {m} characters)': 'wachtwoord (minstens {m} tekens)',
+  'The password needs at least {n} characters.': 'Het wachtwoord moet minstens {n} tekens hebben.',
 };

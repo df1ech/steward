@@ -19,6 +19,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Marked } from 'marked';
 import { escapeHtml } from '../lib/text.js';
+import { HASH_IN_URL } from '../lib/static-cache.js';
 
 const APP = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 export const MANUAL = path.join(APP, 'docs', 'manual');
@@ -33,7 +34,6 @@ const RAW_HTML = /^<\/?(kbd|br|sup|sub)>$/;
 const KEY_CELL = /^<code>[^<]{1,30}<\/code>$/; // a setting or file name in the first column stays on one line
 const NOWRAP = /<span style="white-space:nowrap">([^<]*)<\/span>/g; // how the manuscript asks for that
 const IMAGE_TYPES = { '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml' };
-const HASH_IN_URL = 16;
 
 const sha256 = (data) => crypto.createHash('sha256').update(data).digest('hex');
 const ENTITIES = { '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&amp;': '&' };

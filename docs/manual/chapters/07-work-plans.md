@@ -42,6 +42,8 @@ Read the items. Then choose **▶ Start work plan**, or first change the plan on
 
 If you say clearly that Claude must start the plan too ("make a plan and start it"), the new chat is opened for you and **↗ Open chat** takes you there. You still choose the access first, unless the plan is [unattended](#unattended-plans) and the chat already has enough access.
 
+You can also switch **📋 Work plan** on or off in a chat that already has answers. That works from your next message.
+
 Plans that exist already do not need the switch. Ask, for example, "open the work plan web-server-upgrade".
 
 ### On the phone
@@ -149,7 +151,7 @@ Level: reading free
   Load: medium (~0.4 M) · subchat
   Machines: steward
   Kind: code
-  Model: opus high - a mistake here can cost photos
+  Model: opus high (approved) - a mistake here can cost photos
   Check: test -s /home/steward/homelab/scripts/move-duplicates.sh @steward
 - [ ] Run the script and check the result
   After: 2, 3
@@ -171,7 +173,7 @@ The first line is the title. Everything between the title and the first item is 
 | `Machines: NAS, steward` | Machines that the plan needs in general. They appear in the access window. | – |
 | `Unattended: yes` or `no` | `yes`: nobody will answer questions; see [Unattended plans](#unattended-plans). | `Onbewaakt: ja` or `nee` |
 | `Level: strict`, `reading free` or `everything free` | The permission level the plan is meant for. It can make the level stricter at the start, never freer. | `Niveau: streng`, `lezen vrij`, `alles vrij` |
-| `Retry at end: yes` or `no` | `yes`: in an unattended plan, failed items get one more chance at the end. | `Opnieuw bij einde: ja` or `nee` |
+| `Retry at end: yes` or `no` | `yes`: in an unattended plan, failed items get one more chance at the end. Without `Unattended: yes` it is an error. | `Opnieuw bij einde: ja` or `nee` |
 | `Worktree: /path/to/repository` | For code in Git: each item works in its own copy of this repository. | – |
 
 Other lines, such as `Go:` with what you have agreed to, have no effect of their own. The items read them like the rest of the context. A Gemini review never changes a `Go:` line.
@@ -188,13 +190,20 @@ Items have no number in the file: their place is the number. If you do write a n
 | `Load: medium (~0.6 M) · subchat` | yes | How heavy it is: `small`, `medium` or `large`, with an estimate in millions of tokens. `bundle` allows Steward to do small items after each other in one sub-chat; `subchat` gives it its own. | `Last:`, `klein`, `middel`, `groot`, `bundel` |
 | `Machines: NAS (read), steward` | yes | The machines it touches, or `none`. `(read)` means that it only reads there. | `(lezen)` |
 | `Kind: code` or `admin` | no | `code`: only programming. The item then has no memory, no internet and no extra tools. Without this line it is `admin`. | `Soort:`, `beheer` |
-| `Model: opus high - reason` | no | Forces the model, and if you like the effort. | – |
-| `Effort: high - reason` | no | Forces only the effort: `low`, `medium`, `high`, `xhigh` or `max`. | – |
+| `Model: opus high (approved) - reason` | no | Forces the model, and if you like the effort. Without `(approved)` it is only a proposal. | – |
+| `Effort: high (approved) - reason` | no | Forces only the effort: `low`, `medium`, `high`, `xhigh` or `max`. Without `(approved)` it is only a proposal. | – |
+| `Skills: claude-api` | no | Large skills this item may load without [the question about their size](06-permissions-and-safety.md#loading-a-large-skill), separated by commas. Without it, an item of an unattended plan is refused a large skill. The permission level still applies. | – |
 | `Check: command @machine` | no | A command that Steward runs itself when the item says it is done. | `Controle:` |
 
 **Items at the same time.** Items that do not wait for each other can run side by side. In the example, items 2 and 3 both wait only for item 1.
 
-**Model.** Write `haiku`, `sonnet`, `opus` or `fable`, or the full name of a model. Without the line, Steward chooses: Sonnet as a rule, Opus for difficult or risky work, Haiku for small items that only read. With only `Effort: xhigh` or `max`, it takes at least Opus. A line that Steward does not understand gives a warning, and the item uses the automatic choice.
+**Bundled items.** An item with `bundle` can go on in the sub-chat of the item before it. It then takes over the rules of the main chat, as a new sub-chat would, and the sub-chat says so. Rules for one kind of command that you gave the item before it end.
+
+**Model.** As a rule a plan has no `Model:` or `Effort:` line, and Steward chooses per item: Sonnet as a rule, Opus for difficult or risky work, and Haiku for small reading work, but only if the item itself says that it changes nothing. It does so with words such as "read-only" or "change nothing", or with `(read)` after every machine.
+
+If Claude thinks that an item needs something heavier, it asks you first. Only after your yes, or when you asked for it yourself, the line goes into the plan with `(approved)` behind the model or the effort. A line without that mark is a proposal: the start window shows it as text, and the item runs on the automatic choice. That also holds for older plans.
+
+Write `haiku`, `sonnet`, `opus` or `fable`, or the full name of a model. With only `Effort: xhigh` or `max`, the item takes at least Opus. A line that Steward does not understand gives a warning, and the item uses the automatic choice.
 
 **Check.** The command may only read, and it runs on Steward's own machine for at most two minutes. If it ends without an error, the item is done; otherwise it has failed. A check for another machine is skipped.
 
@@ -209,6 +218,7 @@ Items have no number in the file: their place is the number. If you do write a n
 | "After:" forms a cycle … | Two items wait for each other. Remove one of the two. |
 | Missing or malformed "Load:" line … | Add the line as in the example. |
 | "Load:" has no estimate … | Add for example `(~0.2 M)`. |
+| "Retry at end: yes" only works with "Unattended: yes" … | Remove one of the lines, or add the other. |
 | Missing "Machines:" line … | Add the machines, or `Machines: none`. |
 | "Check:" can never run … | The message gives the reason. Use a command that only reads. |
 
@@ -280,7 +290,7 @@ Choose **▶ Start work plan** on the Work plans page or in the main chat. The w
    - **🎚 Fine-tune**: you choose per machine.
 3. **The machines**, with the items that use them. With **🎚 Fine-tune**, move the slider to **ask**, **read-only** or **free**. A machine that Steward does not know has no slider: "unknown name: keeps asking".
 4. **Where the plan will wait for you** with these choices. For an unattended plan it says that those questions will be denied.
-5. **🧠 Model per item**: the model and the effort for each item. **auto** leaves the choice to Steward. What the plan file says is already filled in. A choice here counts for this run only.
+5. **🧠 Model per item** (click to show or hide): per item, **Auto chooses** shows the model and effort that Steward would take, with the reason. With the two lists beside it you overrule that; the automatic choice then turns grey, and **Will run** shows what the item really gets. Set both back to **auto** to return to the automatic choice. Approved lines from the plan are already filled in; a proposal that was not approved is shown as text. It is a preview: a usage limit or a failed attempt during the run can still change it. A choice here counts for this run only.
 6. **An estimate**: what the plan needs, and what is left of your limits. "⚠ Probably not enough left" is a warning; you can still start, and the plan then waits for the next period on the way.
 7. **Stop a point at 2× the estimate**: stops an item that uses more than twice its estimate. The plan then stops too. This is off unless you tick it.
 8. **Cancel choice** closes the window without starting. ✕ and <kbd>Escape</kbd> do the same.
@@ -300,7 +310,7 @@ A plan can run only once at the same time, and a chat can run one plan. If a pla
 
 ### On the phone
 
-The choices are below each other. Scroll down for the machines, the models and **▶ Start**.
+The choices are below each other. Scroll down for the machines and the models. The automatic choice is below the title of each item. **▶ Start** stays in view at the bottom.
 
 ![The access window on the phone.](../img/07b-run/access-phone.webp)
 
@@ -332,18 +342,22 @@ Normally at most three items run at the same time. The administrator can set ano
 
 ### Answering for the items
 
-The box "⏸ … sub-chat(s) waiting for your go" is above the input box. For each request you see the item, the machine and the full command.
+The box "⏸ … sub-chat(s) waiting for your go" is above the input box. For each request you see the item, the machine and the command.
 
 | Button | What it does |
 |---|---|
-| **Allow** | Allows this action, once. |
+| **Allow** | Allows this action, once. The button is there only when the whole action is on the card. |
 | **Deny** | Refuses it. The item looks for another way, or fails. |
 | **Skip question** | For a question from Claude: goes on without an answer. |
 | **Open sub-chat** | Opens the chat of the item, with the full [permission window](06-permissions-and-safety.md#the-permission-window). |
 
-In the sub-chat you have more choices, such as a rollback point first. Note that **Allow everything in the whole work plan (every item, full auto)** there counts for all items.
+If something is missing, the card says "Not shown in full here: open the chat to allow this." That happens when the action is long, when it holds hidden characters, and when a masked password or key holds a space or a sign with a meaning for the shell, because a second command could hide there. You can still deny it here.
 
-If the same machine keeps asking, change the level in the main chat: it also applies to the running items. A free rule that you give the main chat counts for items that start later. Taking away a rule also counts for the running items.
+The permission window of an item can also open in the main chat, over this list. **Later** puts it aside; the request stays in the list.
+
+In the sub-chat you have more choices, such as a rollback point first. Note that **Allow everything in the whole work plan (every item, full auto)** there counts for all items, but not for the main chat: that keeps its own level.
+
+If the same machine keeps asking, change the level in the main chat: it also applies to the running items. A free rule that you give the main chat counts for items that start later. Taking away a rule also counts for the running items. A stricter level, or a rule that you take away, also counts for the finished items of this run, because a background task may still work there.
 
 The [bell](06-permissions-and-safety.md#everything-that-waits-for-you) shows these requests too, and you can receive them as [notifications](09-notifications-and-scheduled-tasks.md#notifications-on-your-devices).
 
@@ -371,7 +385,7 @@ There are no separate buttons for this. Tell Claude in the main chat what you wa
 | You say | What happens |
 |---|---|
 | "Tell item 3 to leave the old files alone." | The item gets the message during its work. |
-| "Pause item 2." | The item pauses at the end of its current turn. It keeps its place, also after a restart of Steward. |
+| "Pause item 2." | The item pauses at the end of its current turn. If a background task is still running, it pauses when that task is done. It keeps its place, also after a restart of Steward. |
 | "Let item 2 go on." | The item continues where it was. |
 | "Stop item 4." | Only that item stops. |
 | "Add an item that tests the backup, after item 3." | A new item comes at the end of the list. |
@@ -383,6 +397,7 @@ There are no separate buttons for this. Tell Claude in the main chat what you wa
 
 - Item numbers never change. That is why a new item is always the last one, whatever it waits for.
 - An item that has started cannot be rewritten, dropped or moved. Have it stopped and done again with a new text.
+- An item that is finished and is being checked can no longer be paused.
 - A change that would cause an error in the plan is refused.
 
 If a change does not agree with what is already running, Claude shows the conflict and proposes a way out: undo the change, continue with it, or cancel. Until you have chosen, other changes are refused. Stopping is always possible.
@@ -430,17 +445,22 @@ Your Claude subscription has a limit per five hours and per week; see [Session a
 
 | Situation | What the plan does |
 |---|---|
-| The five-hour limit is used for 60% or more | One item at a time. |
+| The five-hour limit is used for 60% or more | One item at a time, counted over all running plans together. |
+| The running items are expected to fill the five-hour limit | A new item waits until there is room. A smaller item that still fits may go first. |
 | 95% used, or the next item would go above it | Starts nothing new. It goes on by itself after the reset. |
+| The weekly limit is used for 95% or more, and you are more than 10 points ahead of the time that has passed in the week | One item at a time, and Sonnet instead of Opus. A model that you chose yourself stays. |
 | The weekly limit is at 96% | Waits for the weekly reset. |
-| You use the week much faster than the time goes by (more than 10 points ahead) | One item at a time, and Sonnet instead of Opus. A model that you chose yourself stays. |
+| The separate weekly limit for Fable is at 96% | Items that run on Fable wait for its reset. Items on other models go on. |
+| An item waits for a planned restart of Steward | No plan starts a new item before the restart. |
 | An item reaches the limit during its work | It pauses, and goes on in the same sub-chat after the reset. |
 
 You do not have to do anything. The line in the chat gives the time of the reset. The percentages are the defaults; an administrator can change them.
 
 ### Waiting too long
 
-Steward also watches for an item that seems to hang. After half an hour without activity you get a ⚠ line. If a wait inside an item can never end, a line with 🔎 says so, and Steward may start a separate chat that investigates without changing anything. Steward stops nothing for this reason in a plan that you watch. You decide.
+Steward also watches for an item that seems to hang. After half an hour without activity you get a ⚠ line. If a wait inside an item can never end, a line with 🔎 says so, and Steward may start a separate chat that investigates without changing anything. If the main chat is on **Strict** or **Plan first**, that chat asks you for each thing it wants to read. Steward stops nothing for this reason in a plan that you watch. You decide.
+
+Sometimes an item has finished its answer while a command, such as a long build, still runs in the background. The item is then judged when that command is done. In a plan that you watch, Steward keeps waiting, and gives a ⚠ line after 60 minutes. In an unattended plan, the item is judged after 60 minutes as it is.
 
 ### After a restart of Steward
 

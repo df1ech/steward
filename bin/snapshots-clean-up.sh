@@ -1,10 +1,13 @@
 #!/bin/sh
-# Runs on the Proxmox host (the target with fallback.kind = "proxmox-snapshot") via `ssh <host> sh -s [YYYYMMDD] < this-script`,
+# Runs on the Proxmox host (the target with fallback.kind = "proxmox-snapshot") via
+# `ssh <host> sh -s [<today> [<days> [<max>]]] < this-script`,
 # daily (units to copy: deploy/examples/snapshot-clean-up/). Only touches snapshots named
-# steward-YYYYMMDD-HHMM[SS[-xxxx]]: removed if older than 7 days, and per guest never more than the newest 3.
-# Optional argument: the date that counts as "today" (for the test). Exit 1 when a removal or the date fails, so that
+# steward-YYYYMMDD-HHMM[SS[-xxxx]]: removed if older than <days> (1-90, default 7), and per guest never more than the newest <max>
+# (1-20, default 3). <today> = the date that counts as today (YYYYMMDD, for the test; default "today"). Exit 1 when a removal or the date fails, so that
 # systemd sees it (#634).
-KEEP_DAYS=7; MAX=3
+KEEP_DAYS=${2:-7}; MAX=${3:-3}
+number() { case $1 in ''|*[!0-9]*|0*|????*) return 1;; esac; [ "$1" -le "$2" ]; }
+number "$KEEP_DAYS" 90 && number "$MAX" 20 || { echo "ERROR invalid number of days (1-90) or snapshots (1-20)"; exit 2; }
 cutoff=$(date -d "${1:-today} -$KEEP_DAYS days" +%Y%m%d) || { echo "ERROR invalid date"; exit 2; }
 failed=0
 for c in pct qm; do

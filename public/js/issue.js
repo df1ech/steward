@@ -8,9 +8,9 @@ import { addIssuesButton } from './issues-list.js'; // feat-12
 import { node } from './make-node.js';
 import { safeHtml } from './safe-html.js';
 import { registerEscape } from './commands.js';
+import { SCREENSHOT_MAX_MB } from './shared-values.js';
 
 const ERRORS_KEPT = 5;
-const SCREENSHOT_MAX = 5 * 1024 * 1024;
 const TOAST_MS = 12000;
 const errors = [];
 let cfg = null;
@@ -115,7 +115,7 @@ async function send(d) {
   if (!title) { d.status.textContent = t('A title is required.'); d.title.focus(); return; }
   const payload = { type: d.type.value, repo: d.repo.value, title, body: d.body.value, investigate: d.investigate.checked };
   const f = d.file.files[0];
-  if (f && f.size > SCREENSHOT_MAX) { d.status.textContent = t('The screenshot is larger than 5 MB.'); return; }
+  if (f && f.size > SCREENSHOT_MAX_MB * 1024 * 1024) { d.status.textContent = t('The screenshot is larger than {n} MB.', { n: SCREENSHOT_MAX_MB }); return; }
   d.send.disabled = true; // before the first await: a double click must not make two issues
   try {
     if (f) payload.screenshot = { name: f.name, type: f.type, data: toBase64(await f.arrayBuffer()) };

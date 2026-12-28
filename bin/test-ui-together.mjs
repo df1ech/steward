@@ -2,7 +2,7 @@
 // Browser test of how the UI features of #134-#159 work together on the chat page, desktop and phone:
 // - one streamed turn (thinking #140, tool row with output #134/#135, work block #138, live Markdown #142, activity
 //   line #147): the answer stays outside the fold, and live and after a reload the structure is the same;
-// - Ctrl+F (#153) finds text in a folded work block and in a folded long message (#143) with content-visibility (#144);
+// - Ctrl+F (#153) finds text in a folded work block and in a folded long message (#143) (#144);
 // - a swipe on the permission dialog (#152) does not hold-to-confirm (#146);
 // - the palette (#150) lists every registered action; palette, lightbox (#151) and big editor (#148) keep the focus
 //   and give it back after Escape; new buttons are at least 44x44 on the phone; reduced motion runs no animation;
@@ -174,10 +174,9 @@ for (const [name, viewport] of [['desktop', { width: 1000, height: 800 }], ['pho
     ok(c.errors.length === 0, `${name}: A: no script errors`, c.errors.join(' | ').slice(0, 200));
     await c.ctx.close();
   }
-  // ---- B. Ctrl+F in a folded work block and a folded long message, with content-visibility
+  // ---- B. Ctrl+F in a folded work block and a folded long message
   {
     const c = await openPage(viewport, chatApi({ messages: FIND }), { wait: '[data-id="ulong"]' });
-    ok(await c.page.locator('[data-id="p5"]').evaluate((e) => getComputedStyle(e).contentVisibility) === 'auto', `${name}: content-visibility is on for old messages`);
     ok(await c.page.locator('#messages .work-fold').evaluate((e) => !e.open) && await c.page.locator('[data-id="ulong"] .content').evaluate((e) => e.classList.contains('folded')), `${name}: the block and the long message start folded`);
     await c.page.locator('#text').focus();
     await c.page.keyboard.press('Control+f');

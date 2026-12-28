@@ -9,7 +9,7 @@
 <li><strong>← Back</strong> goes to the previous page.</li>
 <li>The state: <strong>connecting...</strong>, <strong>connected</strong>, <strong>connection closed</strong> or <strong>no access or unreachable</strong>. After an error, a <strong>Reconnect</strong> button appears next to it.</li>
 <li>The menu.</li>
-<li>Buttons for the numbered choices on the screen. They appear only when a question with 2 to 9 choices is waiting. One click sends the number.</li>
+<li>Buttons for the numbered choices on the screen. They appear only when a question with 2 to 9 choices is waiting. One click sends the number. New buttons respond after half a second, so that a double click cannot also answer the next question.</li>
 <li>Buttons for special keys.</li>
 </ol>
 <p>The terminal shows a session named <code>claude</code> in <em>tmux</em>, a program that keeps a session alive on the server. When you close the tab, the work goes on. When you return, or open the page on another device, you see the same session. If the session does not exist, it is made again and Claude Code starts with its list of earlier conversations.</p>
@@ -75,7 +75,8 @@
 <ul>
 <li>It can only read, and only in the notes, work plans, backups and the program code of Steward. Files with secrets are always refused. This holds at every permission level, also with <strong>Everything free</strong>.</li>
 <li>It can search the web and read pages, if the administrator has set that up. Reading a page asks for permission the first time in each chat; after that it runs without asking. Everything is logged in the chat.</li>
-<li>It can have a test machine and a memory of its own, if these are configured. There too, the first command or change in each chat asks for permission.</li>
+<li>It can have a test machine and a memory of its own, if these are configured. There too, the first command or change in each chat asks for permission. In a chat on <strong>Plan first</strong>, a change to that memory is refused and every command on the test machine asks.</li>
+<li>It cannot look at other chats or work plans, propose a task or offer a file.</li>
 <li>There is no effort setting, and no cost is shown.</li>
 <li>You cannot rewind such a chat, and a sub-chat of a work plan cannot use the local model.</li>
 <li>A model marked <strong>(text only)</strong> does not receive the images you attach. Steward says so in the chat.</li>
@@ -164,7 +165,7 @@
 <p>The findings are sorted by severity: <strong>Critical</strong>, <strong>High</strong>, <strong>Medium</strong> and <strong>Low</strong>. Each one shows the file and line, <strong>What goes wrong</strong>, a <strong>Suggestion</strong> and the <strong>Judgement of Claude</strong>:</p>
 <div class="table c2"><table><thead><tr><th>Label</th><th>Meaning</th></tr></thead><tbody><tr><td><strong>confirmed</strong></td><td>The error is real. A ticket is made.</td></tr><tr><td><strong>unsure</strong></td><td>Claude cannot decide from the code it saw. No ticket.</td></tr><tr><td><strong>false positive</strong></td><td>There is no error. No ticket.</td></tr></tbody></table></div>
 <div class="table c2"><table><thead><tr><th>Button</th><th>What it does</th></tr></thead><tbody><tr><td><strong>Make a ticket anyway</strong></td><td>Makes a ticket for a finding that did not get one.</td></tr><tr><td><strong>Try the missing tickets again</strong></td><td>Appears when Forgejo did not answer. Makes only the tickets that are still missing.</td></tr></tbody></table></div>
-<p>If a finding already has an open ticket, Steward adds a comment to it. If that ticket was closed, nothing is made. Tickets are made only in a repository that the administrator has confirmed as private.</p>
+<p>If a finding already has an open ticket, Steward adds a comment to it. If that ticket was closed, nothing is made. Tickets are made only in a repository that the administrator has confirmed as private. A repository that can be read without a token is refused anyway.</p>
 <p>To see an older result, click it under <strong>Earlier reviews</strong>. By default the last 20 reviews of each project are kept. They hold the findings, not the code.</p>
 <h3 id="code-review-on-the-phone" class="phone-head">On the phone</h3>
 <p>The page has the same boxes, one below the other, with wide buttons. The result appears above <strong>Earlier reviews</strong>.</p>

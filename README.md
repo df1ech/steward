@@ -47,19 +47,100 @@ What goes to Anthropic and to other services is listed in [What leaves your netw
 
 ## Requirements
 
-- A machine, virtual machine or container with Linux and systemd. The installer needs Debian 12 or newer, or Ubuntu 22.04 or
-  newer, on `x86_64` or `aarch64`; elsewhere you can install by hand. Steward is developed on Debian in a Proxmox container.
+- A machine, virtual machine or container with Linux and systemd, on `x86_64` or `aarch64`. The installer works on the Debian,
+  Red Hat, Arch and openSUSE families, see [Distributions](#distributions); elsewhere you can install by hand. Steward is
+  developed on Debian in a Proxmox container.
 - A Claude subscription or an API key, see [Claude account](#claude-account).
-- A fixed host name for the browser, such as `steward.example.lan`. Passkeys need HTTPS and a name, not an IP address.
+- To use Steward from other devices as well: a fixed host name, such as `steward.example.lan`, and a certificate. Passkeys need
+  HTTPS and a name, not an IP address. On one computer you need neither, see [On one computer](#on-one-computer).
 
 The installer adds what is missing: Node.js 24 or newer, Claude Code for the OS user that runs Steward
 (`~/.local/bin/claude`), a certificate, and `tmux` with [ttyd](https://github.com/tsl0922/ttyd) for the terminal tab.
 
 ## Installation
 
+### On one computer
+
+You can run Steward on the computer you sit at. You do not need a server, a domain name, DNS or a certificate: only one of the
+[supported distributions](#distributions) and a Claude account.
+
+1. Get the source of Steward ([The installer](#the-installer) shows how), open a terminal in that folder and start the
+   installer:
+
+   ```bash
+   sudo ./install.sh
+   ```
+
+2. The first question is where you will use Steward. Press Enter for choice 1, **Only on this computer**. Then choose a name and
+   a password for yourself, and type `y` to start.
+3. Sign in to Claude when the installer asks for it. You can also do that later:
+
+   ```bash
+   sudo -iu steward /home/steward/.local/bin/claude auth login
+   ```
+
+4. Open <http://localhost:8420> in the browser on this computer, sign in with your name and password, and choose **Create
+   passkey**. Do this within 60 minutes. If you are later than that, open the registration again (`alice` is your own name):
+
+   ```bash
+   sudo steward user passkey-enroll alice
+   ```
+
+**What does not work this way:** other devices. A phone, a tablet or another computer cannot open this Steward, because a
+browser only allows passkeys over HTTPS or on the computer itself. Steward therefore refuses to listen on any other address
+without a certificate. Other programs on this computer that you open as `localhost` in the same browser share its cookies, so
+only open ones you trust.
+
+### Distributions
+
+The installer recognises the family from `ID` and `ID_LIKE` in `/etc/os-release`; a derivative is judged by the release it is
+based on. On any other system it stops before it changes anything.
+
+| Family | Needed | Tested (install, repair, upgrade, delivery, uninstall) | Expected to work, not tested |
+|---|---|---|---|
+| Debian | Debian 12+, Ubuntu 22.04+ | Debian 12 and 13, Ubuntu 22.04 and 24.04, Linux Mint 22.3 | Raspberry Pi OS 64-bit, LMDE, Pop!_OS |
+| Red Hat | Fedora 41+, RHEL and rebuilds 9+ | Fedora 44, Rocky Linux 9 and 10, AlmaLinux 9 | RHEL, CentOS Stream, Oracle Linux, Nobara |
+| Arch | rolling | Arch Linux, CachyOS (December 2026) | Manjaro, EndeavourOS |
+| openSUSE | Leap 15.6+, Tumbleweed | Leap 15.6 and 16.0, Tumbleweed (December 2026) | SLES 15.6+ |
+
+- **How this was tested**: in fresh Proxmox containers on `x86_64`, and for SELinux in virtual machines with Fedora 44 and Rocky
+  Linux 9 in enforcing mode. `aarch64` was not tested. A certificate from Let's Encrypt was not requested on any of them; only the
+  certbot package and its renewal timer were checked.
+- **CI** runs the automated tests on Ubuntu only. It does not run a whole installation on any distribution.
+- **SELinux** stays as it is: the installer gives what it installed the standard labels of those places.
+- **RHEL, Rocky and AlmaLinux** have certbot only in the EPEL repository. With `--tls certbot` the installer asks before it
+  enables EPEL; unattended, add `--epel`.
+- **Arch and derivatives** support no partial upgrade. When packages are missing, the installer upgrades the whole system
+  along with them, and says so in the plan. In an unprivileged container, `pacman` itself may stop on "Landlock is not
+  supported": add `DisableSandbox` under `[options]` in `/etc/pacman.conf`.
+- **firewalld or ufw**: the installer changes no firewall; its closing text gives the commands.
+- Not supported: Alpine (no systemd), NixOS, and read-only systems such as Fedora Silverblue or openSUSE MicroOS.
+
+### Which certificate do I need?
+
+| Where you use Steward | Choice in the installer | Option | What you do for it |
+|---|---|---|---|
+| Only on this computer | 1 | `--tls none` | Nothing. The address is `http://localhost:8420` |
+| Only on this computer, but with HTTPS | 2, with the name `steward.localhost` | `--tls local` | Import one file in your browser |
+| Also on a phone or other devices at home | 2 | `--tls local` | Give the machine a name in your DNS, and import one file on every device: the installer makes a self-signed certificate |
+| Under a public name | 3 | `--tls certbot` | Own the domain, and open port 80 to the internet for Let's Encrypt |
+| You already have a certificate | 4 | `--tls files` | Name the certificate and its key |
+
+You can change your mind later. Run the installer again with another choice, for example:
+
+```bash
+sudo ./install.sh --tls local --host steward.example.lan
+```
+
+The name then changes, and a passkey belongs to one name, so everybody registers a new passkey. The installer shows the commands
+for that.
+
+### The installer
+
 The installer does everything: packages, Node.js, the OS user, Claude
 Code, configuration, certificate, service, terminal tab and the first admin. Clone the repository and run it (a fresh
-system may not have `git` yet: `sudo apt install git`):
+system may not have `git` yet: `sudo apt install git`, `sudo dnf install git`, `sudo pacman -Syu git` or
+`sudo zypper install git`):
 
 ```bash
 git clone https://github.com/df1ech/steward.git steward
@@ -68,12 +149,13 @@ sudo ./install.sh
 ```
 
 It asks a few questions, shows a plan and changes nothing before you agree; `--dry-run` only shows the plan. At the end it
-lists what is left for you: DNS, trusting the certificate, signing in to Claude and registering a passkey.
+lists what is left for you; which steps those are depends on your choice.
 
-- **Certificate**: `--tls local` makes an authority on this machine that is valid for this one name only (import its
-  `ca.pem` on your devices; `steward-cert.timer` renews the certificate itself), `--tls certbot` uses Let's Encrypt,
-  `--tls files --cert … --key …` takes your own. Another ACME client can call `deploy/steward-cert` as its renewal hook.
-- **Unattended**: `sudo ./install.sh --yes --host steward.example.lan --admin alice --password-file ~/steward-password`;
+- **Certificate**: `--tls local` makes a self-signed certificate, with an authority on this machine that is valid for this one
+  name only (import `/etc/steward/tls/ca/ca.pem` on your devices; `steward-cert.timer` renews the certificate itself). `--tls
+  files --cert … --key …` takes your own. Another ACME client can call `deploy/steward-cert` as its renewal hook.
+- **Unattended**: `sudo ./install.sh --yes --tls none --admin alice --password-file ~/steward-password` for one computer, or with
+  `--host steward.example.lan --tls local` instead of `--tls none`;
   remove that file afterwards. `./install.sh --help` has every option.
 - **Upgrade or repair**: run the installer of the newer source tree. Configuration, data and files you changed by hand
   stay; when the new version does not start, the previous one comes back with its database.

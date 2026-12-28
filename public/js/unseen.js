@@ -12,6 +12,7 @@ let timer = null;
 /** @type {{ unseen: string[], subs: Record<string, number> }} */
 let last = { unseen: [], subs: {} };
 let marked = { id: null, at: 0 };
+let known = false; // no marks to put back (or a badge to clear) before the first answer
 
 function decorate() {
   const nav = $('conversations');
@@ -41,13 +42,14 @@ async function refresh() {
   const shownBefore = marked.id;
   if (st.conversation && (st.conversation !== shownBefore || last.unseen.includes(st.conversation))) await markShown(st.conversation !== shownBefore);
   // A reply without the lists (a proxy error page, a stub) must not break the page: keep the shape.
-  try { const r = await api('GET', '/api/chat-seen'); last = { unseen: Array.isArray(r?.unseen) ? r.unseen : [], subs: r?.subs && typeof r.subs === 'object' ? r.subs : {} }; } catch { return; }
+  try { const r = await api('GET', '/api/chat-seen'); last = { unseen: Array.isArray(r?.unseen) ? r.unseen : [], subs: r?.subs && typeof r.subs === 'object' ? r.subs : {} }; known = true; } catch { return; }
   if (st.conversation && last.unseen.includes(st.conversation) && !document.hidden) await markShown(true);
   decorate();
 }
 const later = () => { if (!timer) timer = setTimeout(refresh, REFRESH_DELAY_MS); };
 
 const nav = $('conversations');
-if (nav) new MutationObserver(later).observe(nav, { childList: true });
+// A redrawn list has no marks yet: put the known ones back before the browser paints, then ask for the current state.
+if (nav) new MutationObserver(() => { if (known) decorate(); later(); }).observe(nav, { childList: true });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { marked.at = 0; later(); } });
 later();

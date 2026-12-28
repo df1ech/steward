@@ -22,7 +22,7 @@ The page shows Claude Code in a text window, running on the server itself. Use i
 1. **← Back** goes to the previous page.
 2. The state: **connecting...**, **connected**, **connection closed** or **no access or unreachable**. After an error, a **Reconnect** button appears next to it.
 3. The menu.
-4. Buttons for the numbered choices on the screen. They appear only when a question with 2 to 9 choices is waiting. One click sends the number.
+4. Buttons for the numbered choices on the screen. They appear only when a question with 2 to 9 choices is waiting. One click sends the number. New buttons respond after half a second, so that a double click cannot also answer the next question.
 5. Buttons for special keys.
 
 The terminal shows a session named `claude` in *tmux*, a program that keeps a session alive on the server. When you close the tab, the work goes on. When you return, or open the page on another device, you see the same session. If the session does not exist, it is made again and Claude Code starts with its list of earlier conversations.
@@ -129,7 +129,8 @@ What is different from Claude:
 
 - It can only read, and only in the notes, work plans, backups and the program code of Steward. Files with secrets are always refused. This holds at every permission level, also with **Everything free**.
 - It can search the web and read pages, if the administrator has set that up. Reading a page asks for permission the first time in each chat; after that it runs without asking. Everything is logged in the chat.
-- It can have a test machine and a memory of its own, if these are configured. There too, the first command or change in each chat asks for permission.
+- It can have a test machine and a memory of its own, if these are configured. There too, the first command or change in each chat asks for permission. In a chat on **Plan first**, a change to that memory is refused and every command on the test machine asks.
+- It cannot look at other chats or work plans, propose a task or offer a file.
 - There is no effort setting, and no cost is shown.
 - You cannot rewind such a chat, and a sub-chat of a work plan cannot use the local model.
 - A model marked **(text only)** does not receive the images you attach. Steward says so in the chat.
@@ -291,7 +292,7 @@ The findings are sorted by severity: **Critical**, **High**, **Medium** and **Lo
 | **Make a ticket anyway** | Makes a ticket for a finding that did not get one. |
 | **Try the missing tickets again** | Appears when Forgejo did not answer. Makes only the tickets that are still missing. |
 
-If a finding already has an open ticket, Steward adds a comment to it. If that ticket was closed, nothing is made. Tickets are made only in a repository that the administrator has confirmed as private.
+If a finding already has an open ticket, Steward adds a comment to it. If that ticket was closed, nothing is made. Tickets are made only in a repository that the administrator has confirmed as private. A repository that can be read without a token is refused anyway.
 
 To see an older result, click it under **Earlier reviews**. By default the last 20 reviews of each project are kept. They hold the findings, not the code.
 

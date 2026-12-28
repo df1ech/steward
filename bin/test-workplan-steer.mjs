@@ -36,9 +36,9 @@ async function failedAndWaiting(first = '') {
 
 // ---- #736: a rewrite of an item that waits for its second attempt ----
 for (const [name, extra, want] of /** @type {[string, string, (c: any) => boolean][]} */ ([
-  ['Model line', '\nModel: haiku low', (c) => c.model === haiku && c.effort === 'low'],
-  ['Model line without effort', '\nModel: fable', (c) => c.model === fable],
-  ['Effort line', '\nEffort: max', (c) => c.effort === 'max' && c.model !== haiku],
+  ['Model line', '\nModel: haiku low (approved)', (c) => c.model === haiku && c.effort === 'low'],
+  ['Model line without effort', '\nModel: fable (approved)', (c) => c.model === fable],
+  ['Effort line', '\nEffort: max (approved)', (c) => c.effort === 'max' && c.model !== haiku],
 ])) {
   const p = await failedAndWaiting();
   ok(/1\. \[waiting to be tried again \(was failed\)\]/.test(await edit(p.parent, { op: 'view' })), `#736 ${name}: view says that the item waits for its retry`);
@@ -49,12 +49,12 @@ for (const [name, extra, want] of /** @type {[string, string, (c: any) => boolea
 
 // ---- #737: an Effort line alone keeps the model of the running plan ----
 for (const [name, planLine, popup, text, model, effort] of /** @type {[string, string, any, string, string, string][]} */ ([
-  ['popup model, new effort', '', { model: fable, effort: '' }, '\nEffort: high', fable, 'high'],
-  ['popup model over the plan line', '  Model: sonnet\n', { model: fable, effort: '' }, '\nEffort: high', fable, 'high'],
-  ['popup auto over the plan line', '  Model: sonnet\n', { model: '', effort: '' }, '\nEffort: high', '', 'high'],
+  ['popup model, new effort', '', { model: fable, effort: '' }, '\nEffort: high (approved)', fable, 'high'],
+  ['popup model over the plan line', '  Model: sonnet (approved)\n', { model: fable, effort: '' }, '\nEffort: high (approved)', fable, 'high'],
+  ['popup auto over the plan line', '  Model: sonnet (approved)\n', { model: '', effort: '' }, '\nEffort: high (approved)', '', 'high'],
   ['popup model, invalid effort', '', { model: fable, effort: 'max' }, '\nEffort: hgih', fable, ''],
-  ['plan model, new effort', '  Model: opus low\n', null, '\nEffort: high', opus, 'high'],
-  ['a Model line still wins', '  Model: opus\n', null, '\nModel: sonnet high', sonnet, 'high'],
+  ['plan model, new effort', '  Model: opus low (approved)\n', null, '\nEffort: high (approved)', opus, 'high'],
+  ['a Model line still wins', '  Model: opus (approved)\n', null, '\nModel: sonnet high (approved)', sonnet, 'high'],
 ])) {
   const p = plan([item('one'), item('two', '1', planLine)], popup ? { models: { 2: popup } } : {});
   await edit(p.parent, { op: 'rewrite', point: 2, text: `two, changed${text}` });
@@ -64,12 +64,12 @@ for (const [name, planLine, popup, text, model, effort] of /** @type {[string, s
 
 // ---- #742: a Model/Effort line that is not read is said ----
 for (const [line, warns] of /** @type {[string, boolean][]} */ ([
-  ['Model: opus xhig', true], ['Model: opus extra-high', true], ['Model: opsu', true], ['Effort: hgih', true], ['- Model: opus xhigh', true],
-  ['* Effort: high', true], ['**Model:** opus', true], ['**Model**: opus', true], ['Model : opus', true],
-  ['Model: opus xhigh', false], ['- Model: the database schema of the new table', false], ['Models: see below', false],
+  ['Model: opus xhig (approved)', true], ['Model: opus (approved) extra-high', true], ['Model: opsu', true], ['Effort: hgih', true], ['- Model: opus xhigh (approved)', true],
+  ['* Effort: high (approved)', true], ['**Model:** opus', true], ['**Model**: opus', true], ['Model : opus', true],
+  ['Model: opus xhigh (approved)', false], ['- Model: the database schema of the new table', false], ['Models: see below', false],
 ])) ok((readForce([line]).warnings.length > 0) === warns, `#742 "${line}": ${warns ? 'warning' : 'no warning'}`, JSON.stringify(readForce([line])));
-ok(readForce(['Model: opus', '- Model: sonnet']).warnings.length === 0, '#742 a near line beside a valid line of its kind says nothing');
-for (const line of ['Model: opus xhig', '- Model: opus xhigh']) {
+ok(readForce(['Model: opus (approved)', '- Model: sonnet (approved)']).warnings.length === 0, '#742 a near line beside a valid line of its kind says nothing');
+for (const line of ['Model: opus xhig (approved)', '- Model: opus xhigh (approved)']) {
   const p = plan([item('one', 'geen', `  ${line}\n`)]);
   ok(/⚠ item 1: .*(Model|model)/.test(messages(p.parent)), `#742 start with "${line}": a line in the main chat`, messages(p.parent).slice(0, 300));
   const q = plan([item('one'), item('two', '1')]);
