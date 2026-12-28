@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { Marked } from 'marked';
 import { parse as parseToml } from 'smol-toml';
 
 const { loadConfig, show } = await import('../lib/config.js');
@@ -143,8 +144,34 @@ const badLinks = (file, text) => [...withoutCode(text).matchAll(/\]\(([^)\s]+)\)
   if (!fs.existsSync(path.join(ROOT, target))) return true;
   return Boolean(anchor) && !anchors(read(target)).has(anchor);
 });
-for (const f of markdown('.')) { const bad = badLinks(f, read(f)); ok(!bad.length, `${f}: every relative link exists`, bad.join(', ')); }
+const markdownParser = new Marked({ gfm: true });
+const PLACEHOLDER = /^(?:TODO|TBD|FIXME|TKTK|Lorem ipsum)[.!:]?$/i;
+function markdownProblems(text) {
+  const problems = [];
+  if (!text.trim()) problems.push('empty document');
+  if (text && !text.endsWith('\n')) problems.push('missing final newline');
+  let previousParagraph = '';
+  for (const token of markdownParser.lexer(text)) {
+    if (token.type === 'space') continue;
+    const prose = token.type === 'paragraph' || token.type === 'heading' ? token.text.trim().replace(/\s+/g, ' ') : '';
+    if (PLACEHOLDER.test(prose)) problems.push(`unfinished placeholder: ${prose}`);
+    if (token.type === 'paragraph' && prose && prose === previousParagraph) problems.push(`repeated paragraph: ${prose.slice(0, 80)}`);
+    previousParagraph = token.type === 'paragraph' ? prose : '';
+  }
+  return problems;
+}
+const markdownIssues = [];
+for (const file of markdown('.')) {
+  const text = read(file), broken = badLinks(file, text);
+  ok(!broken.length, `${file}: every relative link exists`, broken.join(', '));
+  markdownIssues.push(...markdownProblems(text).map((problem) => `${file}: ${problem}`));
+}
+ok(!markdownIssues.length, 'Markdown files pass the hygiene checks', markdownIssues.join(' | '));
 ok(badLinks('README.md', '[a](docs/none.md) [b](#no-such-heading) [c](LICENSE)').length === 2, 'negative: a broken link is found');
+ok(markdownProblems('# Example\n\nTODO describes an in-progress item.\n\n```text\nTBD\n```\n').length === 0, 'prose about placeholders and fenced examples are allowed');
+ok(markdownProblems(' \n').join() === 'empty document' && markdownProblems('# Title').join() === 'missing final newline', 'empty documents and missing final newlines are reported');
+ok(markdownProblems('# TBD\n\nFIXME\n\nKeep this line.\n\nKeep this\nline.\n').join('|') ===
+  'unfinished placeholder: TBD|unfinished placeholder: FIXME|repeated paragraph: Keep this line.', 'unfinished placeholders and consecutive repeated prose are reported');
 // A setting has its own row below the heading of its section: | `key` | type | default | … Variable: `STEWARD_…` |
 const BY_HEADING = { 'Folders and helpers': 'paths', Limits: 'limits', Backup: 'backup', Voice: 'voice' };
 const sectionRows = new Map(settings.split(/^#{2,3} /m).map((part) => {

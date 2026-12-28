@@ -48,7 +48,8 @@ You need Node.js 24 or newer. The tests use neither your own Steward nor your Cl
 - Everything a user or an administrator needs is in [the manual](#the-manual), and only there; the README and `docs/README.md`
   link to it. How the code works is in `docs/architecture/`.
 - A change in behaviour, a setting, a command or an API route also changes that text. `bin/test-doc-facts.mjs` checks links,
-  settings, environment variables and defaults.
+  settings, environment variables, defaults and Markdown hygiene. `bin/test-doc-examples.mjs` checks that the manual's work
+  plan example runs through the plan parser and that `lib/agent/local-rules.md` reaches the local model prompt.
 - What leaves the machine belongs in "What leaves your network" in chapter 1, what is stored in "Where everything is" in chapter 15.
 - A new or updated bundled library or direct dependency belongs in `THIRD_PARTY_NOTICES.md`.
 
