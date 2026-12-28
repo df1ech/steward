@@ -2,6 +2,7 @@
 // Cases (a)-(i) of the unattended mode, on a temporary database with a simulated chat engine (no CLI).
 // Usage: node bin/test-workplan-unattended.mjs
 import './fixtures/env.mjs';
+import './fixtures/strict-clock.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

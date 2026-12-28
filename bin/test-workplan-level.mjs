@@ -3,6 +3,7 @@
 // (#308, #315, #481, #483). On a temporary database with a simulated chat engine (no CLI).
 // Usage: node bin/test-workplan-level.mjs
 import './fixtures/env.mjs';
+import './fixtures/strict-clock.mjs';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';

@@ -5,6 +5,7 @@
 // is logged in wp_supervisor_log.
 // Throwaway database and a simulated chat engine (no CLI). Usage: node bin/test-workplan-rerun.mjs
 import './fixtures/env.mjs';
+import './fixtures/strict-clock.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { tempData, counter, makeUser } from './fixtures/harness.mjs';

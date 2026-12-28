@@ -2,6 +2,7 @@
 // with the items that wait for them; and a WERKPLAN-START that is ignored says so in the chat.
 // Usage: node bin/test-workplan-retry-end.mjs
 import './fixtures/env.mjs';
+import './fixtures/strict-clock.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

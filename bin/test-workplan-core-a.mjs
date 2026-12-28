@@ -2,6 +2,7 @@
 // cannot run twice; compactsStart is stored; resumeLimited runs once per run after a restart.
 // Usage: node bin/test-workplan-core-a.mjs
 import './fixtures/env.mjs';
+import './fixtures/strict-clock.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

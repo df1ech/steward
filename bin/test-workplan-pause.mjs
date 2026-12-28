@@ -5,6 +5,7 @@
 // sent to its sub-chat, the calm restart is not blocked, and a resume then continues it.
 // Usage: node bin/test-workplan-pause.mjs
 import './fixtures/env.mjs';
+import './fixtures/strict-clock.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

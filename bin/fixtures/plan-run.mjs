@@ -1,5 +1,6 @@
 // A work plan runner for tests: throwaway database and plans folder, the real runner and a simulated chat engine (no CLI).
 // Call planRun() before anything of lib/ is imported: it sets the environment those modules read.
+import './strict-clock.mjs';
 import './env.mjs';
 import fs from 'node:fs';
 import path from 'node:path';

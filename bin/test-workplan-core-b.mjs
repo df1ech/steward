@@ -2,6 +2,7 @@
 // stopped, a plan waiting for a usage limit does not block a calm restart.
 // Usage: node bin/test-workplan-core-b.mjs
 import './fixtures/env.mjs';
+import './fixtures/strict-clock.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

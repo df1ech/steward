@@ -3,6 +3,7 @@
 // Also the small modules of the runner: lib/workplan/verdict.js, lib/workplan/session-wait.js, lib/workplan/load.js, lib/workplan/measure.js.
 // Throwaway database and a simulated chat engine (no CLI). Usage: node bin/test-workplan-verdict.mjs
 import './fixtures/env.mjs';
+import './fixtures/strict-clock.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { mock } from 'node:test';

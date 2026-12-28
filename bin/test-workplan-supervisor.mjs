@@ -2,6 +2,7 @@
 // and the "Check:" command that Steward runs itself (red/green; a command that would ask is red and NOT run).
 // Throwaway database and a simulated chat engine (no CLI). Usage: node bin/test-workplan-supervisor.mjs
 import './fixtures/env.mjs';
+import './fixtures/strict-clock.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { tempData, counter, makeUser, hookOptions } from './fixtures/harness.mjs';

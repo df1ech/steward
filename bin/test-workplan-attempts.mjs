@@ -2,6 +2,7 @@
 // effort, old reports, "Retry at end" while items still wait, re-runs. Throwaway database, simulated chat engine.
 // Usage: node bin/test-workplan-attempts.mjs
 import './fixtures/env.mjs';
+import './fixtures/strict-clock.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { planData, counter } from './fixtures/harness.mjs';

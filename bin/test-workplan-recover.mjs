@@ -2,6 +2,7 @@
 // one recover(). Resume counting, an assignment that was never sent, a broken row, no session yet, the announced restart,
 // the stored wait for the reset, and a start before the recovery. No CLI. Usage: node bin/test-workplan-recover.mjs
 import './fixtures/env.mjs';
+import './fixtures/strict-clock.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { planData, counter, makeUser } from './fixtures/harness.mjs';
