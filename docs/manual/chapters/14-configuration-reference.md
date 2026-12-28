@@ -560,7 +560,9 @@ Make one section per project: `[code_review.project.website]`. A project stays i
 
 ### Programs for the reviews
 
-Steward does not contain the programs in `gemini_review.command` and `code_review.command`. You make them yourself: they send the text to Gemini with your own account. Without them, the buttons stay hidden.
+The programs in `gemini_review.command` and `code_review.command` send the text to Gemini with your own account. Steward does not install them. The source on GitHub has working examples with instructions in `deploy/examples/harness/gemini`; you can use those or make your own. Without them, the buttons stay hidden.
+
+> **Warning:** What you send goes to Google. Read the terms of your Gemini account first, use it for yourself only, and turn off **Enable Telemetry** in the settings of the Gemini program if Google may not use your text to improve its products.
 
 - A plan review runs `<command> --out <file> <input file>`. The first line of the output file is `VERDICT: READY` or `VERDICT: CHANGES-NEEDED`, followed by the findings.
 - A code review first runs `scrub_command`, which looks for secrets in the code and masks them. Then it runs `<command> --out <file> <input file>`; this program writes its findings as JSON. The exact form is in `lib/code-review.js` and the folder `lib/code-review` of the program.

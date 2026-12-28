@@ -3,8 +3,18 @@
 Steward can ask Gemini for a second opinion on a work plan or on source code. It does so through these wrappers.
 
 **Privacy:** this sends content to Google. `plan-opschonen` replaces addresses, host names, user names and paths with
-labels and refuses on secrets and forbidden topics, but that is pattern matching, not a guarantee. Check the terms of
-your Gemini account before you send anything.
+labels and refuses on secrets and forbidden topics, but that is pattern matching, not a guarantee.
+
+Before you send anything:
+
+- **Turn off Enable Telemetry** if Google may not use what you send to improve its products, and its staff may not read it.
+  Start `agy` as the user `gemini`, type `/settings` and check the switch. The choice is kept with your Google account, not
+  in a file on this machine. Google still processes what you send to give you the answer.
+- **Use your own account, for yourself only.** Google's [terms](https://antigravity.google/terms) (clause 6) allow the
+  unmodified `agy` without a window and as a tool of another program, which is what these wrappers do. They forbid sharing or
+  pooling an account between people, and using its login or tokens in other software.
+
+Terms change: read the current ones yourself.
 
 | File | Role |
 |---|---|
