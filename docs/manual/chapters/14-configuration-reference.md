@@ -245,7 +245,7 @@ The built-in list of secret files (keys, tokens, databases, archives and more) a
 | `unattended_limit_resumes` | 0–50 | `8` | How often an item of an unattended work plan goes on after a usage limit before it counts as failed. |
 | `restart_resumes` | 0–20 | `5` | How often a work plan item goes on after restarts in quick succession. |
 | `wait_watch` | text | empty | Settings of the watchdog for waiting work plans, as `name=value` words. Empty = built-in values. Variable: `STEWARD_WAIT_WATCH` |
-| `usage_fetch` | yes/no | `true` | Ask Anthropic for the use of your subscription. Variable: `STEWARD_LIMIT_USAGE` |
+| `usage_fetch` | yes/no | `false` | Ask Anthropic for the use of your subscription with the login of the CLI. Anthropic's terms limit that login. Variable: `STEWARD_LIMIT_USAGE` |
 | `since` | date and time | none | Ignore older measurements when Steward calculates tokens per percent. Variable: `STEWARD_LIMIT_SINCE` |
 | `session_stop` | fraction 0–1 | `0.95` | Part of the 5-hour limit above which no new work plan item starts. Variable: `STEWARD_SESSION_STOP` |
 | `session_serial` | fraction 0–1 | `0.6` | Part of the 5-hour limit from which items run one at a time. Must be lower than `session_stop`. Variable: `STEWARD_SESSION_SERIAL` |

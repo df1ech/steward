@@ -5,6 +5,10 @@ Every change gets a new version (+0.01) with `node bin/new-version.mjs "descript
 Numbers such as #654 refer to the maintainers' own tracker from before the publication on GitHub, not to GitHub issues.
 Older entries describe the system Steward was developed on; paths and names in them can differ from today's.
 
+## 2.07 (2026-12-28 12:13 UTC)
+
+- Asking Anthropic for your usage with the CLI login (limits.usage_fetch) is now off by default
+
 ## 2.06 (2026-12-28 03:02 UTC)
 
 - Installer for the Debian, Red Hat, Arch and openSUSE families, policy values as settings in steward.toml, and a corrected manual (#1027, #927, #929, #1026).

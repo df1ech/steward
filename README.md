@@ -41,7 +41,10 @@ your own login or API key; that use falls under your own agreement with Anthropi
 - Every Steward user works through that one login. A Claude subscription is meant for the person who bought it: with other
   people on the same Steward, use an API key and check Anthropic's
   [terms for Claude Code](https://code.claude.com/docs/en/legal-and-compliance). They can change.
-- To show your usage, Steward asks Anthropic for it with the login of the CLI. `limits.usage_fetch = false` turns that off.
+- Steward can ask Anthropic how much of your usage limits is left, with the login of the CLI. This is **off by default**:
+  Steward then sends that request itself, not Claude Code, and Anthropic's terms limit the use of a subscription login and
+  automated access. Read them first; `limits.usage_fetch = true` turns it on. Without it, usage is taken from what the CLI
+  reports during a turn.
 
 What goes to Anthropic and to other services is listed in [What leaves your network](docs/manual/chapters/01-introduction.md#what-leaves-your-network).
 
