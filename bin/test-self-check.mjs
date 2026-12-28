@@ -144,21 +144,22 @@ ok(db.prepare("SELECT COUNT(*) n FROM events WHERE kind = 'security' AND text LI
   const fs = await import('node:fs');
   const os = await import('node:os');
   if (spawnSync('tmux', ['-V']).status === 0) {
-    const sock = fs.mkdtempSync(`${os.tmpdir()}/status-tmux-`);
     const before = { TMUX_TMPDIR: process.env.TMUX_TMPDIR, TMUX: process.env.TMUX };
-    process.env.TMUX_TMPDIR = sock;
     delete process.env.TMUX;
     try {
       for (const [sessions, state] of [[[], 'error'], [['claude-old'], 'error'], [['claudex', 'xclaude'], 'error'], [['claude-old', 'claude'], 'ok'], [['claude'], 'ok']]) {
-        spawnSync('tmux', ['kill-server']);
+        // A server of its own per case: after kill-server the old one still answers for a moment, and tmux 3.4 (Ubuntu 24.04)
+        // then loses the new session ("server exited unexpectedly").
+        const sock = fs.mkdtempSync(`${os.tmpdir()}/status-tmux-`);
+        process.env.TMUX_TMPDIR = sock;
         for (const name of sessions) spawnSync('tmux', ['new-session', '-d', '-s', name, 'sleep 60']);
         const line = (await get(admin.cookie)).checks.find((c) => c.id === 'tmux');
         ok(line?.state === state, `status: tmux sessions ${String(sessions) || 'none'} → ${state}`, line?.state);
+        spawnSync('tmux', ['kill-server']);
+        fs.rmSync(sock, { recursive: true, force: true });
       }
     } finally {
-      spawnSync('tmux', ['kill-server']);
       for (const [k, v] of Object.entries(before)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
-      fs.rmSync(sock, { recursive: true, force: true });
     }
   } else console.log('SKIP tmux is not installed');
   await web.close();
