@@ -68,6 +68,14 @@ for (const width of [360, 1280]) {
     ok(text.includes(want), `${w} ${language}: the settings page names the configured models`, text);
     await o.close(`${w} settings ${language}`);
   }
+  // users: one user or more
+  for (const multiUser of [false, true]) {
+    API['/api/users'].multiUser = multiUser;
+    o = await open(width, '/users');
+    const form = await o.page.locator('#new-user').isVisible(), text = await o.page.locator('#one-user').isVisible();
+    ok(form === multiUser && text === !multiUser, `${w}: multiUser ${multiUser}: ${multiUser ? 'the form for a new user' : 'the explanation instead of the form'}`, `form ${form}, text ${text}`);
+    await o.close(`${w} users ${multiUser}`);
+  }
   // users: the password length
   o = await open(width, '/users');
   const field = o.page.locator('#new-password');

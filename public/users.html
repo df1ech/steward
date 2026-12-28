@@ -26,6 +26,7 @@
     <div class="row"><h1 data-t>Users</h1></div>
     <p class="sub" data-t>Web users of Steward. Admins may do everything; users may chat and run work plans, but not use Everything free, free machine rules, settings, users or the terminal.</p>
     <table class="table"><thead><tr><th data-t>Name</th><th data-t>Role</th><th data-t>Status</th><th data-t>Passkeys</th><th data-t>Sessions</th><th></th></tr></thead><tbody id="list"></tbody></table>
+    <div id="adding">
     <h2 data-t>New user</h2>
     <form id="new-user" autocomplete="off">
       <input id="new-name" maxlength="32" placeholder="name" aria-label="Name" data-ta="placeholder,aria-label" required>
@@ -34,6 +35,8 @@
       <button type="submit" class="small full" data-t>Create</button>
     </form>
     <p class="explanation" data-t>A new user enrols a passkey after the first login once an admin has opened the enrolment window in the container: steward user passkey-enroll NAME.</p>
+    </div>
+    <p id="one-user" class="explanation" data-t hidden>This Steward is set to one user. For more users, sign in to Claude with an API key and set auth.multi_user = true.</p>
     <div id="notification" class="notification fixed" role="status"></div>
   </section>
 </main>

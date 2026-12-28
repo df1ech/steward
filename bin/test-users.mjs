@@ -7,6 +7,7 @@ import './fixtures/env.mjs';
 import { tempData, counter, makeUser } from './fixtures/harness.mjs';
 
 tempData('users');
+process.env.STEWARD_MULTI_USER = '1';
 const { ok, done } = counter();
 const { db, setting, setSetting } = await import('../lib/db.js');
 const users = await import('../lib/users.js');

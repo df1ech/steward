@@ -5,6 +5,14 @@ Every change gets a new version (+0.01) with `node bin/new-version.mjs "descript
 Numbers such as #654 refer to the maintainers' own tracker from before the publication on GitHub, not to GitHub issues.
 Older entries describe the system Steward was developed on; paths and names in them can differ from today's.
 
+## 2.09 (2026-12-28 12:57 UTC)
+
+- One user by default: more accounts need auth.multi_user, meant for use with an API key; an ANTHROPIC_API_KEY of the admin now reaches the CLI (#1055, #1056)
+
+## 2.08 (2026-12-28 12:26 UTC)
+
+- Test gate: `run-tests.mjs --changed` runs only the tests that belong to a change; the manual test warns and never blocks (#1054)
+
 ## 2.07 (2026-12-28 12:13 UTC)
 
 - Asking Anthropic for your usage with the CLI login (limits.usage_fetch) is now off by default

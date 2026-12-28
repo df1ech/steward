@@ -122,6 +122,27 @@ inTree({ 'test-green.mjs': green, 'test-away.mjs': 'console.log("SKIP no tool");
 g = gated(['--fast']);
 ok(/browser tests NOT RUN; NOT RUN: test-away\.mjs; partly: test-half\.mjs/.test(g.note || ''), 'the stamp names what did not run, in whole files and in part', g.note || g.out.slice(-300));
 ok(/PARTLY[^\n]*test-half\.mjs/.test(g.out), 'the summary names a partly skipped file');
+inTree({ 'test-green.mjs': green, 'test-advice.mjs': '// advisory\nconsole.log("FAIL old text");\nprocess.exit(1);\n' });
+g = gated();
+ok(g.code === 0 && /WARN +test-advice/.test(g.out) && /advisory failed: test-advice\.mjs/.test(g.note || ''), 'an advisory test warns, does not block and is named in the stamp', g.note || g.out.slice(-300));
+
+// ---------- --changed: only the tests of a change ----------
+const live = path.join(dir, 'live');
+const put = (root, name, text) => { fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true }); fs.writeFileSync(path.join(root, name), text); };
+inTree({ 'test-code-hygiene.mjs': green, 'test-one.mjs': `// lib/one.js\n${green}`, 'test-user.mjs': `// lib/user.js\n${green}`, 'test-other.mjs': green });
+for (const [name, text] of Object.entries({ VERSION: '1.00\n', 'README.md': 'a', 'lib/one.js': '1', 'lib/inner.js': '1', 'lib/user.js': "import './inner.js';", 'lib/lost.js': '1', 'public/sw.js': "const CACHE = 'steward-offline-1.00';\n" })) put(tree, name, text);
+fs.cpSync(tree, live, { recursive: true });
+const ran = (r) => [...r.out.matchAll(/^PASS +test-(\S+)\.mjs/gm)].map((m) => m[1]).sort().join();
+const change = (name, text) => { const file = path.join(tree, name), old = fs.existsSync(file) ? fs.readFileSync(file) : null; put(tree, name, text); const r = gated(['--changed', live]); if (old) fs.writeFileSync(file, old); else fs.rmSync(file); return r; };
+put(tree, 'VERSION', '1.01\n'); put(tree, 'public/sw.js', "const CACHE = 'steward-offline-1.01';\n"); put(tree, 'package.json', '{\n  "version": "1.1.0",\n  "type": "module"\n}\n'); put(live, 'package.json', '{\n  "version": "1.0.0",\n  "type": "module"\n}\n');
+g = change('README.md', 'b');
+ok(ran(g) === 'code-hygiene' && /only the 1 tests of this change; no browser tests needed/.test(g.note || ''), 'a text change with a new version runs only the quick checks and leaves a stamp', g.note || g.out);
+ok(ran(change('lib/one.js', '2')) === 'code-hygiene,one', 'a code change adds the tests that name the file');
+ok(ran(change('lib/inner.js', '2')) === 'code-hygiene,user', 'a file that no test names gets the tests of its users');
+ok(/no test for: lib\/lost\.js/.test(change('lib/lost.js', '2').note || ''), 'the stamp names a changed file without any test');
+ok(ran(change('bin/fixtures/extra.mjs', '2')) === 'code-hygiene,one,other,user', 'a changed fixture runs the whole suite');
+ok(gated(['--changed', live, 'one']).code === 2 && gated(['--changed', path.join(dir, 'nowhere')]).code === 2, '--changed refuses names and a folder without an app');
+ok(gated(['--changed']).code === 2 && gated(['--changed', tree]).code === 2, '--changed never compares the tree with itself');
 const inBin = fs.readdirSync(BIN).filter((f) => /^test-.*\.mjs$/.test(f) && f !== 'test-run-tests.mjs');
 const intoTree = inBin.filter((f) => /(path:\s*|(writeFileSync|appendFileSync|mkdirSync)\()['`]shots\b/.test(fs.readFileSync(path.join(BIN, f), 'utf8')));
 ok(!intoTree.length, 'no test writes screenshots into the tree', intoTree.join(', '));

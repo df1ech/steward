@@ -77,7 +77,7 @@ Open the page with **☰** → **Users**. These are accounts of Steward only; th
 1. **Disable** or **Enable**
 2. **Make admin** or **Make user**
 3. **New password**
-4. The form for a new user
+4. The form for a new user, only when [more users](#one-user-or-more) are allowed
 
 The table shows for each user the role, the status (**active** or **disabled**), the number of passkeys and the number of login sessions.
 
@@ -90,7 +90,35 @@ The table shows for each user the role, the status (**active** or **disabled**),
 
 More about what a `user` can allow is in [Permissions and safety](06-permissions-and-safety.md).
 
+### One user or more
+
+Steward has one user by default. Everybody on a Steward works through the same Claude sign-in, and a Claude subscription is meant for the person who bought it. For more users, use an API key: Anthropic then bills the use to the owner of the key. Read Anthropic's [terms for Claude Code](https://code.claude.com/docs/en/legal-and-compliance) first.
+
+1. Sign in to Claude with API billing on the server:
+
+   ```bash
+   sudo -iu steward /home/steward/.local/bin/claude auth login --console
+   ```
+
+2. Set this in `/etc/steward/steward.toml`, under `[auth]`:
+
+   ```toml
+   multi_user = true
+   ```
+
+3. Restart Steward:
+
+   ```bash
+   sudo steward restart
+   ```
+
+Instead of step 1, you can put a line `ANTHROPIC_API_KEY=` with your key in `/etc/steward/env`. Claude Code then uses that key, but the commands that Claude runs can read it too.
+
+> **Note:** Steward does not check which sign-in you use. Without `multi_user`, you cannot add a second user or enable a disabled one while another account is active. Accounts that were already active keep working.
+
 ### Adding a user
+
+This needs `multi_user = true`; see [One user or more](#one-user-or-more).
 
 1. Under **New user**, type a name: lower-case letters, digits, dot, dash or underscore, at most 32 characters, starting with a letter or digit.
 2. Type a password of at least 8 characters (the default minimum).

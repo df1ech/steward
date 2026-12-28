@@ -227,6 +227,7 @@ const USER_COMMANDS = {
     const role = rest.includes('--admin') ? 'admin' : 'user';
     if (!users.validName(name)) die(NAME_RULE);
     if (users.byName(db, name)) die(`User '${name}' already exists.`);
+    users.checkRoom(db); // before the password is asked
     users.add(db, name, await newHash(), role);
     event('users', `User ${name} added with role ${role} ${VIA}`);
     console.log(`User '${name}' (${role}) added.${setting('mfa_on') ? ` MFA is on: open passkey enrolment with: steward user passkey-enroll ${name}` : ''}`);

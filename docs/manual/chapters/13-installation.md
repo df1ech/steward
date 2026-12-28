@@ -27,7 +27,7 @@ This chapter takes you from an empty Linux machine to the first sign-in, and the
 
 Steward also needs Node.js 24 or newer, Claude Code and some packages. The installer adds what is missing.
 
-> **Note:** Steward does not contain Claude Code or access to Claude. It starts the program of Anthropic with your own sign-in, under your own agreement with Anthropic. Everybody who uses this Steward works through that one sign-in, and a subscription is meant for the person who bought it. With other people on the same Steward, use an API key and check Anthropic's [terms for Claude Code](https://code.claude.com/docs/en/legal-and-compliance).
+> **Note:** Steward does not contain Claude Code or access to Claude. It starts the program of Anthropic with your own sign-in, under your own agreement with Anthropic. Everybody who uses this Steward works through that one sign-in, and a subscription is meant for the person who bought it. That is why Steward has one user by default. For more users, use an API key; see [One user or more](11-memory-users-and-claude-configuration.md#one-user-or-more).
 
 > **Warning:** Claude can work on every machine for which you give Steward a key. If other people or other machines depend on it, use a separate machine or container for Steward. Never put it on the internet.
 

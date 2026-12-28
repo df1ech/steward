@@ -42,6 +42,7 @@ for prompt in (b'New password: ', b'Once more: '):
 read(10)
 sys.stdout.buffer.write(screen)
 `;
+process.env.STEWARD_MULTI_USER = '1'; // the second part adds another user
 const r = spawnSync('python3', ['-I', '-c', DRIVER, process.execPath, path.join(ROOT, 'bin', 'steward.js'), 'user', 'add', 'pty-user', '--admin'], { encoding: 'utf8', env: process.env, timeout: 90_000 });
 const screen = r.stdout || '';
 ok(screen.includes('New password: ') && screen.includes('Once more: '), 'both prompts appear', screen.slice(-200));

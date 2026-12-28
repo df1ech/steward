@@ -21,6 +21,7 @@ rp_id = "steward.example.lan"               # WebAuthn relying party id = host o
 rp_name = "Steward"
 # origin = "https://steward.example.lan"    # default: public_url (with its port); https://<rp_id> when that is not https on rp_id
 first_admin = "admin"                       # account created on first start when no user exists; env STEWARD_FIRST_ADMIN
+multi_user = false                          # true: more than one active account; only with an API key, not a Claude subscription (see README); env STEWARD_MULTI_USER
 # Security limits: each has a safe range and cannot be switched off.
 session_max_days = 30                       # 1-90: this long after the login a session ends, however much it is used
 login_attempts = 5                          # 3-20: wrong passwords from one address before it has to wait

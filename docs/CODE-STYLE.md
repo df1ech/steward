@@ -58,7 +58,10 @@ Every `lib/` module with logic has `bin/test-<module>.mjs` (plain Node, no frame
 - Bad: a large module that is only tested indirectly.
 
 ## 11. The gate
-Before every commit: all `bin/test-*.mjs` green, `bin/test-code-hygiene.mjs` green, and
+Before a delivery: `node bin/run-tests.mjs --changed <folder of the running app>` green. It runs the tests that belong to the
+change: only quick checks for text, the whole suite for a wide change. The whole suite is for large changes and publication.
+The manual is not part of a change: `bin/test-manual.mjs` only warns.
+Before every commit: `bin/test-code-hygiene.mjs` green, and
 `codecheck --tests 'bin/test-*.mjs' .` without new findings. Coverage, when wanted:
 `NODE_V8_COVERAGE=<folder> node bin/run-tests.mjs --fast`. The per-file overrides in `biome.json` and the
 allowlist of `bin/test-code-hygiene.mjs` are the baseline: they may only shrink, and a cleaned-up file is removed from them in the same commit.

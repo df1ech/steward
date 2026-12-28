@@ -51,13 +51,30 @@
 <li><strong>Disable</strong> or <strong>Enable</strong></li>
 <li><strong>Make admin</strong> or <strong>Make user</strong></li>
 <li><strong>New password</strong></li>
-<li>The form for a new user</li>
+<li>The form for a new user, only when <a class="ref" href="#one-user-or-more">more users</a> are allowed</li>
 </ol>
 <p>The table shows for each user the role, the status (<strong>active</strong> or <strong>disabled</strong>), the number of passkeys and the number of login sessions.</p>
 <h3 id="roles">Roles</h3>
 <div class="table c3"><table><thead><tr><th>Role</th><th>May</th><th>May not</th></tr></thead><tbody><tr><td><strong>admin</strong></td><td>Everything.</td><td>–</td></tr><tr><td><strong>user</strong></td><td>Chat in their own chats, run work plans, allow single actions, read the memory.</td><td>See the chats of others; use <strong>Everything free</strong> or standing rules; use settings, users, scheduled tasks, terminal, local model, code review or Claude configuration; change the memory.</td></tr></tbody></table></div>
 <p>More about what a <code>user</code> can allow is in <a class="ref" href="/help/permissions-and-safety">Permissions and safety</a>.</p>
+<h3 id="one-user-or-more">One user or more</h3>
+<p>Steward has one user by default. Everybody on a Steward works through the same Claude sign-in, and a Claude subscription is meant for the person who bought it. For more users, use an API key: Anthropic then bills the use to the owner of the key. Read Anthropic&#39;s <a href="https://code.claude.com/docs/en/legal-and-compliance" target="_blank" rel="noopener noreferrer">terms for Claude Code</a> first.</p>
+<ol>
+<li><p>Sign in to Claude with API billing on the server:</p>
+<pre><code class="lang-bash">sudo -iu steward /home/steward/.local/bin/claude auth login --console</code></pre>
+</li>
+<li><p>Set this in <code>/etc/steward/steward.toml</code>, under <code>[auth]</code>:</p>
+<pre><code class="lang-toml">multi_user = true</code></pre>
+</li>
+<li><p>Restart Steward:</p>
+<pre><code class="lang-bash">sudo steward restart</code></pre>
+</li>
+</ol>
+<p>Instead of step 1, you can put a line <code>ANTHROPIC_API_KEY=</code> with your key in <code>/etc/steward/env</code>. Claude Code then uses that key, but the commands that Claude runs can read it too.</p>
+<aside class="box note"><p class="box-title">Note</p><p>Steward does not check which sign-in you use. Without <code>multi_user</code>, you cannot add a second user or enable a disabled one while another account is active. Accounts that were already active keep working.</p>
+</aside>
 <h3 id="adding-a-user">Adding a user</h3>
+<p>This needs <code>multi_user = true</code>; see <a class="ref" href="#one-user-or-more">One user or more</a>.</p>
 <ol>
 <li>Under <strong>New user</strong>, type a name: lower-case letters, digits, dot, dash or underscore, at most 32 characters, starting with a letter or digit.</li>
 <li>Type a password of at least 8 characters (the default minimum).</li>

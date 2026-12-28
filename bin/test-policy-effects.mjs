@@ -22,6 +22,7 @@ login_attempts = 3
 login_block_minutes = 60
 password_min_length = 14
 passkey_step_minutes = 3
+multi_user = true
 [paths]
 home = "${tmp}"
 memory = "${path.join(tmp, 'notes')}"

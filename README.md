@@ -23,7 +23,7 @@ What it gives you:
 - **Terminal tab**: the Claude Code terminal session (tmux + ttyd) in the browser, for admins.
 - **Manual**: built in as **Help** in the ☰ menu, with search; also as [PDF](docs/manual/steward-manual.pdf) and as
   Markdown in [docs/manual](docs/manual/README.md).
-- **Users and roles**: admin and user, password plus passkey (WebAuthn), sessions bound to the network they began on.
+- **Sign-in**: one user by default, more (roles admin and user) with an API key; password plus passkey (WebAuthn), sessions bound to the network they began on.
 - Optional: nightly backup to another machine, a local model via llama-server, push notifications, Home Assistant
   notifications, "Report bug" / "Request feature" buttons that file issues in a Forgejo instance.
 
@@ -37,10 +37,13 @@ Steward is an independent project. It is not made, endorsed or supported by Anth
 Steward does not include Claude Code or access to Claude. It starts the unmodified Claude Code CLI that you install, with
 your own login or API key; that use falls under your own agreement with Anthropic and is billed to you.
 
-- You sign in with the CLI itself, never through a Steward page.
-- Every Steward user works through that one login. A Claude subscription is meant for the person who bought it: with other
-  people on the same Steward, use an API key and check Anthropic's
-  [terms for Claude Code](https://code.claude.com/docs/en/legal-and-compliance). They can change.
+- You sign in with the CLI itself, never through a Steward page: `claude auth login` for a subscription,
+  `claude auth login --console` for API billing. An `ANTHROPIC_API_KEY` in `/etc/steward/env` also works; the CLI then uses
+  that key, and the commands Claude runs can read it.
+- **One user by default.** Everybody on a Steward works through that one login, and a Claude subscription is meant for the
+  person who bought it. For more users, sign in with API billing first, check Anthropic's
+  [terms for Claude Code](https://code.claude.com/docs/en/legal-and-compliance) (they can change), and then set
+  `auth.multi_user = true`. Steward does not check which login you use.
 - Steward can ask Anthropic how much of your usage limits is left, with the login of the CLI. This is **off by default**:
   Steward then sends that request itself, not Claude Code, and Anthropic's terms limit the use of a subscription login and
   automated access. Read them first; `limits.usage_fetch = true` turns it on. Without it, usage is taken from what the CLI

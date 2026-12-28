@@ -75,6 +75,8 @@ async function load() {
     const r = await api('GET', '/api/users');
     passwordMin = r.passwordMin;
     passwordHint();
+    $('adding').hidden = r.multiUser === false;
+    $('one-user').hidden = r.multiUser !== false;
     show(r.users);
   } catch (e) {
     if (notLoggedIn(e)) { location.href = '/login'; return; }

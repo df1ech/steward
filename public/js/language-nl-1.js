@@ -4,6 +4,7 @@ export const NL_PART1 = {
   'Users': 'Gebruikers', 'Role': 'Rol', 'Sessions': 'Sessies', 'New user': 'Nieuwe gebruiker', 'Create': 'Aanmaken',
   'Web users of Steward. Admins may do everything; users may chat and run work plans, but not use Everything free, free machine rules, settings, users or the terminal.': 'Webgebruikers van Steward. Admins mogen alles; users mogen chatten en werkplannen draaien, maar niet Alles vrij, vrije machine-regels, instellingen, gebruikers of de terminal gebruiken.',
   'A new user enrols a passkey after the first login once an admin has opened the enrolment window in the container: steward user passkey-enroll NAME.': 'Een nieuwe gebruiker schrijft na de eerste login een passkey in zodra een admin het inschrijfvenster in de container opent: steward user passkey-enroll NAAM.',
+  'This Steward is set to one user. For more users, sign in to Claude with an API key and set auth.multi_user = true.': 'Deze Steward staat op één gebruiker. Voor meer gebruikers: meld Claude aan met een API-key en zet auth.multi_user = true.',
   'Enable': 'Inschakelen', 'Disable': 'Uitschakelen', 'Make user': 'Maak user', 'Make admin': 'Maak admin', 'New password': 'Nieuw wachtwoord',
   'New password for {n} (at least {m} characters):': 'Nieuw wachtwoord voor {n} (minstens {m} tekens):',
   'Enabled.': 'Ingeschakeld.', 'Disabled.': 'Uitgeschakeld.', 'Role changed.': 'Rol gewijzigd.', 'User created.': 'Gebruiker aangemaakt.',

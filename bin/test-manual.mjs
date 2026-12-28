@@ -3,6 +3,7 @@
 // used, docs/manual/help/ and the PDF belong to the source, and the sizes stay within what a delivery and the git history
 // can bear. The checks are proven on a small manual that breaks each rule.
 // Usage: node bin/test-manual.mjs   (after a change of the text: node bin/build-manual.mjs --pdf)
+// advisory
 import './fixtures/env.mjs';
 import fs from 'node:fs';
 import path from 'node:path';

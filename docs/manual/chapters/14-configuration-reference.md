@@ -147,6 +147,7 @@ Secret values never appear in this list. A credential only has a state: `present
 | `rp_name` | text | `Steward` | Display name reserved for passkeys. |
 | `origin` | web address | `server.public_url`, else `https://` + `auth.rp_id` | The exact address in the browser, including the port. Requests from another address are refused, and links in notifications start with it. With a correct `public_url`, also one with another port than 443, you need not set it. |
 | `first_admin` | user name | `admin` | User name that the command `steward recover password` uses when you do not give one. No account is made automatically. Variable: `STEWARD_FIRST_ADMIN` |
+| `multi_user` | yes/no | `false` | Allow more than one active account. Only with an API key, not with a Claude subscription; see [One user or more](11-memory-users-and-claude-configuration.md#one-user-or-more). Variable: `STEWARD_MULTI_USER` |
 | `session_max_days` | 1–90 | `30` | A login ends this many days after signing in, however much Steward is used. |
 | `login_attempts` | 3–20 | `5` | Wrong passwords from one address before that address has to wait. |
 | `login_block_minutes` | 5–1,440 | `15` | How long that address has to wait, in minutes. |

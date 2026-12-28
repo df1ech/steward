@@ -12,7 +12,7 @@ Use the command `steward` on the Steward machine, as root. It works also when no
 |---|---|
 | `steward status` | Shows whether MFA is on, all users with their passkeys, open enrolments, the number of sessions, the last backup and the queue |
 | `steward user list` | Lists the users with role, state, passkeys and sessions |
-| `steward user add bob` | Adds a user and asks for the password. Add `--admin` for an administrator |
+| `steward user add bob` | Adds a user and asks for the password. Add `--admin` for an administrator. A second user needs `auth.multi_user` |
 | `steward user passwd bob` | Sets a new password and signs the user out everywhere |
 | `steward user disable bob` | Blocks a user, signs them out and stops their running work; it says how much |
 | `steward user enable bob` | Allows the user again |
