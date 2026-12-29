@@ -27,7 +27,7 @@
     "fastify": "5.12.8",
     "marked": "18.0.14",
     "smol-toml": "1.9.1",
-    "web-push": "3.6.7"
+    "web-push": "4.0.0"
   },
   "repository": {
     "type": "git",
