@@ -12,6 +12,9 @@ machine it would touch.
 > Claude Code), directed by one person. It has not had an independent human code review or security audit. It runs
 > commands on your machines: read the code and judge the risk before you use it.
 
+> **As is, without support.** Steward is shared as it is: no support, no warranty and no promises. Bug reports are
+> welcome and will be looked at. See [Support and warranty](#support-and-warranty).
+
 What it gives you:
 
 - **Chats** with model choice (or automatic choice per message), attachments, search, export, rewind and forks.
@@ -261,6 +264,20 @@ npm run lint      # Biome (installed separately)
 Tests never touch a live database, `/etc/steward` or the network. See [CONTRIBUTING.md](CONTRIBUTING.md) and
 [docs/CODE-STYLE.md](docs/CODE-STYLE.md); how the main parts fit together is in
 [docs/architecture/](docs/architecture/README.md).
+
+## Support and warranty
+
+Steward is a spare-time project, shared **as is**. Use it at your own risk.
+
+- **No support.** Do not expect help with installing, configuring or using it, or an answer to questions.
+- **Bugs may be reported** as an issue on GitHub. Reports will be looked at, but there is no promise of an answer, a fix or a
+  date. Vulnerabilities go through [SECURITY.md](SECURITY.md), not through an issue.
+- **No warranty and no liability**, to the extent the law allows: see sections 15 to 17 of the [licence](LICENSE). That includes
+  damage to your machines, loss of data, and costs of your Claude account.
+- **No claims.** Nothing here, nor an earlier answer or fix, entitles you to support, updates, new features or continued
+  development. Features can change or disappear, and the project can stop at any time.
+
+This takes nothing away from the rights the licence gives you.
 
 ## License
 

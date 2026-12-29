@@ -5,6 +5,9 @@ body:
   - type: markdown
     attributes:
       value: |
+        Steward comes as is, without support or warranty. Bug reports will be looked at, but there is no promise of an
+        answer or a fix. Questions about installing or using it are not answered here.
+
         Vulnerabilities do not belong here: see SECURITY.md.
         Remove host names, addresses, tokens and chat texts from everything you paste.
   - type: textarea

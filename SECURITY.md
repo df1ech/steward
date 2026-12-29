@@ -10,11 +10,12 @@ maintainers can read. Do not open a public issue or pull request.
 Please include the version (`VERSION`), what an attacker needs (network, login, role), the steps, and what happens. Remove
 your own host names, addresses, tokens and chat texts.
 
-Steward is maintained in spare time: there is no guaranteed response time and no bug bounty.
+Steward is maintained in spare time and comes as is, without support or warranty. Reports will be looked at, but there is no
+guaranteed response time, no promise of a fix and no bug bounty.
 
 ## Supported versions
 
-Only the newest release gets security fixes.
+Security fixes, if any, go into the newest release only.
 
 ## In scope
 
