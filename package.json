@@ -1,6 +1,6 @@
 {
   "name": "steward",
-  "version": "2.12.0",
+  "version": "2.13.0",
   "private": true,
   "type": "module",
   "description": "Self-hosted web interface for Claude Code: chats, permission dialogs per action, work plans and a terminal, for one machine or a small homelab.",

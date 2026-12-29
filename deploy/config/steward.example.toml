@@ -299,6 +299,9 @@ instructions_dir = "/etc/steward/instructions.d"  # NN-*.md: appended to Claude'
 # roots = []                                # source folders; empty = the working folder (paths.workdir)
 # max_mb = 200                              # size limit per offered file
 
+# [account_connectors]                      # connectors of the signed-in Claude account (claude.ai); off by default
+# server_urls = ["https://drivemcp.googleapis.com/*"]  # allowed server addresses, * = wildcard; every action still asks
+
 [browser_tool]                              # browser for Claude through an MCP server that is already installed; off by default
 enabled = false
 command = "/usr/local/bin/mcp-server-playwright"  # must exist and be executable, otherwise the tool stays off

@@ -591,6 +591,12 @@ The programs in `gemini_review.command` and `code_review.command` send the text 
 | `args` | list of texts | empty | Arguments for that program. |
 | `allow_actions` | yes/no | `false` | `false`: only open pages, read them and take screenshots. `true`: also click, type and run code. |
 
+### Section account_connectors
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `server_urls` | list of texts | empty | Connectors of the signed-in Claude account that chats may use, by the address of their MCP server; `*` is a wildcard. Empty: no connectors. Every action still asks for approval. Example: `https://drivemcp.googleapis.com/*` for Google Drive. |
+
 ### Section api_keys
 
 | Key | Type | Default | Meaning |
